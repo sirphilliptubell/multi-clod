@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using MultiClod.App.Frontmatter;
 
 namespace MultiClod.App.Skills.SkillEditor;
 
@@ -24,7 +25,17 @@ namespace MultiClod.App.Skills.SkillEditor;
 /// </summary>
 public partial class SkillEditorView : UserControl
 {
-    private SkillDocument? document;
+    private static readonly FrontmatterDocumentShape<SkillFrontmatter> DocumentShape = new(
+        Factory: m => new SkillFrontmatter(m),
+        CreateEmptyFrontmatter: SkillFrontmatter.CreateEmpty,
+        ComposeFilePath: (root, leafName) => Path.Combine(root, leafName, SkillDiscoveryService.SkillFileName),
+        DecomposeFilePath: filePath =>
+        {
+            var folderPath = Path.GetDirectoryName(filePath)!;
+            return (Path.GetDirectoryName(folderPath)!, Path.GetFileName(folderPath));
+        });
+
+    private FrontmatterDocument<SkillFrontmatter>? document;
     private bool isStructuralMode;
     private bool suppressFieldEvents;
     private bool suppressYamlBoxSync;
@@ -43,7 +54,7 @@ public partial class SkillEditorView : UserControl
     internal event EventHandler<string>? DocumentSaved;
 
     /// <summary>Loads an existing skill from disk - called whenever a skill is selected.</summary>
-    internal void LoadDocument(string filePath) => this.LoadInternal(SkillDocument.Load(filePath));
+    internal void LoadDocument(string filePath) => this.LoadInternal(FrontmatterDocument<SkillFrontmatter>.Load(filePath, DocumentShape));
 
     /// <summary>
     /// Starts a blank, not-yet-saved skill under <paramref name="skillsRoot"/> (the personal
@@ -52,7 +63,7 @@ public partial class SkillEditorView : UserControl
     /// </summary>
     internal void LoadNewDocument(string skillsRoot)
     {
-        this.LoadInternal(SkillDocument.CreateNew(skillsRoot));
+        this.LoadInternal(FrontmatterDocument<SkillFrontmatter>.CreateNew(skillsRoot, DocumentShape));
         this.FolderNameBox.Focus();
     }
 
@@ -93,13 +104,13 @@ public partial class SkillEditorView : UserControl
         this.UpdateAllFieldDimming();
     }
 
-    private void LoadInternal(SkillDocument loaded)
+    private void LoadInternal(FrontmatterDocument<SkillFrontmatter> loaded)
     {
         this.document = loaded;
         this.isStructuralMode = loaded.RawFrontmatterBlock is not null;
 
         this.FolderNameBox.IsReadOnly = !loaded.IsNew;
-        this.FolderNameBox.Text = loaded.IsNew ? string.Empty : Path.GetFileName(loaded.FolderPath);
+        this.FolderNameBox.Text = loaded.IsNew ? string.Empty : loaded.LeafName;
         this.HideFolderNameError();
 
         this.StructuredFieldsPanel.IsEnabled = !this.isStructuralMode;
@@ -405,7 +416,7 @@ public partial class SkillEditorView : UserControl
         if (this.document.IsNew)
         {
             var sanitized = SkillFolderNameValidator.Sanitize(this.FolderNameBox.Text);
-            if (!SkillFolderNameValidator.TryValidate(sanitized, this.document.FolderPath, out var folderError))
+            if (!SkillFolderNameValidator.TryValidate(sanitized, this.document.Root, out var folderError))
             {
                 this.ShowFolderNameError(folderError!);
                 return;

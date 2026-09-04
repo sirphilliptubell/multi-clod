@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using MultiClod.App.Frontmatter;
 
 namespace MultiClod.App.OutputStyles.OutputStyleEditor;
 
@@ -21,7 +22,13 @@ namespace MultiClod.App.OutputStyles.OutputStyleEditor;
 /// </summary>
 public partial class OutputStyleEditorView : UserControl
 {
-    private OutputStyleDocument? document;
+    private static readonly FrontmatterDocumentShape<OutputStyleFrontmatter> DocumentShape = new(
+        Factory: m => new OutputStyleFrontmatter(m),
+        CreateEmptyFrontmatter: OutputStyleFrontmatter.CreateEmpty,
+        ComposeFilePath: (root, leafName) => Path.Combine(root, leafName + OutputStyleDiscoveryService.OutputStyleFileExtension),
+        DecomposeFilePath: filePath => (Path.GetDirectoryName(filePath)!, Path.GetFileNameWithoutExtension(filePath)));
+
+    private FrontmatterDocument<OutputStyleFrontmatter>? document;
     private bool isStructuralMode;
     private bool suppressFieldEvents;
     private bool suppressYamlBoxSync;
@@ -39,7 +46,7 @@ public partial class OutputStyleEditorView : UserControl
     internal event EventHandler<string>? DocumentSaved;
 
     /// <summary>Loads an existing output style from disk - called whenever one is selected.</summary>
-    internal void LoadDocument(string filePath) => this.LoadInternal(OutputStyleDocument.Load(filePath));
+    internal void LoadDocument(string filePath) => this.LoadInternal(FrontmatterDocument<OutputStyleFrontmatter>.Load(filePath, DocumentShape));
 
     /// <summary>
     /// Starts a blank, not-yet-saved output style under <paramref name="outputStylesRoot"/> (the
@@ -49,7 +56,7 @@ public partial class OutputStyleEditorView : UserControl
     /// </summary>
     internal void LoadNewDocument(string outputStylesRoot)
     {
-        this.LoadInternal(OutputStyleDocument.CreateNew(outputStylesRoot));
+        this.LoadInternal(FrontmatterDocument<OutputStyleFrontmatter>.CreateNew(outputStylesRoot, DocumentShape));
         this.FileNameBox.Focus();
     }
 
@@ -88,13 +95,13 @@ public partial class OutputStyleEditorView : UserControl
         this.UpdateAllFieldDimming();
     }
 
-    private void LoadInternal(OutputStyleDocument loaded)
+    private void LoadInternal(FrontmatterDocument<OutputStyleFrontmatter> loaded)
     {
         this.document = loaded;
         this.isStructuralMode = loaded.RawFrontmatterBlock is not null;
 
         this.FileNameBox.IsReadOnly = !loaded.IsNew;
-        this.FileNameBox.Text = loaded.IsNew ? string.Empty : loaded.FileNameWithoutExtension;
+        this.FileNameBox.Text = loaded.IsNew ? string.Empty : loaded.LeafName;
         this.HideFileNameError();
 
         this.StructuredFieldsPanel.IsEnabled = !this.isStructuralMode;
@@ -342,7 +349,7 @@ public partial class OutputStyleEditorView : UserControl
         if (this.document.IsNew)
         {
             var sanitized = OutputStyleFileNameValidator.Sanitize(this.FileNameBox.Text);
-            if (!OutputStyleFileNameValidator.TryValidate(sanitized, this.document.DirectoryPath, out var fileNameError))
+            if (!OutputStyleFileNameValidator.TryValidate(sanitized, this.document.Root, out var fileNameError))
             {
                 this.ShowFileNameError(fileNameError!);
                 return;

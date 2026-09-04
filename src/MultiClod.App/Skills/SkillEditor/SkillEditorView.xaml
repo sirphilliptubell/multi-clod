@@ -43,7 +43,7 @@
                           BorderBrush="{DynamicResource Theme.Brush.Border}" BorderThickness="0,0,1,0">
                 <StackPanel x:Name="LeftPanel" Margin="16">
 
-                    <!-- Only visible for a not-yet-saved skill (SkillDocument.IsNew) - the folder
+                    <!-- Only visible for a not-yet-saved skill (FrontmatterDocument.IsNew) - the folder
                          name is required (no default to fall back to) and, once saved, is shown
                          read-only elsewhere; there is no rename support in this version. -->
                     <StackPanel x:Name="FolderNamePanel" Margin="0,0,0,16">
@@ -60,7 +60,7 @@
                     </StackPanel>
 
                     <!-- Shown instead of the structured fields when the file's frontmatter didn't
-                         parse as a YAML mapping - see SkillDocument.RawFrontmatterBlock. -->
+                         parse as a YAML mapping - see FrontmatterDocument.RawFrontmatterBlock. -->
                     <TextBlock x:Name="StructuralFallbackNotice" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11"
                                TextWrapping="Wrap" Margin="0,0,0,16" Visibility="Collapsed"
                                Text="This skill's frontmatter isn't a plain YAML mapping (invalid YAML, or a list/value instead of key: value pairs), so it can only be hand-edited as raw text on the right." />
