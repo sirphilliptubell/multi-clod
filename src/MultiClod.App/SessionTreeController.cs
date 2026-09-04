@@ -186,6 +186,19 @@ public sealed class SessionTreeController
     }
 
     /// <summary>
+    /// Same as <see cref="EnsureUncategorizedPresent"/>, but for callers (move/delete undo) that
+    /// only have "the parent a node used to sit under" rather than a known Uncategorized reference -
+    /// a no-op unless that parent actually is the Uncategorized pseudo-project.
+    /// </summary>
+    public void EnsureUncategorizedPresentIfNeeded(TreeNodeViewModel? parent)
+    {
+        if (parent is ProjectNodeViewModel { IsUncategorized: true } uncategorized)
+        {
+            this.EnsureUncategorizedPresent(uncategorized);
+        }
+    }
+
+    /// <summary>
     /// Removes <paramref name="node"/> from wherever it currently sits and inserts it as a child
     /// of <paramref name="newParent"/> (or at the tree's root if null) at <paramref name="index"/>,
     /// clamped to the resulting collection's bounds. Used for both reparenting and same-parent

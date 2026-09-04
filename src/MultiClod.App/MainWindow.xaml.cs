@@ -2203,40 +2203,7 @@ public partial class MainWindow : Window
 
     private void MoveAndPersist(TreeNodeViewModel dragged, TreeNodeViewModel? newParent, int index)
     {
-        var oldParent = dragged.Parent;
-        var oldSiblings = oldParent?.Children ?? this.controller.RootNodes;
-        var oldIndex = oldSiblings.IndexOf(dragged);
-
-        this.controller.MoveTo(dragged, newParent, index);
-        this.controller.RemoveUncategorizedIfEmpty(oldParent);
-        this.controller.ScheduleSave();
-
-        this.undoManager.Push(
-            undo: () =>
-            {
-                this.EnsureUncategorizedPresentIfNeeded(oldParent);
-                this.controller.MoveTo(dragged, oldParent, oldIndex);
-                this.controller.RemoveUncategorizedIfEmpty(newParent);
-                this.controller.ScheduleSave();
-            },
-            redo: () =>
-            {
-                this.EnsureUncategorizedPresentIfNeeded(newParent);
-                this.controller.MoveTo(dragged, newParent, index);
-                this.controller.RemoveUncategorizedIfEmpty(oldParent);
-                this.controller.ScheduleSave();
-            });
-    }
-
-    // Undoing/redoing a move that puts a node back under Uncategorized needs that pseudo-project
-    // to exist first - it may have been auto-removed by RemoveUncategorizedIfEmpty the moment the
-    // move/delete being reversed emptied it. See SessionTreeController.EnsureUncategorizedPresent.
-    private void EnsureUncategorizedPresentIfNeeded(TreeNodeViewModel? parent)
-    {
-        if (parent is ProjectNodeViewModel { IsUncategorized: true } uncategorized)
-        {
-            this.controller.EnsureUncategorizedPresent(uncategorized);
-        }
+        this.undoManager.Push(MoveTreeEdit.Apply(this.controller, dragged, newParent, index));
     }
 
     /// <summary>
@@ -2467,10 +2434,25 @@ public partial class MainWindow : Window
 
     private void OnDelete(TreeNodeViewModel node)
     {
-        var oldParent = node.Parent;
-        var oldSiblings = oldParent?.Children ?? this.controller.RootNodes;
-        var oldIndex = oldSiblings.IndexOf(node);
+        var edit = DeleteTreeEdit.TryApply(
+            this.controller,
+            node,
+            beforeRemove: this.PrepareSessionForRemoval,
+            afterRemove: this.OnSessionRemoved,
+            afterRestore: this.OnSessionRestored,
+            out var error);
 
+        if (edit is null)
+        {
+            MessageBox.Show(this, error, "Cannot delete", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        this.undoManager.Push(edit);
+    }
+
+    private void PrepareSessionForRemoval(TreeNodeViewModel node)
+    {
         if (node is SessionNodeViewModel session)
         {
             this.CloseTab(session);
@@ -2480,54 +2462,23 @@ public partial class MainWindow : Window
                 this.StopSession(session);
             }
         }
+    }
 
-        if (!this.controller.TryDelete(node, out var error))
+    private void OnSessionRemoved(TreeNodeViewModel node)
+    {
+        if (node is SessionNodeViewModel session)
         {
-            MessageBox.Show(this, error, "Cannot delete", MessageBoxButton.OK, MessageBoxImage.Warning);
-            return;
+            this.costMonitor.UnregisterSession(session);
         }
+    }
 
-        if (node is SessionNodeViewModel deletedSession)
+    private void OnSessionRestored(TreeNodeViewModel node)
+    {
+        if (node is SessionNodeViewModel session)
         {
-            this.costMonitor.UnregisterSession(deletedSession);
+            this.controller.RevalidateBeforeLaunch(session);
+            this.costMonitor.RegisterSession(session);
         }
-
-        this.undoManager.Push(
-            undo: () =>
-            {
-                this.EnsureUncategorizedPresentIfNeeded(oldParent);
-
-                var siblings = oldParent?.Children ?? this.controller.RootNodes;
-                siblings.Insert(Math.Clamp(oldIndex, 0, siblings.Count), node);
-                node.Parent = oldParent;
-
-                if (node is SessionNodeViewModel restoredSession)
-                {
-                    this.controller.RevalidateBeforeLaunch(restoredSession);
-                    this.costMonitor.RegisterSession(restoredSession);
-                }
-
-                this.controller.ScheduleSave();
-            },
-            redo: () =>
-            {
-                if (node is SessionNodeViewModel sessionAgain)
-                {
-                    this.CloseTab(sessionAgain);
-
-                    if (sessionAgain.IsRunning)
-                    {
-                        this.StopSession(sessionAgain);
-                    }
-                }
-
-                this.controller.TryDelete(node, out _);
-
-                if (node is SessionNodeViewModel deletedSessionAgain)
-                {
-                    this.costMonitor.UnregisterSession(deletedSessionAgain);
-                }
-            });
     }
 
     private void OnClosing(object? sender, CancelEventArgs e)

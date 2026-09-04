@@ -12,6 +12,8 @@ public sealed class UndoManager
     private readonly LinkedList<UndoEntry> undoStack = new();
     private readonly Stack<UndoEntry> redoStack = new();
 
+    public void Push(IReversibleTreeEdit edit) => this.Push(edit.Undo, edit.Redo);
+
     public void Push(Action undo, Action redo)
     {
         this.undoStack.AddLast(new UndoEntry(undo, redo));
