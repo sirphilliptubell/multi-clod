@@ -18,7 +18,7 @@ public sealed class TreeSnapshotWatcher : IDisposable
     private readonly object gate = new();
     private readonly string mainFilePath;
     private readonly HashSet<string> knownAgentFilePaths;
-    private FileSystemWatcher? mainFileWatcher;
+    private FileChangeWatcher? mainFileWatcher;
     private SubagentTranscriptWatcher? newAgentWatcher;
     private Timer? debounceTimer;
     private bool disposed;
@@ -57,12 +57,8 @@ public sealed class TreeSnapshotWatcher : IDisposable
             var mainDirectory = Path.GetDirectoryName(this.mainFilePath);
             if (mainDirectory is { Length: > 0 } && Directory.Exists(mainDirectory) && File.Exists(this.mainFilePath))
             {
-                var watcher = new FileSystemWatcher(mainDirectory, Path.GetFileName(this.mainFilePath))
-                {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
-                };
-                watcher.Changed += (_, _) => this.ScheduleRaise();
-                watcher.EnableRaisingEvents = true;
+                var watcher = new FileChangeWatcher(this.mainFilePath);
+                watcher.Changed += this.ScheduleRaise;
                 this.mainFileWatcher = watcher;
             }
 

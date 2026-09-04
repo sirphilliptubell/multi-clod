@@ -116,14 +116,6 @@ internal static class SessionCostFileProcessor
         }
 
         var cost = ClaudeCostCalculator.TryComputeUsd(usageLine.ModelSlug, usageLine.Usage, usageLine.Timestamp);
-
-        // Sticky-null: once a model's cost has gone unknown for this file, it stays unknown until
-        // the self-heal path in ProcessFile fully re-derives it from scratch.
-        if (costs.TryGetValue(usageLine.ModelSlug, out var existing) && existing is null)
-        {
-            return;
-        }
-
-        costs[usageLine.ModelSlug] = cost is null ? null : (existing ?? 0m) + cost.Value;
+        StickyNullCostAccumulator.Accumulate(costs, usageLine.ModelSlug, cost);
     }
 }

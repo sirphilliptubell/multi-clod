@@ -61,12 +61,7 @@ internal sealed class CostSeriesTimeline
             var delta = cost ?? 0m;
             this.cumulativeUsd += delta;
 
-            // Sticky-null, same rule SessionCostFileProcessor/SessionCostAggregator use elsewhere:
-            // once a model's legend contribution has gone unknown, it stays unknown.
-            if (!(this.costByModel.TryGetValue(usageLine.ModelSlug, out var existing) && existing is null))
-            {
-                this.costByModel[usageLine.ModelSlug] = cost is null ? null : (existing ?? 0m) + cost.Value;
-            }
+            StickyNullCostAccumulator.Accumulate(this.costByModel, usageLine.ModelSlug, cost);
 
             var point = new CostTimelinePoint(
                 this.agentId, this.filePath, ordinal, bucketKey, timestamp.Value,

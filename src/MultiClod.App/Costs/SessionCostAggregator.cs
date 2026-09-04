@@ -30,15 +30,9 @@ internal static class SessionCostAggregator
 
                 // Merge into the per-model breakdown, summing the same model's contributions across
                 // files (e.g. the main log and a subagent both using claude-opus-4-8 collapse into
-                // one breakdown line). Sticky-null, same rule as SessionCostFileProcessor's own
-                // per-file accumulation: once a model's cost is unknown in any one file, the whole
+                // one breakdown line) - once a model's cost is unknown in any one file, the whole
                 // model reads as unknown rather than an understated partial sum.
-                if (byModel.TryGetValue(model, out var existing) && existing is null)
-                {
-                    continue;
-                }
-
-                byModel[model] = cost is null ? null : (existing ?? 0m) + cost.Value;
+                StickyNullCostAccumulator.Accumulate(byModel, model, cost);
             }
         }
 

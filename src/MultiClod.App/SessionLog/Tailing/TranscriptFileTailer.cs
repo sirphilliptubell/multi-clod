@@ -29,15 +29,14 @@ public enum TranscriptTailerState
 public sealed class TranscriptFileTailer : IDisposable
 {
     private const int MaxConsecutiveIoFailures = 5;
-    private static readonly TimeSpan DebounceDelay = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan BackstopPollInterval = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan DebounceDelay = FileWatchTuning.DefaultDebounceDelay;
+    private static readonly TimeSpan BackstopPollInterval = FileWatchTuning.DefaultBackstopInterval;
 
     private readonly string filePath;
     private readonly object gate = new();
     private readonly List<byte> pendingBytes = new();
+    private readonly FileChangeWatcher fileChangeWatcher;
 
-    private DirectoryExistenceWatcher? waitingWatcher;
-    private FileSystemWatcher? fileSystemWatcher;
     private Timer? debounceTimer;
     private Timer? backstopTimer;
     private long offset;
@@ -48,11 +47,12 @@ public sealed class TranscriptFileTailer : IDisposable
     {
         this.filePath = filePath;
 
-        // Deferred rather than called inline: BeginWaiting can synchronously reach all the way
-        // through to the first ReadNewLines() call if the file already exists, which would raise
-        // LinesAvailable before the constructor even returns - before the caller has had any
-        // chance to subscribe. Queuing it ensures every event always has a subscriber listening.
-        ThreadPool.QueueUserWorkItem(_ => this.BeginWaiting());
+        // FileChangeWatcher already defers its own first step off-thread (for the same
+        // "don't raise events before a subscriber can attach" reason this class used to defer
+        // BeginWaiting itself), so subscribing here is safe.
+        this.fileChangeWatcher = new FileChangeWatcher(filePath);
+        this.fileChangeWatcher.StateChanged += this.OnWatcherStateChanged;
+        this.fileChangeWatcher.Changed += this.ScheduleRead;
     }
 
     public event Action<TranscriptTailerState>? StateChanged;
@@ -67,62 +67,33 @@ public sealed class TranscriptFileTailer : IDisposable
 
     public TranscriptTailerState State { get; private set; } = TranscriptTailerState.WaitingForDirectory;
 
-    private void BeginWaiting()
+    // FileChangeWatcher already covers WaitingForDirectory/WaitingForFile identically; only the
+    // Watching -> Tailing transition needs local work, since that's when this class's own
+    // debounce/backstop timers and initial read need to start.
+    private void OnWatcherStateChanged(FileWatchState state)
     {
-        var directory = Path.GetDirectoryName(this.filePath);
-        if (directory is { Length: > 0 } && !Directory.Exists(directory))
+        if (state != FileWatchState.Watching)
         {
-            this.SetState(TranscriptTailerState.WaitingForDirectory);
-            this.waitingWatcher = DirectoryExistenceWatcher.ForDirectory(directory, this.OnDirectoryExists);
+            this.SetState(state == FileWatchState.WaitingForDirectory
+                ? TranscriptTailerState.WaitingForDirectory
+                : TranscriptTailerState.WaitingForFile);
             return;
         }
 
-        this.OnDirectoryExists();
-    }
-
-    private void OnDirectoryExists()
-    {
-        this.waitingWatcher?.Dispose();
-        this.waitingWatcher = null;
-
-        if (!File.Exists(this.filePath))
-        {
-            this.SetState(TranscriptTailerState.WaitingForFile);
-            this.waitingWatcher = DirectoryExistenceWatcher.ForFile(this.filePath, this.OnFileExists);
-            return;
-        }
-
-        this.OnFileExists();
-    }
-
-    private void OnFileExists()
-    {
-        this.waitingWatcher?.Dispose();
-        this.waitingWatcher = null;
-
-        // StartTailing() (which constructs the FileSystemWatcher) must run before SetState raises
-        // StateChanged - a listener reacting to the Tailing state (e.g. disposing this tailer and
-        // deleting its directory, as tests do) can otherwise race ahead of the watcher's own
-        // construction and crash it with a "directory no longer exists" error.
+        // StartTailing() (which constructs the debounce/backstop timers) must run before SetState
+        // raises StateChanged - a listener reacting to the Tailing state (e.g. disposing this
+        // tailer and deleting its directory, as tests do) can otherwise race ahead of the timers'
+        // own construction.
         this.StartTailing();
         this.SetState(TranscriptTailerState.Tailing);
     }
 
     private void StartTailing()
     {
-        var directory = Path.GetDirectoryName(this.filePath)!;
-        var fileName = Path.GetFileName(this.filePath);
-
-        // Debounce/backstop timers are created (infinite due time) before the FileSystemWatcher
-        // starts raising events, so ScheduleRead can never run against a not-yet-assigned timer.
+        // Debounce/backstop timers are created (infinite due time) before the first read, so
+        // ScheduleRead can never run against a not-yet-assigned timer.
         this.debounceTimer = new Timer(_ => this.ReadNewLines(), null, Timeout.Infinite, Timeout.Infinite);
         this.backstopTimer = new Timer(_ => this.ReadNewLines(), null, BackstopPollInterval, BackstopPollInterval);
-
-        var watcher = new FileSystemWatcher(directory, fileName) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
-        watcher.Changed += (_, _) => this.ScheduleRead();
-        watcher.Created += (_, _) => this.ScheduleRead();
-        watcher.EnableRaisingEvents = true;
-        this.fileSystemWatcher = watcher;
 
         this.ReadNewLines();
     }
@@ -203,8 +174,7 @@ public sealed class TranscriptFileTailer : IDisposable
         lock (this.gate)
         {
             this.disposed = true;
-            this.waitingWatcher?.Dispose();
-            this.fileSystemWatcher?.Dispose();
+            this.fileChangeWatcher.Dispose();
             this.debounceTimer?.Dispose();
             this.backstopTimer?.Dispose();
         }

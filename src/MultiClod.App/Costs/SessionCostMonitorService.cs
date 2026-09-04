@@ -1,6 +1,5 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
-using System.IO;
 using System.Windows;
 using MultiClod.App.SessionLog;
 using MultiClod.App.Validation;
@@ -24,8 +23,8 @@ namespace MultiClod.App.Costs;
 /// </summary>
 public sealed class SessionCostMonitorService : IDisposable
 {
-    private static readonly TimeSpan DebounceDelay = TimeSpan.FromMilliseconds(200);
-    private static readonly TimeSpan BackstopPollInterval = TimeSpan.FromSeconds(2);
+    private static readonly TimeSpan DebounceDelay = FileWatchTuning.DefaultDebounceDelay;
+    private static readonly TimeSpan BackstopPollInterval = FileWatchTuning.DefaultBackstopInterval;
 
     private readonly object gate = new();
     private readonly Dictionary<Guid, WatchedSession> watchedSessions = new();
@@ -180,8 +179,7 @@ public sealed class SessionCostMonitorService : IDisposable
         private int generation;
         private bool disposed;
 
-        private DirectoryExistenceWatcher? mainLogWaitingWatcher;
-        private FileSystemWatcher? mainLogFileWatcher;
+        private FileChangeWatcher? mainLogFileWatcher;
         private SubagentTranscriptWatcher? subagentWatcher;
 
         public WatchedSession(SessionNodeViewModel node, Action<Guid, string, int> enqueue)
@@ -302,6 +300,7 @@ public sealed class SessionCostMonitorService : IDisposable
 
         private void BeginWaitingForMainLog(int startedForGeneration)
         {
+            FileChangeWatcher watcher;
             lock (this.gate)
             {
                 if (this.disposed || startedForGeneration != this.generation)
@@ -309,61 +308,27 @@ public sealed class SessionCostMonitorService : IDisposable
                     return;
                 }
 
-                var directory = Path.GetDirectoryName(this.mainLogPath);
-                if (directory is { Length: > 0 } && !Directory.Exists(directory))
-                {
-                    this.mainLogWaitingWatcher = DirectoryExistenceWatcher.ForDirectory(directory, () => this.OnMainLogDirectoryExists(startedForGeneration));
-                    return;
-                }
-            }
-
-            this.OnMainLogDirectoryExists(startedForGeneration);
-        }
-
-        private void OnMainLogDirectoryExists(int startedForGeneration)
-        {
-            string path;
-            lock (this.gate)
-            {
-                if (this.disposed || startedForGeneration != this.generation)
-                {
-                    return;
-                }
-
-                this.mainLogWaitingWatcher?.Dispose();
-                this.mainLogWaitingWatcher = null;
-                path = this.mainLogPath;
-
-                if (!File.Exists(path))
-                {
-                    this.mainLogWaitingWatcher = DirectoryExistenceWatcher.ForFile(path, () => this.OnMainLogFileExists(startedForGeneration));
-                    return;
-                }
-            }
-
-            this.OnMainLogFileExists(startedForGeneration);
-        }
-
-        private void OnMainLogFileExists(int startedForGeneration)
-        {
-            lock (this.gate)
-            {
-                if (this.disposed || startedForGeneration != this.generation)
-                {
-                    return;
-                }
-
-                this.mainLogWaitingWatcher?.Dispose();
-                this.mainLogWaitingWatcher = null;
-
-                var directory = Path.GetDirectoryName(this.mainLogPath)!;
-                var fileName = Path.GetFileName(this.mainLogPath);
-
-                var watcher = new FileSystemWatcher(directory, fileName) { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size };
-                watcher.Changed += (_, _) => this.ScheduleEnqueue(this.mainLogPath, startedForGeneration);
-                watcher.Created += (_, _) => this.ScheduleEnqueue(this.mainLogPath, startedForGeneration);
-                watcher.EnableRaisingEvents = true;
+                watcher = new FileChangeWatcher(this.mainLogPath);
                 this.mainLogFileWatcher = watcher;
+            }
+
+            watcher.StateChanged += state => this.OnMainLogWatcherStateChanged(state, startedForGeneration);
+            watcher.Changed += () => this.ScheduleEnqueue(this.mainLogPath, startedForGeneration);
+        }
+
+        private void OnMainLogWatcherStateChanged(FileWatchState state, int startedForGeneration)
+        {
+            if (state != FileWatchState.Watching)
+            {
+                return;
+            }
+
+            lock (this.gate)
+            {
+                if (this.disposed || startedForGeneration != this.generation)
+                {
+                    return;
+                }
             }
 
             // Eager: compute this session's cost immediately once its main log is watchable,
@@ -447,8 +412,6 @@ public sealed class SessionCostMonitorService : IDisposable
         // Caller must already hold `gate`.
         private void TearDownWatchersLocked()
         {
-            this.mainLogWaitingWatcher?.Dispose();
-            this.mainLogWaitingWatcher = null;
             this.mainLogFileWatcher?.Dispose();
             this.mainLogFileWatcher = null;
             this.subagentWatcher?.Dispose();
