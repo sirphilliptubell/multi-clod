@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text;
 using MultiClod.App.SessionLog.Parsing;
 
 namespace MultiClod.App.Costs;
@@ -78,11 +77,10 @@ internal static class SessionCostFileProcessor
         return costs;
     }
 
-    // Mirrors TranscriptFileTailer.ExtractCompleteLines' byte-level line splitting (safe regardless
-    // of encoding, no BOM-detection surprises) - just one-shot instead of buffered across calls,
-    // since this routine carries no state between invocations. A trailing torn (non-'\n'-terminated)
-    // line is left unconsumed; the returned offset stops right before it so the next check re-reads
-    // it in full once the writer finishes the line.
+    // One-shot instead of buffered across calls, since this routine carries no state between
+    // invocations. A trailing torn (non-'\n'-terminated) line is left unconsumed; the returned
+    // offset stops right before it so the next check re-reads it in full once the writer finishes
+    // the line.
     private static long ReadAndAccumulate(string jsonlPath, long startOffset, Dictionary<string, decimal?> costs)
     {
         using var stream = new FileStream(jsonlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
@@ -92,28 +90,10 @@ internal static class SessionCostFileProcessor
         stream.CopyTo(buffer);
         var bytes = buffer.ToArray();
 
-        var lineStart = 0;
-        var consumedBytes = 0;
-        for (var i = 0; i < bytes.Length; i++)
+        var (lines, consumedBytes) = JsonlLineSplitter.ExtractCompleteLines(bytes);
+        foreach (var line in lines)
         {
-            if (bytes[i] != (byte)'\n')
-            {
-                continue;
-            }
-
-            var length = i - lineStart;
-            if (length > 0 && bytes[lineStart + length - 1] == (byte)'\r')
-            {
-                length--;
-            }
-
-            if (length > 0)
-            {
-                ProcessLine(Encoding.UTF8.GetString(bytes, lineStart, length), costs);
-            }
-
-            lineStart = i + 1;
-            consumedBytes = lineStart;
+            ProcessLine(line, costs);
         }
 
         return startOffset + consumedBytes;

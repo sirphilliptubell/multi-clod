@@ -1,6 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Text;
+using MultiClod.App.SessionLog.Parsing;
 
 namespace MultiClod.App.SessionLog.Tailing;
 
@@ -184,35 +184,11 @@ public sealed class TranscriptFileTailer : IDisposable
         }
     }
 
-    // Splits pendingBytes on '\n' (ASCII, so it never falls inside a multi-byte UTF-8 sequence),
-    // keeping any trailing torn line buffered for the next pass instead of emitting it truncated.
-    private List<string> ExtractCompleteLines()
+    // Keeps any trailing torn line buffered for the next pass instead of emitting it truncated.
+    private IReadOnlyList<string> ExtractCompleteLines()
     {
-        var lines = new List<string>();
-        var lineStart = 0;
-
-        for (var i = 0; i < this.pendingBytes.Count; i++)
-        {
-            if (this.pendingBytes[i] != (byte)'\n')
-            {
-                continue;
-            }
-
-            var length = i - lineStart;
-            if (length > 0 && this.pendingBytes[lineStart + length - 1] == (byte)'\r')
-            {
-                length--;
-            }
-
-            if (length > 0)
-            {
-                lines.Add(Encoding.UTF8.GetString(CollectionsMarshal.AsSpan(this.pendingBytes).Slice(lineStart, length)));
-            }
-
-            lineStart = i + 1;
-        }
-
-        this.pendingBytes.RemoveRange(0, lineStart);
+        var (lines, consumedBytes) = JsonlLineSplitter.ExtractCompleteLines(CollectionsMarshal.AsSpan(this.pendingBytes));
+        this.pendingBytes.RemoveRange(0, consumedBytes);
         return lines;
     }
 
