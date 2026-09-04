@@ -1,6 +1,4 @@
 using System.IO;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Threading;
 
 namespace MultiClod.App.Persistence;
@@ -17,18 +15,6 @@ public sealed class SessionStore
     private const int MaxBackups = 10;
     private const int DebounceMilliseconds = 400;
     private const string BackupFilePrefix = "sessions-";
-
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-
-        // SessionRecord.LastActivity is the first enum this file stores - written as its name
-        // rather than a bare ordinal so a future reordering of the SessionActivity enum can't
-        // silently change what an already-saved sessions.json means. Matches AppSettingsStore's
-        // own JsonOptions.
-        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
-    };
 
     private readonly string dataDirectory;
     private readonly string sessionsFilePath;
@@ -129,27 +115,11 @@ public sealed class SessionStore
 
     private SessionsFile? TryLoadFile(string path)
     {
-        if (!File.Exists(path))
-        {
-            return null;
-        }
+        var file = JsonFileStore<SessionsFile>.TryLoad(path);
 
-        try
-        {
-            var file = JsonSerializer.Deserialize<SessionsFile>(File.ReadAllText(path), JsonOptions);
-
-            // A newer app version's file (Version > CurrentVersion) is treated as unreadable
-            // rather than guessed at; a future version bump adds a translation step here instead.
-            return file is { Version: CurrentVersion } ? file : null;
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-        catch (IOException)
-        {
-            return null;
-        }
+        // A newer app version's file (Version > CurrentVersion) is treated as unreadable
+        // rather than guessed at; a future version bump adds a translation step here instead.
+        return file is { Version: CurrentVersion } ? file : null;
     }
 
     private void WriteWithBackupRotation(SessionsFile file)
@@ -165,22 +135,15 @@ public sealed class SessionStore
                 {
                     File.Copy(this.sessionsFilePath, this.NextBackupPath(DateTime.Now));
                 }
-
-                var json = JsonSerializer.Serialize(file, JsonOptions);
-                var tmpPath = this.sessionsFilePath + ".tmp";
-                File.WriteAllText(tmpPath, json);
-
-                // Write-then-move instead of writing sessions.json directly, so a crash mid-write
-                // never leaves a half-written (unparseable) primary file on disk.
-                File.Move(tmpPath, this.sessionsFilePath, overwrite: true);
-
-                this.PruneOldBackups();
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 // Best-effort persistence: a locked file or full disk shouldn't crash the app.
                 // The next mutation's debounced save (or the next Flush) will simply retry.
             }
+
+            JsonFileStore<SessionsFile>.Save(this.sessionsFilePath, file);
+            this.PruneOldBackups();
         }
     }
 

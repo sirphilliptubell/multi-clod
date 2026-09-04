@@ -1,5 +1,4 @@
 using System.IO;
-using System.Text.Json;
 
 namespace MultiClod.App.Persistence;
 
@@ -10,12 +9,6 @@ namespace MultiClod.App.Persistence;
 /// </summary>
 public sealed class WindowLayoutStore
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     private readonly string filePath;
 
     public WindowLayoutStore(string? dataDirectoryOverride = null)
@@ -23,38 +16,7 @@ public sealed class WindowLayoutStore
         this.filePath = Path.Combine(dataDirectoryOverride ?? MultiClodDataDirectory.Root, "window-layout.json");
     }
 
-    public WindowLayout? Load()
-    {
-        if (!File.Exists(this.filePath))
-        {
-            return null;
-        }
+    public WindowLayout? Load() => JsonFileStore<WindowLayout>.TryLoad(this.filePath);
 
-        try
-        {
-            return JsonSerializer.Deserialize<WindowLayout>(File.ReadAllText(this.filePath), JsonOptions);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-        catch (IOException)
-        {
-            return null;
-        }
-    }
-
-    public void Save(WindowLayout layout)
-    {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(this.filePath)!);
-            File.WriteAllText(this.filePath, JsonSerializer.Serialize(layout, JsonOptions));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Best-effort persistence, matching SessionStore - a locked file or full disk on the
-            // way out shouldn't turn "closing the app" into a crash.
-        }
-    }
+    public void Save(WindowLayout layout) => JsonFileStore<WindowLayout>.Save(this.filePath, layout);
 }

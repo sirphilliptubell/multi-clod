@@ -1,5 +1,5 @@
 using System.IO;
-using System.Text.Json;
+using MultiClod.App.Persistence;
 
 namespace MultiClod.App.Costs;
 
@@ -11,12 +11,6 @@ namespace MultiClod.App.Costs;
 /// </summary>
 internal sealed class SessionCostCacheFile
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-    };
-
     public long LastReadOffset { get; set; }
 
     // Explicitly UTC (not local) so a comparison against FileInfo.LastWriteTimeUtc is never thrown
@@ -32,50 +26,9 @@ internal sealed class SessionCostCacheFile
             Path.GetDirectoryName(jsonlPath) ?? string.Empty,
             Path.GetFileNameWithoutExtension(jsonlPath) + ".mc.json");
 
-    public static SessionCostCacheFile? TryLoad(string sidecarPath)
-    {
-        if (!File.Exists(sidecarPath))
-        {
-            return null;
-        }
+    public static SessionCostCacheFile? TryLoad(string sidecarPath) =>
+        JsonFileStore<SessionCostCacheFile>.TryLoad(sidecarPath);
 
-        try
-        {
-            return JsonSerializer.Deserialize<SessionCostCacheFile>(File.ReadAllText(sidecarPath), JsonOptions);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-        catch (IOException)
-        {
-            return null;
-        }
-    }
-
-    public static void Save(string sidecarPath, SessionCostCacheFile data)
-    {
-        try
-        {
-            var directory = Path.GetDirectoryName(sidecarPath);
-            if (directory is { Length: > 0 })
-            {
-                Directory.CreateDirectory(directory);
-            }
-
-            var json = JsonSerializer.Serialize(data, JsonOptions);
-            var tmpPath = sidecarPath + ".tmp";
-            File.WriteAllText(tmpPath, json);
-
-            // Write-then-move, same defense-in-depth SessionStore uses for sessions.json - a crash
-            // mid-write never leaves a half-written (unparseable) sidecar behind.
-            File.Move(tmpPath, sidecarPath, overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Best-effort persistence: a locked file or full disk shouldn't crash the monitor. The
-            // next check (debounce/backstop) will simply retry from the last successfully-saved
-            // offset.
-        }
-    }
+    public static void Save(string sidecarPath, SessionCostCacheFile data) =>
+        JsonFileStore<SessionCostCacheFile>.Save(sidecarPath, data);
 }
