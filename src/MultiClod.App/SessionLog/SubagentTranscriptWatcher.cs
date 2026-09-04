@@ -1,4 +1,5 @@
 using System.IO;
+using MultiClod.App.Validation;
 
 namespace MultiClod.App.SessionLog;
 
@@ -6,11 +7,13 @@ namespace MultiClod.App.SessionLog;
 /// Live-discovers a session's subagent transcripts under &lt;sessionDir&gt;/subagents/agent-*.jsonl.
 /// Raises <see cref="SubagentDiscovered"/> once per file - pre-existing files first (in ascending
 /// creation-time order), then any created afterwards - so a caller can maintain its own UI-bound,
-/// sorted collection via ordered insert rather than a clear+rebuild. Uses the same "wait for
-/// directory, then watch it" approach as TranscriptFileTailer (via DirectoryExistenceWatcher),
-/// since a session with no subagents yet has no subagents/ directory at all. Plain, dependency-free
-/// C# - no WPF/dispatcher coupling - so the caller owns marshalling back to the UI thread, same as
-/// TranscriptFileTailer.
+/// sorted collection via ordered insert rather than a clear+rebuild. Also raises
+/// <see cref="SubagentFileChanged"/> whenever an already-discovered file is written to further, so
+/// callers that need to react to growth (not just appearance) don't need their own second watcher
+/// on the same directory. Uses the same "wait for directory, then watch it" approach as
+/// TranscriptFileTailer (via DirectoryExistenceWatcher), since a session with no subagents yet has
+/// no subagents/ directory at all. Plain, dependency-free C# - no WPF/dispatcher coupling - so the
+/// caller owns marshalling back to the UI thread, same as TranscriptFileTailer.
 /// </summary>
 public sealed class SubagentTranscriptWatcher : IDisposable
 {
@@ -23,7 +26,7 @@ public sealed class SubagentTranscriptWatcher : IDisposable
 
     public SubagentTranscriptWatcher(string sessionDirectory)
     {
-        this.subagentsDirectory = Path.Combine(sessionDirectory, "subagents");
+        this.subagentsDirectory = new ClaudeSessionLayout(sessionDirectory).SubagentsDirectory;
 
         // Deferred rather than called inline: BeginWaiting can synchronously reach all the way
         // through to OnDirectoryExists if the subagents directory already exists (i.e. agents
@@ -35,6 +38,8 @@ public sealed class SubagentTranscriptWatcher : IDisposable
     }
 
     public event Action<SessionLogSourceViewModel>? SubagentDiscovered;
+
+    public event Action<string>? SubagentFileChanged;
 
     private void BeginWaiting()
     {
@@ -73,8 +78,12 @@ public sealed class SubagentTranscriptWatcher : IDisposable
                 this.knownPaths.Add(source.FilePath);
             }
 
-            var watcher = new FileSystemWatcher(this.subagentsDirectory, "agent-*.jsonl") { NotifyFilter = NotifyFilters.FileName };
+            var watcher = new FileSystemWatcher(this.subagentsDirectory, ClaudeSessionLayout.SubagentGlob)
+            {
+                NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite | NotifyFilters.Size,
+            };
             watcher.Created += (_, e) => this.OnFileCreated(e.FullPath);
+            watcher.Changed += (_, e) => this.OnFileChanged(e.FullPath);
             watcher.EnableRaisingEvents = true;
             this.fileSystemWatcher = watcher;
         }
@@ -102,6 +111,22 @@ public sealed class SubagentTranscriptWatcher : IDisposable
         {
             this.SubagentDiscovered?.Invoke(source);
         }
+    }
+
+    private void OnFileChanged(string path)
+    {
+        lock (this.gate)
+        {
+            // Only known files are reported here - a Changed event racing ahead of the matching
+            // Created event for a brand-new file is dropped; OnFileCreated will report it via
+            // SubagentDiscovered momentarily instead.
+            if (this.disposed || !this.knownPaths.Contains(path))
+            {
+                return;
+            }
+        }
+
+        this.SubagentFileChanged?.Invoke(path);
     }
 
     private static SessionLogSourceViewModel? TryDescribe(string path)

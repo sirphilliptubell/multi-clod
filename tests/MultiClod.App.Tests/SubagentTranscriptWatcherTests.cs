@@ -47,6 +47,48 @@ public sealed class SubagentTranscriptWatcherTests
         }
     }
 
+    [Test]
+    public async Task Watcher_KnownSubagentFileGrows_RaisesSubagentFileChanged()
+    {
+        var sessionDirectory = CreateScratchDirectory();
+        try
+        {
+            var subagentsDirectory = Path.Combine(sessionDirectory, "subagents");
+            Directory.CreateDirectory(subagentsDirectory);
+            var agentFilePath = Path.Combine(subagentsDirectory, "agent-1.jsonl");
+            File.WriteAllText(agentFilePath, "{}\n");
+
+            var discoveredOne = new TaskCompletionSource();
+            var changed = new TaskCompletionSource<string>();
+
+            using var watcher = new SubagentTranscriptWatcher(sessionDirectory);
+            watcher.SubagentDiscovered += _ => discoveredOne.TrySetResult();
+            watcher.SubagentFileChanged += path => changed.TrySetResult(path);
+
+            await WaitOrTimeout(discoveredOne.Task);
+
+            File.AppendAllText(agentFilePath, "{}\n");
+
+            var changedPath = await WaitOrTimeout(changed.Task);
+            await Assert.That(changedPath).IsEqualTo(agentFilePath);
+        }
+        finally
+        {
+            DeleteScratchDirectory(sessionDirectory);
+        }
+    }
+
+    private static async Task<T> WaitOrTimeout<T>(Task<T> task, int timeoutMs = 5000)
+    {
+        var completed = await Task.WhenAny(task, Task.Delay(timeoutMs));
+        if (completed != task)
+        {
+            throw new TimeoutException("Timed out waiting for the watcher event.");
+        }
+
+        return await task;
+    }
+
     private static async Task WaitOrTimeout(Task task, int timeoutMs = 5000)
     {
         var completed = await Task.WhenAny(task, Task.Delay(timeoutMs));

@@ -2,6 +2,7 @@ using System.IO;
 using System.Text.Json;
 using MultiClod.App.SessionLog.Parsing;
 using MultiClod.App.SessionLog.Rendering;
+using MultiClod.App.Validation;
 
 namespace MultiClod.App.SessionLog.Tree;
 
@@ -20,21 +21,19 @@ internal static class TreeGraphBuilder
             new(AgentNode.MainAgentId, mainFilePath, depth: 0, parentAgentId: null, spawnToolUseId: null),
         };
 
-        var subagentsDir = Path.Combine(sessionDir, "subagents");
-        if (Directory.Exists(subagentsDir))
+        var layout = new ClaudeSessionLayout(sessionDir);
+
+        // Ordered so the graph is deterministic across rebuilds of the same on-disk state -
+        // creation order doesn't matter for row/column assignment (that comes from each agent's
+        // spawn linkage), only for stable, reproducible output.
+        foreach (var agentFile in layout.EnumerateSubagentFiles().OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
         {
-            // Ordered so the graph is deterministic across rebuilds of the same on-disk state -
-            // creation order doesn't matter for row/column assignment (that comes from each agent's
-            // spawn linkage), only for stable, reproducible output.
-            foreach (var agentFile in Directory.EnumerateFiles(subagentsDir, "agent-*.jsonl").OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
+            var meta = AgentMetaReader.TryRead(agentFile);
+            var agentId = Path.GetFileNameWithoutExtension(agentFile);
+            agents.Add(new AgentNode(agentId, agentFile, depth: meta?.SpawnDepth ?? 1, meta?.ParentAgentId, meta?.ToolUseId)
             {
-                var meta = AgentMetaReader.TryRead(agentFile);
-                var agentId = Path.GetFileNameWithoutExtension(agentFile);
-                agents.Add(new AgentNode(agentId, agentFile, depth: meta?.SpawnDepth ?? 1, meta?.ParentAgentId, meta?.ToolUseId)
-                {
-                    IsOrphan = meta is null,
-                });
-            }
+                IsOrphan = meta is null,
+            });
         }
 
         var spawnToolUseIds = new HashSet<string>(StringComparer.Ordinal);

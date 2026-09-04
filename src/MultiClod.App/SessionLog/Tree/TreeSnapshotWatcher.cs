@@ -17,10 +17,8 @@ public sealed class TreeSnapshotWatcher : IDisposable
 
     private readonly object gate = new();
     private readonly string mainFilePath;
-    private readonly string subagentsDirectory;
     private readonly HashSet<string> knownAgentFilePaths;
     private FileSystemWatcher? mainFileWatcher;
-    private FileSystemWatcher? subagentsWatcher;
     private SubagentTranscriptWatcher? newAgentWatcher;
     private Timer? debounceTimer;
     private bool disposed;
@@ -33,7 +31,6 @@ public sealed class TreeSnapshotWatcher : IDisposable
     public TreeSnapshotWatcher(string mainFilePath, string sessionDirectory, IReadOnlyCollection<string> knownAgentFilePaths)
     {
         this.mainFilePath = mainFilePath;
-        this.subagentsDirectory = Path.Combine(sessionDirectory, "subagents");
         this.knownAgentFilePaths = new HashSet<string>(knownAgentFilePaths, StringComparer.OrdinalIgnoreCase);
 
         // Deferred for the same reason as TranscriptFileTailer/SubagentTranscriptWatcher's own
@@ -69,17 +66,9 @@ public sealed class TreeSnapshotWatcher : IDisposable
                 this.mainFileWatcher = watcher;
             }
 
-            if (Directory.Exists(this.subagentsDirectory))
-            {
-                var watcher = new FileSystemWatcher(this.subagentsDirectory, "agent-*.jsonl")
-                {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
-                };
-                watcher.Changed += (_, _) => this.ScheduleRaise();
-                watcher.EnableRaisingEvents = true;
-                this.subagentsWatcher = watcher;
-            }
-
+            // Covers both "new agent file appeared" (SubagentDiscovered) and "an already-known
+            // agent file grew" (SubagentFileChanged) - one watcher on the subagents directory
+            // instead of a second, separate FileSystemWatcher over the same files.
             var newAgentWatcher = new SubagentTranscriptWatcher(sessionDirectory);
             newAgentWatcher.SubagentDiscovered += source =>
             {
@@ -88,6 +77,7 @@ public sealed class TreeSnapshotWatcher : IDisposable
                     this.ScheduleRaise();
                 }
             };
+            newAgentWatcher.SubagentFileChanged += _ => this.ScheduleRaise();
             this.newAgentWatcher = newAgentWatcher;
         }
     }
@@ -106,7 +96,6 @@ public sealed class TreeSnapshotWatcher : IDisposable
         {
             this.disposed = true;
             this.mainFileWatcher?.Dispose();
-            this.subagentsWatcher?.Dispose();
             this.newAgentWatcher?.Dispose();
             this.debounceTimer?.Dispose();
         }

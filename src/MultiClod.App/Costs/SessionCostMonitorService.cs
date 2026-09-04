@@ -176,21 +176,20 @@ public sealed class SessionCostMonitorService : IDisposable
         private readonly Dictionary<string, IReadOnlyDictionary<string, decimal?>> perFileCosts = new(StringComparer.OrdinalIgnoreCase);
 
         private string mainLogPath;
-        private string subagentsDirectory;
+        private string sessionDirectory;
         private int generation;
         private bool disposed;
 
         private DirectoryExistenceWatcher? mainLogWaitingWatcher;
         private FileSystemWatcher? mainLogFileWatcher;
-        private DirectoryExistenceWatcher? subagentsWaitingWatcher;
-        private FileSystemWatcher? subagentsFileWatcher;
+        private SubagentTranscriptWatcher? subagentWatcher;
 
         public WatchedSession(SessionNodeViewModel node, Action<Guid, string, int> enqueue)
         {
             this.node = node;
             this.enqueue = enqueue;
             this.mainLogPath = ClaudeProjectPath.GetSessionFilePath(node.WorkingDirectory, node.ClaudeSessionId);
-            this.subagentsDirectory = ComputeSubagentsDirectory(this.mainLogPath, node.ClaudeSessionId);
+            this.sessionDirectory = ClaudeSessionLayout.FromMainLogPath(this.mainLogPath).SessionDirectory;
 
             node.PropertyChanged += this.OnNodePropertyChanged;
         }
@@ -287,7 +286,7 @@ public sealed class SessionCostMonitorService : IDisposable
                 this.TearDownWatchersLocked();
                 this.knownSubagentPaths.Clear();
                 this.mainLogPath = ClaudeProjectPath.GetSessionFilePath(this.node.WorkingDirectory, this.node.ClaudeSessionId);
-                this.subagentsDirectory = ComputeSubagentsDirectory(this.mainLogPath, this.node.ClaudeSessionId);
+                this.sessionDirectory = ClaudeSessionLayout.FromMainLogPath(this.mainLogPath).SessionDirectory;
                 newGeneration = ++this.generation;
             }
 
@@ -372,9 +371,13 @@ public sealed class SessionCostMonitorService : IDisposable
             this.enqueue(this.node.Id, this.mainLogPath, startedForGeneration);
         }
 
+        // Composes SubagentTranscriptWatcher rather than watching the subagents directory itself -
+        // it already owns the "wait for the directory, then discover existing + new agent-*.jsonl
+        // files" dance (shared with SessionLogWindow/CostTimelineController), and its
+        // SubagentFileChanged event covers the "existing file grew" case this service also needs.
         private void BeginWaitingForSubagents(int startedForGeneration)
         {
-            string subagentsDir;
+            SubagentTranscriptWatcher watcher;
             lock (this.gate)
             {
                 if (this.disposed || startedForGeneration != this.generation)
@@ -382,58 +385,30 @@ public sealed class SessionCostMonitorService : IDisposable
                     return;
                 }
 
-                subagentsDir = this.subagentsDirectory;
-
-                if (!Directory.Exists(subagentsDir))
-                {
-                    this.subagentsWaitingWatcher = DirectoryExistenceWatcher.ForDirectory(subagentsDir, () => this.OnSubagentsDirectoryExists(startedForGeneration));
-                    return;
-                }
+                watcher = new SubagentTranscriptWatcher(this.sessionDirectory);
+                this.subagentWatcher = watcher;
             }
 
-            this.OnSubagentsDirectoryExists(startedForGeneration);
+            watcher.SubagentDiscovered += source => this.OnSubagentDiscovered(source.FilePath, startedForGeneration);
+            watcher.SubagentFileChanged += path => this.OnSubagentFileChanged(path, startedForGeneration);
         }
 
-        private void OnSubagentsDirectoryExists(int startedForGeneration)
+        // Eager, unlike OnSubagentFileChanged below: SubagentTranscriptWatcher raises this once per
+        // file (pre-existing or newly created), so there's no flood risk to debounce - matches the
+        // old "immediate initial check" behavior for every subagent file as soon as it's known.
+        private void OnSubagentDiscovered(string path, int eventGeneration)
         {
-            string subagentsDir;
-            List<string> existingPaths;
-
             lock (this.gate)
             {
-                if (this.disposed || startedForGeneration != this.generation)
+                if (this.disposed || eventGeneration != this.generation)
                 {
                     return;
                 }
 
-                this.subagentsWaitingWatcher?.Dispose();
-                this.subagentsWaitingWatcher = null;
-                subagentsDir = this.subagentsDirectory;
-
-                existingPaths = Directory.Exists(subagentsDir)
-                    ? Directory.EnumerateFiles(subagentsDir, "agent-*.jsonl").ToList()
-                    : [];
-
-                foreach (var path in existingPaths)
-                {
-                    this.knownSubagentPaths.Add(path);
-                }
-
-                var watcher = new FileSystemWatcher(subagentsDir, "agent-*.jsonl")
-                {
-                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
-                };
-                watcher.Changed += (_, e) => this.OnSubagentFileChanged(e.FullPath, startedForGeneration);
-                watcher.Created += (_, e) => this.OnSubagentFileChanged(e.FullPath, startedForGeneration);
-                watcher.EnableRaisingEvents = true;
-                this.subagentsFileWatcher = watcher;
+                this.knownSubagentPaths.Add(path);
             }
 
-            // Eager: every subagent file discovered up front gets an immediate initial check.
-            foreach (var path in existingPaths)
-            {
-                this.enqueue(this.node.Id, path, startedForGeneration);
-            }
+            this.enqueue(this.node.Id, path, eventGeneration);
         }
 
         private void OnSubagentFileChanged(string path, int eventGeneration)
@@ -444,8 +419,6 @@ public sealed class SessionCostMonitorService : IDisposable
                 {
                     return;
                 }
-
-                this.knownSubagentPaths.Add(path);
             }
 
             this.ScheduleEnqueue(path, eventGeneration);
@@ -478,10 +451,8 @@ public sealed class SessionCostMonitorService : IDisposable
             this.mainLogWaitingWatcher = null;
             this.mainLogFileWatcher?.Dispose();
             this.mainLogFileWatcher = null;
-            this.subagentsWaitingWatcher?.Dispose();
-            this.subagentsWaitingWatcher = null;
-            this.subagentsFileWatcher?.Dispose();
-            this.subagentsFileWatcher = null;
+            this.subagentWatcher?.Dispose();
+            this.subagentWatcher = null;
 
             foreach (var timer in this.debounceTimers.Values)
             {
@@ -489,14 +460,6 @@ public sealed class SessionCostMonitorService : IDisposable
             }
 
             this.debounceTimers.Clear();
-        }
-
-        // Same folder shape SessionLogWindow already computes: <projectDir>/<claudeSessionId>/subagents.
-        private static string ComputeSubagentsDirectory(string mainLogPath, Guid claudeSessionId)
-        {
-            var projectDir = Path.GetDirectoryName(mainLogPath)!;
-            var sessionDir = Path.Combine(projectDir, claudeSessionId.ToString());
-            return Path.Combine(sessionDir, "subagents");
         }
 
         private static void DispatchToUi(Action action) =>

@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text.Json;
+using MultiClod.App.Validation;
 
 namespace MultiClod.App.Deeplink;
 
@@ -37,10 +38,7 @@ internal static class ImportZipClassifier
             }
 
             var sessionDir = Path.Combine(extractionRoot, stem);
-            var subagentDir = Path.Combine(sessionDir, "subagents");
-            var subagentFiles = Directory.Exists(subagentDir)
-                ? Directory.GetFiles(subagentDir, "agent-*.jsonl")
-                : Array.Empty<string>();
+            var subagentFiles = new ClaudeSessionLayout(sessionDir).EnumerateSubagentFiles().ToArray();
 
             consumedPaths.Add(entry);
             if (subagentFiles.Length > 0)

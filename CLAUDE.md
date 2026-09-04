@@ -1,5 +1,8 @@
 # multi-clod
 
+See `LEXICON.md` for the domain vocabulary of how a Claude Code session is laid out on disk and
+watched for changes (Main Log, Subagents Directory, Subagent Transcript).
+
 A WPF desktop app (`MultiClod.App`) with a rail/panel/canvas layout: a narrow icon rail on the far
 left (each icon has a tooltip) selects between features - Sessions (a panel managing a tree of
 projects/sessions, with a canvas hosting embedded Claude Code CLI sessions via a vendored Microsoft

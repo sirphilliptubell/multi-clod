@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO;
+using MultiClod.App.Validation;
 using System.Text.Json;
 
 namespace MultiClod.App.Import;
@@ -161,8 +162,8 @@ internal sealed class ClaudeSessionSearchService
             return;
         }
 
-        var subagentsDir = Path.Combine(sessionDir, "subagents");
-        if (!TryGetEntries(subagentsDir, d => Directory.Exists(d) ? Directory.GetFiles(d, "agent-*.jsonl") : Array.Empty<string>(), out var subagentFiles))
+        var layout = new ClaudeSessionLayout(sessionDir);
+        if (!TryGetEntries(layout.SubagentsDirectory, d => Directory.Exists(d) ? Directory.GetFiles(d, ClaudeSessionLayout.SubagentGlob) : Array.Empty<string>(), out var subagentFiles))
         {
             return;
         }
