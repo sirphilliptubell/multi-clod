@@ -937,12 +937,18 @@ public partial class MainWindow : Window
         }
     }
 
-    // AppSettingsStore is best-effort (see its own remarks) - a failed Save here just means the
-    // toggle won't survive a restart, not a crash.
+    // Collapses every setting handler's identical "mutate the record, persist it" pair into one
+    // place - AppSettingsStore is best-effort (see its own remarks), so a failed Save here just
+    // means the change won't survive a restart, not a crash.
+    private void PersistSetting(Func<AppSettings, AppSettings> mutate)
+    {
+        this.appSettings = mutate(this.appSettings);
+        this.settingsStore.Save(this.appSettings);
+    }
+
     private void OnUseShiftEnterForNewlineChanged(object? sender, bool useShiftEnterForNewline)
     {
-        this.appSettings = this.appSettings with { UseShiftEnterForNewline = useShiftEnterForNewline };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { UseShiftEnterForNewline = useShiftEnterForNewline });
 
         // Only already-running sessions need pushing live - LaunchSession reads this.appSettings
         // fresh for every session started after this point.
@@ -957,26 +963,22 @@ public partial class MainWindow : Window
 
     private void OnDefaultRootFolderChanged(object? sender, string? defaultRootFolder)
     {
-        this.appSettings = this.appSettings with { DefaultRootFolder = defaultRootFolder };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { DefaultRootFolder = defaultRootFolder });
     }
 
     private void OnUseWorktreeByDefaultChanged(object? sender, bool useWorktreeByDefault)
     {
-        this.appSettings = this.appSettings with { UseWorktreeByDefault = useWorktreeByDefault };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { UseWorktreeByDefault = useWorktreeByDefault });
     }
 
     private void OnDefaultPermissionModeChanged(object? sender, ClaudePermissionMode defaultPermissionMode)
     {
-        this.appSettings = this.appSettings with { DefaultPermissionMode = defaultPermissionMode };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { DefaultPermissionMode = defaultPermissionMode });
     }
 
     private void OnShowCostsChanged(object? sender, bool showCosts)
     {
-        this.appSettings = this.appSettings with { ShowCosts = showCosts };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { ShowCosts = showCosts });
 
         // Every cost badge across the tree, tabs, and any open Session Log window is bound to this
         // one flag (via CostVisibilityConverter) - setting it here is the entire live-push, no
@@ -988,14 +990,12 @@ public partial class MainWindow : Window
     // read by LaunchSession at the moment a brand-new claude process is started.
     private void OnDisableMouseCopyChanged(object? sender, bool disableMouseCopy)
     {
-        this.appSettings = this.appSettings with { DisableMouseCopy = disableMouseCopy };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { DisableMouseCopy = disableMouseCopy });
     }
 
     private void OnRemapCtrlZForUndoChanged(object? sender, bool remapCtrlZForUndo)
     {
-        this.appSettings = this.appSettings with { RemapCtrlZForUndo = remapCtrlZForUndo };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { RemapCtrlZForUndo = remapCtrlZForUndo });
 
         // Unlike DisableMouseCopy (an env var only read at launch), this is a per-pane remap
         // TerminalContainer applies live - same push-to-already-running-sessions pattern as
@@ -1011,8 +1011,7 @@ public partial class MainWindow : Window
 
     private void OnThemeChanged(object? sender, AppTheme theme)
     {
-        this.appSettings = this.appSettings with { Theme = theme };
-        this.settingsStore.Save(this.appSettings);
+        this.PersistSetting(s => s with { Theme = theme });
 
         ThemeManager.Apply(theme);
 
