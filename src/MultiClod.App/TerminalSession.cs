@@ -106,6 +106,14 @@ public sealed class TerminalSession : INotifyPropertyChanged
     // Derived rather than stored - see SessionActivityTracker.
     public SessionActivity Activity => this.tracker.Activity;
 
+    // True once Activity has settled onto something worth remembering after a restart - Working
+    // itself is deliberately excluded (see SessionRecord.LastActivity's remarks: nothing would be
+    // left running to ever clear it, so persisting it would reintroduce a stuck-forever glyph).
+    // Single source of truth for that check - MainWindow.LaunchSession and
+    // SessionNodeViewModel.OnLiveSessionPropertyChanged both consult this instead of each
+    // re-deriving "!= Working" on their own.
+    public bool ShouldPersistActivity => this.Activity != SessionActivity.Working;
+
     // How many background agents are running right now - see SessionActivityTracker's own remarks
     // and SessionNodeViewModel.BackgroundTaskBadgeText for where this actually gets shown. Can
     // change independently of Activity (e.g. 2 -> 1 outstanding agents while still Working), which

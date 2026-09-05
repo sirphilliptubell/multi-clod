@@ -422,6 +422,56 @@ public sealed class TerminalSessionTests
         await Assert.That(session.Activity).IsEqualTo(SessionActivity.Working);
     }
 
+    [Test]
+    [Arguments("MULTICLOD:|Working", false)]
+    [Arguments("MULTICLOD:|Stop", true)]
+    [Arguments("MULTICLOD:|NeedsInputSticky:prompt", true)]
+    public async Task ShouldPersistActivity_ReflectsWhetherActivityIsWorking(string title, bool expected)
+    {
+        var session = new TerminalSession(Path.GetTempPath(), new FakeSessionHost());
+
+        session.ApplyTitle(title);
+
+        await Assert.That(session.ShouldPersistActivity).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task ShouldPersistActivity_WhileInterrupted_IsTrue()
+    {
+        var session = new TerminalSession(Path.GetTempPath(), new FakeSessionHost());
+
+        session.ApplyTitle("MULTICLOD:|Working");
+        session.HandleInterruptDetected();
+
+        await Assert.That(session.ShouldPersistActivity).IsTrue();
+    }
+
+    [Test]
+    public async Task ShouldPersistActivity_WhileError_IsTrue()
+    {
+        var session = new TerminalSession(Path.GetTempPath(), new FakeSessionHost());
+
+        session.ApplyTitle("MULTICLOD:|Working");
+        session.HandleApiErrorDetected();
+
+        await Assert.That(session.ShouldPersistActivity).IsTrue();
+    }
+
+    [Test]
+    [Arguments(SessionActivity.Idle, false, false)]
+    [Arguments(SessionActivity.Working, false, false)]
+    [Arguments(SessionActivity.NeedsInput, true, false)]
+    [Arguments(SessionActivity.Error, true, false)]
+    [Arguments(SessionActivity.Done, false, true)]
+    [Arguments(SessionActivity.Interrupted, false, false)]
+    public async Task SessionActivitySounds_CueFor_MapsEveryActivity(SessionActivity activity, bool expectNeedsInputCue, bool expectDoneCue)
+    {
+        var cue = SessionActivitySounds.CueFor(activity);
+
+        await Assert.That(cue == SessionActivitySounds.ActivityCue.NeedsInput).IsEqualTo(expectNeedsInputCue);
+        await Assert.That(cue == SessionActivitySounds.ActivityCue.Done).IsEqualTo(expectDoneCue);
+    }
+
     // Minimal ISessionHost stub - TerminalSession's constructor only subscribes to
     // StateChanged/TitleChanged and never touches Pane, so Pane deliberately throws if a test ever
     // starts relying on it unexpectedly.

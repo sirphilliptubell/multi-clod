@@ -235,10 +235,7 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
         }
         else if (e.PropertyName == nameof(TerminalSession.Activity))
         {
-            // Working is deliberately excluded - see LastActivity/SessionRecord.LastActivity's
-            // remarks on why persisting it would reintroduce a stuck-forever glyph after a
-            // restart, since nothing would be left running to ever clear it.
-            if (this.liveSession is { } session && session.Activity != SessionActivity.Working)
+            if (this.liveSession is { } session && session.ShouldPersistActivity)
             {
                 this.lastActivity = session.Activity;
             }

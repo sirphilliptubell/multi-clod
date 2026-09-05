@@ -493,22 +493,10 @@ public partial class MainWindow : Window
                 var isOnScreen = this.IsActive && host.Pane.View.Visibility == Visibility.Visible;
                 if (!isOnScreen)
                 {
-                    if (session.Activity is SessionActivity.NeedsInput or SessionActivity.Error)
-                    {
-                        // Error reuses the NeedsInput cue rather than getting its own sound asset -
-                        // both mean "go look at this session", just for different reasons.
-                        SessionActivitySounds.PlayNeedsInput();
-                    }
-                    else if (session.Activity == SessionActivity.Done)
-                    {
-                        SessionActivitySounds.PlayDone();
-                    }
+                    SessionActivitySounds.PlayForActivity(session.Activity);
                 }
 
-                // Working itself is never persisted (see SessionRecord.LastActivity's remarks) -
-                // only save once node.LastActivity has actually settled onto something new, so a
-                // relaunch/restart shows the same glyph this session was left in.
-                if (session.Activity != SessionActivity.Working)
+                if (session.ShouldPersistActivity)
                 {
                     this.controller.ScheduleSave();
                 }
