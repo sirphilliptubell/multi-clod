@@ -46,6 +46,8 @@ public partial class AddSessionDialog : Window
     // reused by OnAddClick so it doesn't need to re-resolve the same repo root a second time.
     private string? currentRepoRoot;
 
+    private readonly WorktreeSectionModel worktreeModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+
     // Backs BranchCombo's ItemsSource (via a CollectionView, so typing can filter without
     // re-querying git) and lets OnAddClick recognize a fully-typed branch name that was never
     // formally "selected" from the dropdown.
@@ -100,7 +102,7 @@ public partial class AddSessionDialog : Window
     /// </summary>
     private void UpdateWorktreeSection(string folder)
     {
-        var isGitRepo = GitRepository.TryGetRepoRoot(folder, out var repoRoot);
+        var isGitRepo = this.worktreeModel.TryDetectRepo(folder, out var repoRoot);
         this.currentRepoRoot = isGitRepo ? repoRoot : null;
         this.WorktreeSection.Visibility = isGitRepo ? Visibility.Visible : Visibility.Collapsed;
 
@@ -137,53 +139,19 @@ public partial class AddSessionDialog : Window
         this.SizeToContent = SizeToContent.Height;
     }
 
-    /// <summary>
-    /// Local branches, plus remote branches that don't already have a same-named local branch
-    /// (e.g. "origin/main" is dropped once "main" is already in the local list - both would
-    /// otherwise resolve to the same starting point for a new worktree, just via different refs).
-    /// </summary>
     private void RefreshBranches(string repoRoot)
     {
-        var localBranches = GitRepository.GetLocalBranches(repoRoot);
-        var remoteOnlyBranches = GitRepository.GetRemoteBranches(repoRoot)
-            .Where(remoteBranch => !localBranches.Contains(RemoteBranchShortName(remoteBranch)));
-
-        var branches = localBranches.Concat(remoteOnlyBranches).ToList();
-
-        var defaultBranch = GitRepository.GetDefaultRemoteBranch(repoRoot);
-        var defaultLocalBranch = defaultBranch is not null ? RemoteBranchShortName(defaultBranch) : null;
-
-        // Prefers the local form of the default branch when both exist (it's the one actually
-        // left in `branches` after the remote-branch filter above), then falls back to the remote
-        // form (a local branch was never created for it).
-        var pinnedBranch =
-            defaultLocalBranch is not null && branches.Contains(defaultLocalBranch) ? defaultLocalBranch :
-            defaultBranch is not null && branches.Contains(defaultBranch) ? defaultBranch :
-            null;
-
-        // Pins the repo's default branch to the top of the list - the most likely branch to base
-        // a new worktree on - with everything else alphabetical rather than the git-order jumble
-        // of local-then-remote branches.
-        var rest = branches.Where(branch => branch != pinnedBranch).OrderBy(branch => branch, StringComparer.OrdinalIgnoreCase);
+        var branchOptions = this.worktreeModel.GetBranchOptions(repoRoot);
 
         this.allBranches.Clear();
-        if (pinnedBranch is not null)
-        {
-            this.allBranches.Add(pinnedBranch);
-        }
-
-        this.allBranches.AddRange(rest);
+        this.allBranches.AddRange(branchOptions.Branches);
 
         this.branchFilterText = string.Empty;
         var view = CollectionViewSource.GetDefaultView(this.allBranches);
         view.Filter = this.FilterBranch;
         this.BranchCombo.ItemsSource = view;
 
-        // Pre-fills whichever branch the folder is already on - the most likely branch a user
-        // adding a session from here wants to base a new worktree on. Falls back to leaving the
-        // field blank (as before) when HEAD is detached or somehow isn't in the branch list.
-        var currentBranch = GitRepository.GetCurrentBranch(repoRoot);
-        var preselectedBranch = currentBranch is not null && this.allBranches.Contains(currentBranch) ? currentBranch : null;
+        var preselectedBranch = branchOptions.PreselectedBranch;
 
         this.suppressBranchTextChanged = true;
         this.BranchCombo.SelectedItem = preselectedBranch;
@@ -226,12 +194,6 @@ public partial class AddSessionDialog : Window
         {
             this.BranchCombo.IsDropDownOpen = true;
         }
-    }
-
-    private static string RemoteBranchShortName(string remoteBranch)
-    {
-        var slashIndex = remoteBranch.IndexOf('/');
-        return slashIndex < 0 ? remoteBranch : remoteBranch[(slashIndex + 1)..];
     }
 
     private void OnNameTextChanged(object sender, TextChangedEventArgs e)
@@ -349,7 +311,7 @@ public partial class AddSessionDialog : Window
                 return;
             }
 
-            if (!GitWorktree.TryCreate(repoRoot, worktreeName, baseBranch, out workingDirectory, out var error))
+            if (!this.worktreeModel.TryCreateWorktree(repoRoot, worktreeName, baseBranch, out workingDirectory, out var error))
             {
                 this.ShowError(error);
                 return;

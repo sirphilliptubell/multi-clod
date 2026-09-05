@@ -9,12 +9,12 @@ namespace MultiClod.App.Git;
 /// Read-only git queries against a working folder, used by AddSessionDialog to populate its
 /// branch select once "Create a git worktree" is checked. Every method treats "not a git
 /// repository" (or git itself being unavailable) as an empty/failed result rather than throwing -
-/// the dialog just leaves the branch list empty and lets GitWorktree's own attempt surface the
-/// real error if the user tries to proceed anyway.
+/// the dialog just leaves the branch list empty and lets GitWorktreeAdapter's own attempt surface
+/// the real error if the user tries to proceed anyway.
 /// </summary>
-internal static class GitRepository
+internal sealed class GitRepositoryAdapter : IGitRepository
 {
-    internal static bool TryGetRepoRoot(string folder, out string repoRoot)
+    public bool TryGetRepoRoot(string folder, out string repoRoot)
     {
         repoRoot = string.Empty;
 
@@ -34,7 +34,7 @@ internal static class GitRepository
         return true;
     }
 
-    internal static IReadOnlyList<string> GetLocalBranches(string repoRoot)
+    public IReadOnlyList<string> GetLocalBranches(string repoRoot)
     {
         var (exitCode, stdOut, _) = GitProcess.Run(repoRoot, "branch", "--format=%(refname:short)");
         return exitCode == 0 ? SplitLines(stdOut) : [];
@@ -48,7 +48,7 @@ internal static class GitRepository
     /// "origin" (the remote's own name, not "origin/HEAD"), so a short-name-only filter never
     /// matches it and "origin" leaks into the list looking like a real branch.
     /// </summary>
-    internal static IReadOnlyList<string> GetRemoteBranches(string repoRoot)
+    public IReadOnlyList<string> GetRemoteBranches(string repoRoot)
     {
         var (exitCode, stdOut, _) = GitProcess.Run(repoRoot, "branch", "-r", "--format=%(refname)%09%(refname:short)");
         if (exitCode != 0)
@@ -75,7 +75,7 @@ internal static class GitRepository
     /// remote's default branch changed since the repo was cloned/fetched. Null if unset (some
     /// clones never populate it) or there's no "origin" remote at all.
     /// </summary>
-    internal static string? GetDefaultRemoteBranch(string repoRoot)
+    public string? GetDefaultRemoteBranch(string repoRoot)
     {
         var (exitCode, stdOut, _) = GitProcess.Run(repoRoot, "symbolic-ref", "--short", "refs/remotes/origin/HEAD");
         return exitCode == 0 ? stdOut.Trim() : null;
@@ -87,7 +87,7 @@ internal static class GitRepository
     /// combo with the branch the folder is already on. Null when HEAD is detached (symbolic-ref
     /// fails in that case), matching GetDefaultRemoteBranch's "no answer" convention.
     /// </summary>
-    internal static string? GetCurrentBranch(string repoRoot)
+    public string? GetCurrentBranch(string repoRoot)
     {
         var (exitCode, stdOut, _) = GitProcess.Run(repoRoot, "symbolic-ref", "--short", "HEAD");
         return exitCode == 0 ? stdOut.Trim() : null;

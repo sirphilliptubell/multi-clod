@@ -7,7 +7,7 @@ namespace MultiClod.App.Git;
 /// Creates a new worktree, and the new branch it's checked out on, for AddSessionDialog's
 /// "Create a git worktree" option.
 /// </summary>
-internal static class GitWorktree
+internal sealed class GitWorktreeAdapter : IGitWorktree
 {
     /// <summary>
     /// Creates a new local branch named <paramref name="worktreeName"/> off <paramref name="baseBranch"/>
@@ -19,7 +19,7 @@ internal static class GitWorktree
     /// created) - shown as-is in AddSessionDialog rather than re-interpreted, since git's own
     /// wording (e.g. "branch already exists") is already the clearest explanation available.
     /// </summary>
-    internal static bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
+    public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
     {
         var trimmedRoot = repoRoot.TrimEnd('\\', '/');
         var worktreesRoot = trimmedRoot + ".worktrees";

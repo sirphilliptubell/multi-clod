@@ -13,9 +13,11 @@ namespace MultiClod.App.SessionScope;
 /// </summary>
 internal static class SessionScopedPaths
 {
+    private static readonly IGitRepository Repository = new GitRepositoryAdapter();
+
     public static string GetMemoryDirectory(string workingDirectory) =>
         Path.Combine(ClaudeConfigDirectory.Root, "projects", ClaudeProjectPath.Encode(workingDirectory), "memory");
 
     public static bool TryGetRepoRoot(string workingDirectory, out string repoRoot) =>
-        GitRepository.TryGetRepoRoot(workingDirectory, out repoRoot);
+        Repository.TryGetRepoRoot(workingDirectory, out repoRoot);
 }
