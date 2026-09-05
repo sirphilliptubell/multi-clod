@@ -1,19 +1,21 @@
-<UserControl x:Class="MultiClod.App.Skills.SkillEditor.SkillEditorView"
+<local:SkillEditorViewBase x:Class="MultiClod.App.Skills.SkillEditor.SkillEditorView"
+             x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mde="clr-namespace:MultiClod.App.MarkdownEditor"
+             xmlns:local="clr-namespace:MultiClod.App.Skills.SkillEditor"
              mc:Ignorable="d"
              PreviewKeyDown="OnPreviewKeyDown">
-    <UserControl.Resources>
+    <local:SkillEditorViewBase.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/MultiClod.App;component/MarkdownEditor/ToggleSwitchStyle.xaml" />
                 <ResourceDictionary Source="/MultiClod.App;component/Styles/FormControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
-    </UserControl.Resources>
+    </local:SkillEditorViewBase.Resources>
     <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -51,7 +53,7 @@
                             <Run Text="Skill folder name" />
                             <Run Text=" *" Foreground="{DynamicResource Theme.Brush.Error}" />
                         </TextBlock>
-                        <TextBox x:Name="FolderNameBox" TextChanged="OnFolderNameTextChanged"
+                        <TextBox x:Name="FolderNameBox" TextChanged="OnLeafNameTextChanged"
                                  ToolTip="The directory this skill is saved under - becomes its /skill-name command. Lowercase letters, digits, and hyphens only; required, and can't be changed after the first save." />
                         <TextBlock x:Name="FolderNameErrorText" Foreground="{DynamicResource Theme.Brush.Error}" FontSize="11"
                                    TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
@@ -166,4 +168,4 @@
             </Grid>
         </Grid>
     </Grid>
-</UserControl>
+</local:SkillEditorViewBase>

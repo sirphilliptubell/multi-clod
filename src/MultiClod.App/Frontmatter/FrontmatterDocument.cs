@@ -3,10 +3,15 @@ using YamlDotNet.RepresentationModel;
 
 namespace MultiClod.App.Frontmatter;
 
+/// <summary>Mirrors e.g. <see cref="Skills.SkillFrontmatterYaml.TryParseBlock"/> - an `out` parameter rules out <see cref="Func{T,TResult}"/>.</summary>
+internal delegate bool TryParseFrontmatterBlock<TFrontmatter>(string yamlBlock, out TFrontmatter? parsed)
+    where TFrontmatter : FrontmatterMapping;
+
 /// <summary>
 /// Describes how a feature (Skills, Output Styles) lays its Markdown files out on disk - how to
 /// build/decompose a full file path from/to a (root, leaf name) pair - plus how to construct and
-/// default-initialize its curated <see cref="FrontmatterMapping"/> subclass. A "leaf name" is the
+/// default-initialize its curated <see cref="FrontmatterMapping"/> subclass, and how to
+/// parse/serialize just its frontmatter block (no surrounding file content). A "leaf name" is the
 /// one thing a user names per document (a skill's containing folder name, an output style's own
 /// file name) and is the only layout detail <see cref="FrontmatterDocument{TFrontmatter}"/> treats
 /// as feature-specific; everything else (Load/CreateNew/Save/SaveRaw semantics) is shared.
@@ -15,8 +20,21 @@ internal sealed record FrontmatterDocumentShape<TFrontmatter>(
     Func<YamlMappingNode, TFrontmatter> Factory,
     Func<TFrontmatter> CreateEmptyFrontmatter,
     Func<string, string, string> ComposeFilePath,
-    Func<string, (string Root, string LeafName)> DecomposeFilePath)
+    Func<string, (string Root, string LeafName)> DecomposeFilePath,
+    Func<TFrontmatter, string> SerializeBlock,
+    TryParseFrontmatterBlock<TFrontmatter> TryParseBlock)
     where TFrontmatter : FrontmatterMapping;
+
+/// <summary>
+/// A leaf name's (folder name for a skill, file name for an output style) sanitize-as-you-type and
+/// validate-before-save rules - <see cref="Skills.SkillEditor.SkillFolderNameValidator"/> and
+/// <see cref="OutputStyles.OutputStyleEditor.OutputStyleFileNameValidator"/> already share this
+/// exact shape; this record lets <c>FrontmatterEditorViewBase</c> drive either without knowing
+/// which.
+/// </summary>
+internal delegate bool TryValidateLeafName(string sanitizedName, string root, out string? error);
+
+internal sealed record LeafNameValidator(Func<string, string> Sanitize, TryValidateLeafName TryValidate);
 
 /// <summary>
 /// The loaded/editable state behind a frontmatter+body editor view (Skills.SkillEditor.

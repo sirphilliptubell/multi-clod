@@ -1,19 +1,21 @@
-<UserControl x:Class="MultiClod.App.OutputStyles.OutputStyleEditor.OutputStyleEditorView"
+<local:OutputStyleEditorViewBase x:Class="MultiClod.App.OutputStyles.OutputStyleEditor.OutputStyleEditorView"
+             x:ClassModifier="internal"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mde="clr-namespace:MultiClod.App.MarkdownEditor"
+             xmlns:local="clr-namespace:MultiClod.App.OutputStyles.OutputStyleEditor"
              mc:Ignorable="d"
              PreviewKeyDown="OnPreviewKeyDown">
-    <UserControl.Resources>
+    <local:OutputStyleEditorViewBase.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="/MultiClod.App;component/MarkdownEditor/ToggleSwitchStyle.xaml" />
                 <ResourceDictionary Source="/MultiClod.App;component/Styles/FormControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
-    </UserControl.Resources>
+    </local:OutputStyleEditorViewBase.Resources>
     <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -53,7 +55,7 @@
                             <Run Text="File name" />
                             <Run Text=" *" Foreground="{DynamicResource Theme.Brush.Error}" />
                         </TextBlock>
-                        <TextBox x:Name="FileNameBox" TextChanged="OnFileNameTextChanged"
+                        <TextBox x:Name="FileNameBox" TextChanged="OnLeafNameTextChanged"
                                  ToolTip="The .md file this output style is saved as - independent of the Name field below. Required, and can't be changed after the first save." />
                         <TextBlock x:Name="FileNameErrorText" Foreground="{DynamicResource Theme.Brush.Error}" FontSize="11"
                                    TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
@@ -120,4 +122,4 @@
             </Grid>
         </Grid>
     </Grid>
-</UserControl>
+</local:OutputStyleEditorViewBase>
