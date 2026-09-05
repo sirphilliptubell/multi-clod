@@ -1,9 +1,9 @@
 namespace MultiClod.App.Undo;
 
 /// <summary>
-/// Bounded undo/redo history for the session tree (move, delete, rename). Each entry is a pair of
-/// closures the call site builds from the state it captured before mutating; this class only
-/// knows how to stack and replay them - it has no idea what a "move" or "delete" is.
+/// Bounded undo/redo history for the session tree (move, delete, rename). Each entry is an
+/// <see cref="IReversibleTreeEdit"/> the call site already applied; this class only knows how to
+/// stack and replay them - it has no idea what a "move" or "delete" is.
 /// </summary>
 public sealed class UndoManager
 {
@@ -12,11 +12,9 @@ public sealed class UndoManager
     private readonly LinkedList<UndoEntry> undoStack = new();
     private readonly Stack<UndoEntry> redoStack = new();
 
-    public void Push(IReversibleTreeEdit edit) => this.Push(edit.Undo, edit.Redo);
-
-    public void Push(Action undo, Action redo)
+    public void Push(IReversibleTreeEdit edit)
     {
-        this.undoStack.AddLast(new UndoEntry(undo, redo));
+        this.undoStack.AddLast(new UndoEntry(edit.Undo, edit.Redo));
         if (this.undoStack.Count > MaxDepth)
         {
             this.undoStack.RemoveFirst();

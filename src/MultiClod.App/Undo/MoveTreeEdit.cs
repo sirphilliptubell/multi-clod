@@ -2,8 +2,8 @@ namespace MultiClod.App.Undo;
 
 /// <summary>
 /// Reparents/reorders a node and captures enough state (old parent, old sibling index) to put it
-/// back exactly where it was, including resurrecting Uncategorized if the move emptied it - see
-/// SessionTreeController.EnsureUncategorizedPresentIfNeeded.
+/// back exactly where it was. The Uncategorized pseudo-project's resurrect/vanish bookkeeping lives
+/// in SessionTreeController.MoveTo itself, so every call here (apply, undo, redo) gets it for free.
 /// </summary>
 public sealed class MoveTreeEdit : IReversibleTreeEdit
 {
@@ -38,7 +38,6 @@ public sealed class MoveTreeEdit : IReversibleTreeEdit
         var oldIndex = oldSiblings.IndexOf(node);
 
         controller.MoveTo(node, newParent, newIndex);
-        controller.RemoveUncategorizedIfEmpty(oldParent);
         controller.ScheduleSave();
 
         return new MoveTreeEdit(controller, node, oldParent, oldIndex, newParent, newIndex);
@@ -46,17 +45,13 @@ public sealed class MoveTreeEdit : IReversibleTreeEdit
 
     public void Undo()
     {
-        this.controller.EnsureUncategorizedPresentIfNeeded(this.oldParent);
         this.controller.MoveTo(this.node, this.oldParent, this.oldIndex);
-        this.controller.RemoveUncategorizedIfEmpty(this.newParent);
         this.controller.ScheduleSave();
     }
 
     public void Redo()
     {
-        this.controller.EnsureUncategorizedPresentIfNeeded(this.newParent);
         this.controller.MoveTo(this.node, this.newParent, this.newIndex);
-        this.controller.RemoveUncategorizedIfEmpty(this.oldParent);
         this.controller.ScheduleSave();
     }
 }

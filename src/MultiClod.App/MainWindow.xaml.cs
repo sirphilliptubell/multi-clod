@@ -2420,15 +2420,9 @@ public partial class MainWindow : Window
             Owner = this,
         };
 
-        var oldName = node.Name;
         if (this.ShowModal(dialog) == true)
         {
-            var newName = dialog.NewName;
-            this.controller.Rename(node, newName);
-
-            this.undoManager.Push(
-                undo: () => this.controller.Rename(node, oldName),
-                redo: () => this.controller.Rename(node, newName));
+            this.undoManager.Push(RenameTreeEdit.Apply(this.controller, node, dialog.NewName));
         }
     }
 

@@ -205,15 +205,23 @@ public sealed class SessionTreeController
     /// reordering (drag-drop's own caller resolves the target index before removal, since removing
     /// first shifts indices within the same collection). Callers are responsible for checking
     /// <see cref="WouldCreateCycle"/> first - this method does not defend against producing one.
+    /// Also owns the Uncategorized pseudo-project's resurrect/vanish bookkeeping (resurrecting
+    /// <paramref name="newParent"/> if a prior move/delete auto-removed it, vanishing the old
+    /// parent if this move just emptied it), so callers - including undo/redo - can't forget it.
     /// </summary>
     public void MoveTo(TreeNodeViewModel node, TreeNodeViewModel? newParent, int index)
     {
-        var oldSiblings = node.Parent?.Children ?? this.RootNodes;
+        this.EnsureUncategorizedPresentIfNeeded(newParent);
+
+        var oldParent = node.Parent;
+        var oldSiblings = oldParent?.Children ?? this.RootNodes;
         oldSiblings.Remove(node);
 
         var newSiblings = newParent?.Children ?? this.RootNodes;
         newSiblings.Insert(Math.Clamp(index, 0, newSiblings.Count), node);
         node.Parent = newParent;
+
+        this.RemoveUncategorizedIfEmpty(oldParent);
     }
 
     /// <summary>
