@@ -85,7 +85,7 @@
                               Click="OnDisableMouseCopyToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <TextBlock Text="Disable Mouse Copy" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
             </StackPanel>
-            <TextBlock Text="When on, dragging or double-clicking in a session only highlights text - Claude Code's own mouse-driven auto-copy is disabled, so Ctrl+C is the only thing that touches the clipboard. Turning this off also restores any other mouse interaction inside the CLI. Only applies to sessions launched after this is changed."
+            <TextBlock Text="When on, dragging/double-clicking only highlights text instead of auto-copying it, so Ctrl+C is the only thing that touches the clipboard - but it also disables scrolling and other mouse clicks inside the CLI, since Claude Code can't tell those apart from selection once mouse-reporting is off. Only applies to sessions launched after this is changed."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
