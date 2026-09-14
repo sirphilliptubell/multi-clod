@@ -8,4 +8,6 @@ namespace MultiClod.App.Git;
 internal interface IGitWorktree
 {
     bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error);
+
+    bool TryRemove(string repoRoot, string worktreePath, out string error);
 }

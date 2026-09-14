@@ -74,6 +74,26 @@ public partial class SettingsView : UserControl
     /// </summary>
     internal event EventHandler<bool>? RemapCtrlZForUndoChanged;
 
+    /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by MainWindow.OnDelete as the default state of WorktreeDeletionDialog's own "Delete
+    /// worktree from disk" checkbox.
+    /// </summary>
+    internal event EventHandler<bool>? DeleteWorktreesOnSessionDeleteChanged;
+
+    /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by MainWindow.OnDelete as the default state of WorktreeDeletionDialog's own "Require
+    /// clean before deleting" checkbox, and as part of the auto-delete-clean fast path's gate.
+    /// </summary>
+    internal event EventHandler<bool>? RequireCleanWorktreesBeforeDeletionChanged;
+
+    /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by MainWindow.OnDelete's auto-delete-clean fast path.
+    /// </summary>
+    internal event EventHandler<bool>? AutoDeleteCleanWorktreesChanged;
+
     internal void LoadSettings(AppSettings settings)
     {
         this.suppressChangeEvents = true;
@@ -83,6 +103,9 @@ public partial class SettingsView : UserControl
         this.ShowCostsToggle.IsChecked = settings.ShowCosts;
         this.DisableMouseCopyToggle.IsChecked = settings.DisableMouseCopy;
         this.RemapCtrlZForUndoToggle.IsChecked = settings.RemapCtrlZForUndo;
+        this.DeleteWorktreesOnSessionDeleteToggle.IsChecked = settings.DeleteWorktreesOnSessionDelete;
+        this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked = settings.RequireCleanWorktreesBeforeDeletion;
+        this.AutoDeleteCleanWorktreesToggle.IsChecked = settings.AutoDeleteCleanWorktrees;
 
         this.PermissionModeCombo.SelectedIndex = settings.DefaultPermissionMode switch
         {
@@ -94,7 +117,30 @@ public partial class SettingsView : UserControl
         };
 
         this.GetThemeRadio(settings.Theme).IsChecked = true;
+        this.UpdateWorktreeSettingsCascade();
         this.suppressChangeEvents = false;
+    }
+
+    /// <summary>
+    /// Keeps RequireCleanWorktreesRow/AutoDeleteCleanWorktreesRow greyed out (not collapsed - see
+    /// their own XAML remarks) whenever the toggle they're nested under is off, cascading down
+    /// through all three: DeleteWorktreesOnSessionDeleteToggle gates
+    /// RequireCleanWorktreesBeforeDeletionToggle, which in turn gates AutoDeleteCleanWorktreesToggle.
+    /// </summary>
+    private void UpdateWorktreeSettingsCascade()
+    {
+        var requireCleanEnabled = this.DeleteWorktreesOnSessionDeleteToggle.IsChecked == true;
+        var autoDeleteEnabled = requireCleanEnabled && this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked == true;
+
+        SetRowEnabled(this.RequireCleanWorktreesRow, this.RequireCleanWorktreesDescription, requireCleanEnabled);
+        SetRowEnabled(this.AutoDeleteCleanWorktreesRow, this.AutoDeleteCleanWorktreesDescription, autoDeleteEnabled);
+    }
+
+    private static void SetRowEnabled(Panel row, TextBlock description, bool enabled)
+    {
+        row.IsEnabled = enabled;
+        row.Opacity = enabled ? 1.0 : 0.5;
+        description.Opacity = enabled ? 1.0 : 0.5;
     }
 
     private void OnShiftEnterToggleClick(object sender, RoutedEventArgs e)
@@ -164,6 +210,40 @@ public partial class SettingsView : UserControl
         }
 
         this.RemapCtrlZForUndoChanged?.Invoke(this, this.RemapCtrlZForUndoToggle.IsChecked == true);
+    }
+
+    private void OnDeleteWorktreesOnSessionDeleteToggleClick(object sender, RoutedEventArgs e)
+    {
+        this.UpdateWorktreeSettingsCascade();
+
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.DeleteWorktreesOnSessionDeleteChanged?.Invoke(this, this.DeleteWorktreesOnSessionDeleteToggle.IsChecked == true);
+    }
+
+    private void OnRequireCleanWorktreesBeforeDeletionToggleClick(object sender, RoutedEventArgs e)
+    {
+        this.UpdateWorktreeSettingsCascade();
+
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.RequireCleanWorktreesBeforeDeletionChanged?.Invoke(this, this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked == true);
+    }
+
+    private void OnAutoDeleteCleanWorktreesToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.AutoDeleteCleanWorktreesChanged?.Invoke(this, this.AutoDeleteCleanWorktreesToggle.IsChecked == true);
     }
 
     private void OnPermissionModeSelectionChanged(object sender, SelectionChangedEventArgs e)

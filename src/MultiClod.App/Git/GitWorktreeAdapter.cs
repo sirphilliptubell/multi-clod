@@ -47,4 +47,23 @@ internal sealed class GitWorktreeAdapter : IGitWorktree
         error = string.Empty;
         return true;
     }
+
+    /// <summary>
+    /// Removes a worktree for the delete-session flow's "delete the worktree too" prompt. Always
+    /// forced - by the time this runs, the user has already been shown that worktree's dirty/
+    /// submodule status by WorktreeRemovalModel and explicitly confirmed the deletion, so git's own
+    /// dirty-worktree refusal would just be a redundant second gate on the same decision.
+    /// </summary>
+    public bool TryRemove(string repoRoot, string worktreePath, out string error)
+    {
+        var (exitCode, _, stdErr) = GitProcess.Run(repoRoot, "worktree", "remove", "--force", worktreePath);
+        if (exitCode != 0)
+        {
+            error = string.IsNullOrWhiteSpace(stdErr) ? "git worktree remove failed." : stdErr.Trim();
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
 }

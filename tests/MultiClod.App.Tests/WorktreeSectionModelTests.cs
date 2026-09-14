@@ -166,6 +166,12 @@ public sealed class WorktreeSectionModelTests
         public string? GetDefaultRemoteBranch(string repoRoot) => this.DefaultRemoteBranch;
 
         public string? GetCurrentBranch(string repoRoot) => this.CurrentBranch;
+
+        public bool IsLinkedWorktree(string folder) => false;
+
+        public string? GetMainRepoRoot(string folder) => null;
+
+        public WorkingTreeStatus GetWorkingTreeStatus(string folder) => new(false, []);
     }
 
     private sealed class FakeGitWorktree : IGitWorktree
@@ -181,6 +187,12 @@ public sealed class WorktreeSectionModelTests
             worktreePath = this.CreateResult ? this.WorktreePath : string.Empty;
             error = this.CreateResult ? string.Empty : this.Error;
             return this.CreateResult;
+        }
+
+        public bool TryRemove(string repoRoot, string worktreePath, out string error)
+        {
+            error = string.Empty;
+            return true;
         }
     }
 }

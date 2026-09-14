@@ -72,4 +72,34 @@ public sealed record AppSettings
     /// sessions have no other use for.
     /// </summary>
     public bool RemapCtrlZForUndo { get; init; } = true;
+
+    /// <summary>
+    /// Whether deleting a session whose working directory is a linked git worktree also removes
+    /// that worktree from disk - see MainWindow.OnDelete and WorktreeDeletionDialog, which mirrors
+    /// this as the default state of its own "Delete worktree from disk" checkbox (overridable
+    /// per-session there). Defaults to true, unlike UseWorktreeByDefault - creating a worktree is
+    /// opt-in, but once one exists for a session, cleaning it up alongside that session is the
+    /// least-surprising default.
+    /// </summary>
+    public bool DeleteWorktreesOnSessionDelete { get; init; } = true;
+
+    /// <summary>
+    /// Whether a dirty worktree (or one with a dirty submodule) can actually be deleted - see
+    /// WorktreeDeletionDialog, which disables its own OK button rather than silently skipping the
+    /// worktree removal. Only meaningful (and only shown enabled, in both Settings and the dialog)
+    /// while <see cref="DeleteWorktreesOnSessionDelete"/> is also true. Defaults to true - deleting
+    /// uncommitted work should require an explicit, per-session override, not just a stray click.
+    /// </summary>
+    public bool RequireCleanWorktreesBeforeDeletion { get; init; } = true;
+
+    /// <summary>
+    /// Skips WorktreeDeletionDialog entirely - and deletes the worktree along with the session -
+    /// when it (and every submodule) turns out to already be clean at delete time. Only takes
+    /// effect while both <see cref="DeleteWorktreesOnSessionDelete"/> and
+    /// <see cref="RequireCleanWorktreesBeforeDeletion"/> are also true (see MainWindow.OnDelete's
+    /// fast path) - there's no dialog moment left to represent this one once it applies, unlike the
+    /// other two. Defaults to true - a clean worktree has nothing to review, so confirming it
+    /// anyway is just friction.
+    /// </summary>
+    public bool AutoDeleteCleanWorktrees { get; init; } = true;
 }

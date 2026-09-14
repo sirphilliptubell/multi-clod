@@ -50,15 +50,7 @@
             <TextBlock Text="New sessions default to this folder (see Add Session's form)."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnWorktreeToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Start new sessions with a git worktree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
-
-            <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,16,0,4" />
+            <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
             <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="260"
                       SelectionChanged="OnPermissionModeSelectionChanged">
                 <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
@@ -78,7 +70,47 @@
             <TextBlock Text="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <TextBlock Text="Terminal" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+            <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnWorktreeToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Start new sessions with a git worktree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnDeleteWorktreesOnSessionDeleteToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Delete worktrees when sessions are deleted" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="When deleting a session whose folder is a git worktree, also removes that worktree from disk (still confirmable/overridable per session)."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+            <!-- Indented under DeleteWorktreesOnSessionDeleteToggle - IsEnabled/Opacity kept in sync
+                 with it (and, transitively, AutoDeleteCleanWorktreesRow below) by
+                 UpdateWorktreeSettingsCascade rather than collapsing it, so a persisted "on" value
+                 survives toggling the parent off and back on instead of resetting. -->
+            <StackPanel x:Name="RequireCleanWorktreesRow" Orientation="Horizontal" Margin="24,0,0,4">
+                <ToggleButton x:Name="RequireCleanWorktreesBeforeDeletionToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnRequireCleanWorktreesBeforeDeletionToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Require clean worktrees before deletion" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="RequireCleanWorktreesDescription"
+                       Text="Refuses to delete a worktree (or lets the dialog's checkbox be checked) while it or a submodule has uncommitted changes, unless overridden per session."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+
+            <StackPanel x:Name="AutoDeleteCleanWorktreesRow" Orientation="Horizontal" Margin="48,0,0,4">
+                <ToggleButton x:Name="AutoDeleteCleanWorktreesToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnAutoDeleteCleanWorktreesToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Automatically delete clean worktrees without confirming" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock x:Name="AutoDeleteCleanWorktreesDescription"
+                       Text="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,0" />
+
+            <TextBlock Text="Terminal" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <ToggleButton x:Name="DisableMouseCopyToggle" Style="{StaticResource ToggleSwitchStyle}"

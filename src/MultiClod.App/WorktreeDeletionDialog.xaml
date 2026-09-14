@@ -1,0 +1,74 @@
+<Window x:Class="MultiClod.App.WorktreeDeletionDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Delete Worktree?" Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource Theme.Brush.WindowBackground}">
+    <!-- Same Button/CheckBox theme overrides as RenameDialog.xaml/AddSessionDialog.xaml - not
+         shared via a merged dictionary since each window's sizing/padding differs slightly and
+         there are only a few call sites. -->
+    <Window.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Brush.Border}" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+
+        <Style TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+        </Style>
+    </Window.Resources>
+
+    <StackPanel Background="{DynamicResource Theme.Brush.WindowBackground}" Margin="16">
+        <TextBlock Text="This session's working directory is a git worktree:"
+                   Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" TextWrapping="Wrap" />
+        <Grid Margin="0,4,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="PathText" Grid.Column="0" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}"
+                       TextWrapping="Wrap" VerticalAlignment="Center" />
+            <Button Grid.Column="1" Content="Open in Explorer" Click="OnOpenExplorerClick" Margin="8,0,0,0" />
+        </Grid>
+
+        <CheckBox x:Name="DeleteWorktreeCheckBox" Content="Delete worktree from disk"
+                  Checked="OnDeleteWorktreeCheckedChanged" Unchecked="OnDeleteWorktreeCheckedChanged" Margin="0,16,0,0" />
+
+        <!-- Hidden (not just disabled) while DeleteWorktreeCheckBox is unchecked - see
+             AddSessionDialog's WorktreeControls/WorktreeCheckBox for the same pattern. -->
+        <StackPanel x:Name="DeleteWorktreeDetails" Visibility="Collapsed" Margin="24,10,0,0">
+            <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
+
+            <!-- Only shown when there's at least one dirty submodule - see the constructor. -->
+            <StackPanel x:Name="DirtySubmodulesSection" Visibility="Collapsed" Margin="0,10,0,0">
+                <TextBlock x:Name="DirtySubmodulesHeader" Text="Submodule(s) with uncommitted changes:" TextWrapping="Wrap" />
+                <ItemsControl x:Name="DirtySubmodulesList" Margin="8,4,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Content="Open in Explorer" Tag="{Binding}" Click="OnRowOpenExplorerClick" Margin="8,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <CheckBox x:Name="RequireCleanCheckBox" Content="Require clean before deleting"
+                      Checked="OnRequireCleanCheckedChanged" Unchecked="OnRequireCleanCheckedChanged" Margin="0,14,0,0" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+            <Button x:Name="OkButton" Content="Delete" Width="80" IsDefault="True" Click="OnOkClick" Margin="0,0,8,0" />
+            <Button Content="Cancel" Width="70" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

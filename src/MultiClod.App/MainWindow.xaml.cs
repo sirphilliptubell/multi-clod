@@ -17,6 +17,7 @@ using MultiClod.App.Costs;
 using MultiClod.App.Deeplink;
 using MultiClod.App.EnvironmentVariables;
 using MultiClod.App.Diagnostics;
+using MultiClod.App.Git;
 using MultiClod.App.Import;
 using MultiClod.App.MarkdownEditor;
 using MultiClod.App.Native;
@@ -63,6 +64,9 @@ public partial class MainWindow : Window
     // Scoped to this window's lifetime, same as sessionLogWindows above, since only MainWindow has
     // the SessionTreeController reference it needs to enumerate started sessions.
     private readonly SessionCostMonitorService costMonitor = new();
+
+    // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
+    private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
 
     // Sessions currently open as tabs in the main panel, in tab-strip order - see OpenTab/CloseTab.
     // Bound to TabStrip.ItemsSource in the ctor. Decoupled from Tree.SelectedItem: selecting a
@@ -301,6 +305,9 @@ public partial class MainWindow : Window
         this.SettingsView.ShowCostsChanged += this.OnShowCostsChanged;
         this.SettingsView.DisableMouseCopyChanged += this.OnDisableMouseCopyChanged;
         this.SettingsView.RemapCtrlZForUndoChanged += this.OnRemapCtrlZForUndoChanged;
+        this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
+        this.SettingsView.RequireCleanWorktreesBeforeDeletionChanged += this.OnRequireCleanWorktreesBeforeDeletionChanged;
+        this.SettingsView.AutoDeleteCleanWorktreesChanged += this.OnAutoDeleteCleanWorktreesChanged;
 
         // Only trigger for a save that came from the Context tree (see
         // OnMarkdownEditorDocumentSaved) - saving a Skill doesn't need the Context tree rebuilt.
@@ -995,6 +1002,21 @@ public partial class MainWindow : Window
                 session.Host.Pane.RemapCtrlZForUndo = remapCtrlZForUndo;
             }
         }
+    }
+
+    private void OnDeleteWorktreesOnSessionDeleteChanged(object? sender, bool deleteWorktreesOnSessionDelete)
+    {
+        this.PersistSetting(s => s with { DeleteWorktreesOnSessionDelete = deleteWorktreesOnSessionDelete });
+    }
+
+    private void OnRequireCleanWorktreesBeforeDeletionChanged(object? sender, bool requireCleanWorktreesBeforeDeletion)
+    {
+        this.PersistSetting(s => s with { RequireCleanWorktreesBeforeDeletion = requireCleanWorktreesBeforeDeletion });
+    }
+
+    private void OnAutoDeleteCleanWorktreesChanged(object? sender, bool autoDeleteCleanWorktrees)
+    {
+        this.PersistSetting(s => s with { AutoDeleteCleanWorktrees = autoDeleteCleanWorktrees });
     }
 
     private void OnThemeChanged(object? sender, AppTheme theme)
@@ -2416,6 +2438,46 @@ public partial class MainWindow : Window
 
     private void OnDelete(TreeNodeViewModel node)
     {
+        string? worktreePathToRemove = null;
+
+        if (node is SessionNodeViewModel session && this.worktreeRemovalModel.IsWorktree(session.WorkingDirectory))
+        {
+            var status = this.worktreeRemovalModel.GetStatus(session.WorkingDirectory);
+            var isClean = !status.IsDirty && status.DirtySubmodulePaths.Count == 0;
+
+            if (this.appSettings.DeleteWorktreesOnSessionDelete
+                && this.appSettings.RequireCleanWorktreesBeforeDeletion
+                && this.appSettings.AutoDeleteCleanWorktrees
+                && isClean)
+            {
+                // Nothing to review - skips WorktreeDeletionDialog entirely and deletes the
+                // worktree exactly as if the user had opened it, checked both boxes, and clicked
+                // Delete. See AppSettings.AutoDeleteCleanWorktrees.
+                worktreePathToRemove = session.WorkingDirectory;
+            }
+            else
+            {
+                var dialog = new WorktreeDeletionDialog(
+                    session.WorkingDirectory,
+                    status,
+                    this.appSettings.DeleteWorktreesOnSessionDelete,
+                    this.appSettings.RequireCleanWorktreesBeforeDeletion)
+                {
+                    Owner = this,
+                };
+
+                if (this.ShowModal(dialog) != true)
+                {
+                    return;
+                }
+
+                if (dialog.DeleteWorktree)
+                {
+                    worktreePathToRemove = session.WorkingDirectory;
+                }
+            }
+        }
+
         var edit = DeleteTreeEdit.TryApply(
             this.controller,
             node,
@@ -2431,6 +2493,16 @@ public partial class MainWindow : Window
         }
 
         this.undoManager.Push(edit);
+
+        // Deliberately not undo-able (unlike the tree removal above, via DeleteTreeEdit) - Ctrl+Z
+        // restoring the tree node would leave it pointing at a working directory that no longer
+        // exists, and recreating the worktree itself would require remembering its branch, which
+        // nothing here tracks. PrepareSessionForRemoval (via beforeRemove above) already stopped
+        // any running session, so this can't be blocked by locked files from a live claude process.
+        if (worktreePathToRemove is not null && !this.worktreeRemovalModel.TryRemove(worktreePathToRemove, out var removeError))
+        {
+            MessageBox.Show(this, removeError, "Could not delete worktree", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private void PrepareSessionForRemoval(TreeNodeViewModel node)
