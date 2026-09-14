@@ -122,5 +122,11 @@ public sealed class WorktreeRemovalModelTests
             error = this.RemoveResult ? string.Empty : this.RemoveError;
             return this.RemoveResult;
         }
+
+        public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)
+        {
+            error = string.Empty;
+            return true;
+        }
     }
 }

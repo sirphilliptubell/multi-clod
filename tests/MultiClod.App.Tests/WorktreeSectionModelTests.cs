@@ -141,6 +141,30 @@ public sealed class WorktreeSectionModelTests
         await Assert.That(error).IsEqualTo("branch already exists");
     }
 
+    [Test]
+    public async Task TryCheckoutSubmodules_Success_PassesThrough()
+    {
+        var worktree = new FakeGitWorktree { CheckoutSubmodulesResult = true };
+        var model = new WorktreeSectionModel(new FakeGitRepository(), worktree);
+
+        var result = model.TryCheckoutSubmodules("C:\\repo.worktrees\\fix-login", recursive: true, out var error);
+
+        await Assert.That(result).IsTrue();
+        await Assert.That(error).IsEqualTo(string.Empty);
+    }
+
+    [Test]
+    public async Task TryCheckoutSubmodules_Failure_PassesThroughError()
+    {
+        var worktree = new FakeGitWorktree { CheckoutSubmodulesResult = false, Error = "no submodule mapping found" };
+        var model = new WorktreeSectionModel(new FakeGitRepository(), worktree);
+
+        var result = model.TryCheckoutSubmodules("C:\\repo.worktrees\\fix-login", recursive: false, out var error);
+
+        await Assert.That(result).IsFalse();
+        await Assert.That(error).IsEqualTo("no submodule mapping found");
+    }
+
     private sealed class FakeGitRepository : IGitRepository
     {
         public bool IsRepo { get; set; } = true;
@@ -182,6 +206,8 @@ public sealed class WorktreeSectionModelTests
 
         public string Error { get; set; } = string.Empty;
 
+        public bool CheckoutSubmodulesResult { get; set; }
+
         public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
         {
             worktreePath = this.CreateResult ? this.WorktreePath : string.Empty;
@@ -193,6 +219,12 @@ public sealed class WorktreeSectionModelTests
         {
             error = string.Empty;
             return true;
+        }
+
+        public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)
+        {
+            error = this.CheckoutSubmodulesResult ? string.Empty : this.Error;
+            return this.CheckoutSubmodulesResult;
         }
     }
 }

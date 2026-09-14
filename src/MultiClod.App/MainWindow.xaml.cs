@@ -300,6 +300,8 @@ public partial class MainWindow : Window
         this.SettingsView.UseShiftEnterForNewlineChanged += this.OnUseShiftEnterForNewlineChanged;
         this.SettingsView.DefaultRootFolderChanged += this.OnDefaultRootFolderChanged;
         this.SettingsView.UseWorktreeByDefaultChanged += this.OnUseWorktreeByDefaultChanged;
+        this.SettingsView.CheckoutSubmodulesByDefaultChanged += this.OnCheckoutSubmodulesByDefaultChanged;
+        this.SettingsView.CheckoutSubmodulesRecursivelyByDefaultChanged += this.OnCheckoutSubmodulesRecursivelyByDefaultChanged;
         this.SettingsView.DefaultPermissionModeChanged += this.OnDefaultPermissionModeChanged;
         this.SettingsView.ThemeChanged += this.OnThemeChanged;
         this.SettingsView.ShowCostsChanged += this.OnShowCostsChanged;
@@ -964,6 +966,16 @@ public partial class MainWindow : Window
     private void OnUseWorktreeByDefaultChanged(object? sender, bool useWorktreeByDefault)
     {
         this.PersistSetting(s => s with { UseWorktreeByDefault = useWorktreeByDefault });
+    }
+
+    private void OnCheckoutSubmodulesByDefaultChanged(object? sender, bool checkoutSubmodulesByDefault)
+    {
+        this.PersistSetting(s => s with { CheckoutSubmodulesByDefault = checkoutSubmodulesByDefault });
+    }
+
+    private void OnCheckoutSubmodulesRecursivelyByDefaultChanged(object? sender, bool checkoutSubmodulesRecursivelyByDefault)
+    {
+        this.PersistSetting(s => s with { CheckoutSubmodulesRecursivelyByDefault = checkoutSubmodulesRecursivelyByDefault });
     }
 
     private void OnDefaultPermissionModeChanged(object? sender, ClaudePermissionMode defaultPermissionMode)
@@ -2396,7 +2408,11 @@ public partial class MainWindow : Window
                 ? configured
                 : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
-        var dialog = new AddSessionDialog(defaultFolder, this.appSettings.UseWorktreeByDefault) { Owner = this };
+        var dialog = new AddSessionDialog(
+            defaultFolder,
+            this.appSettings.UseWorktreeByDefault,
+            this.appSettings.CheckoutSubmodulesByDefault,
+            this.appSettings.CheckoutSubmodulesRecursivelyByDefault) { Owner = this };
         if (this.ShowModal(dialog) != true)
         {
             return;

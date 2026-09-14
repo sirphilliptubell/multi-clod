@@ -159,10 +159,25 @@
                      matching item rather than narrowing the list, so it's turned off in favor of that. -->
                 <ComboBox x:Name="BranchCombo" IsEditable="True" IsTextSearchEnabled="False"
                           TextBoxBase.TextChanged="OnBranchComboTextChanged" />
+
+                <CheckBox x:Name="CheckoutSubmodulesCheckBox" Content="Check out submodules"
+                          Margin="0,14,0,0" Checked="OnCheckoutSubmodulesCheckedChanged" Unchecked="OnCheckoutSubmodulesCheckedChanged" />
+
+                <!-- Hidden rather than just disabled while CheckoutSubmodulesCheckBox is
+                     unchecked - see OnCheckoutSubmodulesCheckedChanged - and, unlike Settings'
+                     own equivalent cascade, its own checked state isn't reset when hidden, same
+                     as WorktreeControls' own fields above. -->
+                <StackPanel x:Name="CheckoutSubmodulesRecursivelyPanel" Visibility="Collapsed" Margin="24,4,0,0">
+                    <CheckBox x:Name="CheckoutSubmodulesRecursivelyCheckBox" Content="...recursively" />
+                </StackPanel>
             </StackPanel>
         </StackPanel>
 
-        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed" />
+        <!-- A read-only TextBox rather than a TextBlock, so a shown error (e.g. from a failed git
+             worktree/submodule command) is natively selectable/copyable via Ctrl+C or right-click,
+             not just visible. -->
+        <TextBox x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed"
+                 IsReadOnly="True" BorderThickness="0" Background="Transparent" IsReadOnlyCaretVisible="False" Padding="0" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
             <Button Content="Add" Width="80" IsDefault="True" Click="OnAddClick" Margin="0,0,8,0" />

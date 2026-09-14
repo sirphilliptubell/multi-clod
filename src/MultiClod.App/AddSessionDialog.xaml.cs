@@ -23,6 +23,8 @@ namespace MultiClod.App;
 public partial class AddSessionDialog : Window
 {
     private readonly bool useWorktreeByDefault;
+    private readonly bool checkoutSubmodulesByDefault;
+    private readonly bool checkoutSubmodulesRecursivelyByDefault;
 
     // True until the user types into NameBox themselves - see OnNameTextChanged. Keeps the name
     // field in sync with whichever folder is currently chosen (matching the old wizard's
@@ -62,12 +64,14 @@ public partial class AddSessionDialog : Window
     // assignment doesn't re-filter the list down to just the newly selected item.
     private bool suppressBranchTextChanged;
 
-    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault)
+    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
 
         this.useWorktreeByDefault = useWorktreeByDefault;
+        this.checkoutSubmodulesByDefault = checkoutSubmodulesByDefault;
+        this.checkoutSubmodulesRecursivelyByDefault = checkoutSubmodulesRecursivelyByDefault;
         this.SetFolder(defaultFolder);
 
         this.Loaded += (_, _) =>
@@ -112,6 +116,8 @@ public partial class AddSessionDialog : Window
             {
                 this.worktreeDefaultApplied = true;
                 this.WorktreeCheckBox.IsChecked = this.useWorktreeByDefault;
+                this.CheckoutSubmodulesCheckBox.IsChecked = this.checkoutSubmodulesByDefault;
+                this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked = this.checkoutSubmodulesRecursivelyByDefault;
             }
 
             this.RefreshBranches(repoRoot);
@@ -268,6 +274,14 @@ public partial class AddSessionDialog : Window
         }
     }
 
+    private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
+    {
+        this.CheckoutSubmodulesRecursivelyPanel.Visibility = this.CheckoutSubmodulesCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        this.ResizeToContent();
+    }
+
     private void OnAddClick(object sender, RoutedEventArgs e)
     {
         var name = this.NameBox.Text.Trim();
@@ -315,6 +329,16 @@ public partial class AddSessionDialog : Window
             {
                 this.ShowError(error);
                 return;
+            }
+
+            // A submodule-checkout failure doesn't invalidate the worktree that was just created -
+            // it's still a usable session folder, just missing submodule content the user can fetch
+            // themselves afterward - so this falls through to completing the dialog rather than
+            // returning early like every check above it.
+            if (this.CheckoutSubmodulesCheckBox.IsChecked == true
+                && !this.worktreeModel.TryCheckoutSubmodules(workingDirectory, this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked == true, out var submoduleError))
+            {
+                this.ShowError(submoduleError);
             }
         }
 

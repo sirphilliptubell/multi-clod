@@ -10,4 +10,11 @@ internal interface IGitWorktree
     bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error);
 
     bool TryRemove(string repoRoot, string worktreePath, out string error);
+
+    /// <summary>
+    /// Checks out (and initializes, if needed) every submodule recorded in <paramref name="worktreePath"/> -
+    /// separate from <see cref="TryCreate"/> so a submodule failure never implies the worktree
+    /// itself failed to create.
+    /// </summary>
+    bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error);
 }

@@ -63,6 +63,9 @@ internal sealed class WorktreeSectionModel(IGitRepository repository, IGitWorktr
     public bool TryCreateWorktree(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error) =>
         worktree.TryCreate(repoRoot, worktreeName, baseBranch, out worktreePath, out error);
 
+    public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error) =>
+        worktree.TryCheckoutSubmodules(worktreePath, recursive, out error);
+
     private static string RemoteBranchShortName(string remoteBranch)
     {
         var slashIndex = remoteBranch.IndexOf('/');

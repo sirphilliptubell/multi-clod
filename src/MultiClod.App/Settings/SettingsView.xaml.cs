@@ -42,6 +42,18 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? UseWorktreeByDefaultChanged;
 
     /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by AddSessionDialog as the default state of its own "Check out submodules" checkbox.
+    /// </summary>
+    internal event EventHandler<bool>? CheckoutSubmodulesByDefaultChanged;
+
+    /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by AddSessionDialog as the default state of its own "...recursively" checkbox.
+    /// </summary>
+    internal event EventHandler<bool>? CheckoutSubmodulesRecursivelyByDefaultChanged;
+
+    /// <summary>
     /// Raised only in response to the user actually picking a radio option - MainWindow persists
     /// it and applies it to sessions launched from then on.
     /// </summary>
@@ -100,6 +112,8 @@ public partial class SettingsView : UserControl
         this.ShiftEnterToggle.IsChecked = settings.UseShiftEnterForNewline;
         this.DefaultRootFolderBox.Text = settings.DefaultRootFolder ?? string.Empty;
         this.WorktreeToggle.IsChecked = settings.UseWorktreeByDefault;
+        this.CheckoutSubmodulesByDefaultToggle.IsChecked = settings.CheckoutSubmodulesByDefault;
+        this.CheckoutSubmodulesRecursivelyByDefaultToggle.IsChecked = settings.CheckoutSubmodulesRecursivelyByDefault;
         this.ShowCostsToggle.IsChecked = settings.ShowCosts;
         this.DisableMouseCopyToggle.IsChecked = settings.DisableMouseCopy;
         this.RemapCtrlZForUndoToggle.IsChecked = settings.RemapCtrlZForUndo;
@@ -134,6 +148,9 @@ public partial class SettingsView : UserControl
 
         SetRowEnabled(this.RequireCleanWorktreesRow, this.RequireCleanWorktreesDescription, requireCleanEnabled);
         SetRowEnabled(this.AutoDeleteCleanWorktreesRow, this.AutoDeleteCleanWorktreesDescription, autoDeleteEnabled);
+
+        var checkoutSubmodulesRecursivelyEnabled = this.CheckoutSubmodulesByDefaultToggle.IsChecked == true;
+        SetRowEnabled(this.CheckoutSubmodulesRecursivelyByDefaultRow, this.CheckoutSubmodulesRecursivelyByDefaultDescription, checkoutSubmodulesRecursivelyEnabled);
     }
 
     private static void SetRowEnabled(Panel row, TextBlock description, bool enabled)
@@ -180,6 +197,28 @@ public partial class SettingsView : UserControl
         }
 
         this.UseWorktreeByDefaultChanged?.Invoke(this, this.WorktreeToggle.IsChecked == true);
+    }
+
+    private void OnCheckoutSubmodulesByDefaultToggleClick(object sender, RoutedEventArgs e)
+    {
+        this.UpdateWorktreeSettingsCascade();
+
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.CheckoutSubmodulesByDefaultChanged?.Invoke(this, this.CheckoutSubmodulesByDefaultToggle.IsChecked == true);
+    }
+
+    private void OnCheckoutSubmodulesRecursivelyByDefaultToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.CheckoutSubmodulesRecursivelyByDefaultChanged?.Invoke(this, this.CheckoutSubmodulesRecursivelyByDefaultToggle.IsChecked == true);
     }
 
     private void OnShowCostsToggleClick(object sender, RoutedEventArgs e)

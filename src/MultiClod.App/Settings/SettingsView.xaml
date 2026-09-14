@@ -81,6 +81,26 @@
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="CheckoutSubmodulesByDefaultToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnCheckoutSubmodulesByDefaultToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Check out submodules by default" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Pre-checks &quot;Check out submodules&quot; in the Add Session form's worktree section - still editable per session."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+            <!-- Indented under CheckoutSubmodulesByDefaultToggle - greyed out (not collapsed) while
+                 it's off, same IsEnabled/Opacity cascade as RequireCleanWorktreesRow below, so a
+                 persisted "on" value survives toggling the parent off and back on. -->
+            <StackPanel x:Name="CheckoutSubmodulesRecursivelyByDefaultRow" Orientation="Horizontal" Margin="24,0,0,4">
+                <ToggleButton x:Name="CheckoutSubmodulesRecursivelyByDefaultToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnCheckoutSubmodulesRecursivelyByDefaultToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="...recursively" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="CheckoutSubmodulesRecursivelyByDefaultDescription"
+                       Text="Pre-checks &quot;...recursively&quot; too, so nested submodules are also checked out."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}"
                               Click="OnDeleteWorktreesOnSessionDeleteToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <TextBlock Text="Delete worktrees when sessions are deleted" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />

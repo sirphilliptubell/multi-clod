@@ -102,4 +102,21 @@ public sealed record AppSettings
     /// anyway is just friction.
     /// </summary>
     public bool AutoDeleteCleanWorktrees { get; init; } = true;
+
+    /// <summary>
+    /// Pre-checks AddSessionDialog's "Check out submodules" option once a worktree is being
+    /// created for a brand-new session - the user can still uncheck it per-session. See
+    /// Git\IGitWorktree.TryCheckoutSubmodules for what checking it actually does. Defaults to
+    /// true, unlike <see cref="UseWorktreeByDefault"/> - once a user has opted into a worktree at
+    /// all, a submodule-containing repo's submodules being missing on disk is a surprise, not a
+    /// convenience.
+    /// </summary>
+    public bool CheckoutSubmodulesByDefault { get; init; } = true;
+
+    /// <summary>
+    /// Pre-checks AddSessionDialog's "...recursively" option, nested under
+    /// <see cref="CheckoutSubmodulesByDefault"/> - only meaningful while that's also true. Defaults
+    /// to true for the same reason.
+    /// </summary>
+    public bool CheckoutSubmodulesRecursivelyByDefault { get; init; } = true;
 }

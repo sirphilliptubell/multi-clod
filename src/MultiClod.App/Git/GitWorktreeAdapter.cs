@@ -66,4 +66,26 @@ internal sealed class GitWorktreeAdapter : IGitWorktree
         error = string.Empty;
         return true;
     }
+
+    /// <summary>
+    /// Runs `git submodule update --init` (or `--init --recursive`) against the freshly created
+    /// worktree - `--init` because a brand-new worktree has submodule pointers recorded in its
+    /// index but no submodule content checked out on disk yet.
+    /// </summary>
+    public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)
+    {
+        var args = recursive
+            ? new[] { "submodule", "update", "--init", "--recursive" }
+            : new[] { "submodule", "update", "--init" };
+
+        var (exitCode, _, stdErr) = GitProcess.Run(worktreePath, args);
+        if (exitCode != 0)
+        {
+            error = string.IsNullOrWhiteSpace(stdErr) ? "git submodule update failed." : stdErr.Trim();
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
 }
