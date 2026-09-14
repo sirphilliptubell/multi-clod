@@ -152,6 +152,7 @@ internal sealed class GitRepositoryAdapter : IGitRepository
     public WorkingTreeStatus GetWorkingTreeStatus(string folder)
     {
         var dirtySubmodules = new List<string>();
+        var unpushedSubmodules = new List<string>();
 
         var (exitCode, stdOut, _) = GitProcess.Run(folder, "submodule", "status", "--recursive");
         if (exitCode == 0)
@@ -172,21 +173,94 @@ internal sealed class GitRepositoryAdapter : IGitRepository
                     continue;
                 }
 
+                var sha = fields[0];
                 var relativePath = fields[1];
-                if (HasPendingChanges(Path.Combine(folder, relativePath)))
+                var submoduleFolder = Path.Combine(folder, relativePath);
+
+                if (HasPendingChanges(submoduleFolder))
                 {
                     dirtySubmodules.Add(relativePath);
+                }
+
+                if (IsUnpushed(submoduleFolder, sha))
+                {
+                    unpushedSubmodules.Add(relativePath);
                 }
             }
         }
 
-        return new WorkingTreeStatus(HasPendingChanges(folder), dirtySubmodules);
+        var headSha = GitProcess.Run(folder, "rev-parse", "HEAD") is (0, var headStdOut, _) ? headStdOut.Trim() : null;
+
+        return new WorkingTreeStatus(
+            IsDirty: HasPendingChanges(folder),
+            DirtySubmodulePaths: dirtySubmodules,
+            IsDirtyIgnoringSubmoduleRefs: HasPendingChanges(folder, "--ignore-submodules=all"),
+            HasUnpushedCommits: headSha is not null && IsUnpushed(folder, headSha),
+            UnpushedSubmodulePaths: unpushedSubmodules);
     }
 
-    private static bool HasPendingChanges(string folder)
+    public string GetRepositoryName(string folder)
     {
-        var (exitCode, stdOut, _) = GitProcess.Run(folder, "status", "--porcelain");
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, "remote", "get-url", "origin");
+        if (exitCode == 0 && TryParseRepositoryNameFromRemoteUrl(stdOut.Trim(), out var repositoryName))
+        {
+            return repositoryName;
+        }
+
+        return Path.GetFileName(folder.TrimEnd('\\', '/'));
+    }
+
+    /// <summary>
+    /// Handles both "git@host:org/repo.git" (SSH) and "https://host/org/repo.git" (HTTPS) forms -
+    /// both put the repo name as the last '/'-separated segment, optionally suffixed with ".git".
+    /// </summary>
+    private static bool TryParseRepositoryNameFromRemoteUrl(string remoteUrl, out string repositoryName)
+    {
+        repositoryName = string.Empty;
+        if (string.IsNullOrWhiteSpace(remoteUrl))
+        {
+            return false;
+        }
+
+        // Usually '/' (both SSH URL and HTTPS forms), but a scp-style SSH remote with no org
+        // segment ("git@host:repo.git") has no '/' at all - falls back to the ':' before the repo
+        // name in that case.
+        var trimmedUrl = remoteUrl.TrimEnd('/');
+        var lastSeparator = Math.Max(trimmedUrl.LastIndexOf('/'), trimmedUrl.LastIndexOf(':'));
+        var lastSegment = lastSeparator < 0 ? trimmedUrl : trimmedUrl[(lastSeparator + 1)..];
+        if (lastSegment.Length == 0)
+        {
+            return false;
+        }
+
+        repositoryName = lastSegment.EndsWith(".git", StringComparison.OrdinalIgnoreCase)
+            ? lastSegment[..^".git".Length]
+            : lastSegment;
+        return repositoryName.Length > 0;
+    }
+
+    public int GetTopLevelSubmoduleCount(string folder)
+    {
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, "submodule", "status");
+        return exitCode == 0 ? SplitLines(stdOut).Count : 0;
+    }
+
+    private static bool HasPendingChanges(string folder, params string[] extraArgs)
+    {
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, ["status", "--porcelain", .. extraArgs]);
         return exitCode == 0 && stdOut.Trim().Length > 0;
+    }
+
+    /// <summary>
+    /// True when <paramref name="sha"/> isn't reachable from any remote-tracking branch - checked
+    /// via `--contains` (rather than an `@{u}`/upstream comparison) so it works the same whether
+    /// <paramref name="folder"/> is on a proper branch or (as is normal for a submodule right after
+    /// checkout) a detached HEAD with no upstream to compare against.
+    /// </summary>
+    private static bool IsUnpushed(string folder, string sha)
+    {
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, "branch", "-r", "--contains", sha);
+        return exitCode == 0 && stdOut.Trim().Length == 0;
     }
 
     private static IReadOnlyList<string> SplitLines(string output)

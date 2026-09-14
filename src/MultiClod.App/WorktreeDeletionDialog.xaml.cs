@@ -17,28 +17,65 @@ namespace MultiClod.App;
 public partial class WorktreeDeletionDialog : Window
 {
     private readonly string worktreePath;
-    private readonly bool isDirty;
+    private readonly bool isClean;
+
+    // Whether StatusText's own line should read as blocking - deliberately narrower than isClean
+    // (which also folds in unpushed-commits/submodule state, each already shown in their own
+    // section) so an Aggregate Repository's forgiven ref-only bump always reads as informational,
+    // never as an error, regardless of what else is or isn't blocking deletion.
+    private readonly bool ownStatusIsBlocking;
 
     // Internal (not public, unlike the class itself) since its WorkingTreeStatus parameter is
     // internal - CS0051 would otherwise reject a public constructor exposing a less-accessible
     // type. MainWindow is the only caller and lives in this same assembly either way.
-    internal WorktreeDeletionDialog(string worktreePath, WorkingTreeStatus status, bool deleteWorktreeDefault, bool requireCleanDefault)
+    internal WorktreeDeletionDialog(
+        string worktreePath,
+        WorkingTreeStatus status,
+        bool isClean,
+        bool isAggregateRepository,
+        bool deleteWorktreeDefault,
+        bool requireCleanDefault)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
 
         this.worktreePath = worktreePath;
-        this.isDirty = status.IsDirty || status.DirtySubmodulePaths.Count > 0;
+        this.isClean = isClean;
+
+        // The exact same "which dirty flavor counts" choice WorktreeRemovalModel.IsClean makes for
+        // its own-dirty component - kept in sync with that rather than re-deriving isClean's
+        // meaning here.
+        var ownDirty = isAggregateRepository ? status.IsDirtyIgnoringSubmoduleRefs : status.IsDirty;
+        this.ownStatusIsBlocking = ownDirty;
 
         this.PathText.Text = worktreePath;
-        this.StatusText.Text = status.IsDirty
-            ? "This worktree itself has uncommitted changes."
-            : "This worktree itself has no pending changes.";
+
+        // Third state - an Aggregate Repository (see LEXICON.md) whose only reason for looking
+        // dirty is a submodule pointer bump reads as informational, not an error, since it's never
+        // actually blocking (see WorktreeRemovalModel.IsClean). Every other combination keeps the
+        // original two-state wording.
+        this.StatusText.Text =
+            isAggregateRepository && status.IsDirty && !status.IsDirtyIgnoringSubmoduleRefs
+                ? "Only submodule references changed - ignored (Aggregate Repository)."
+                : status.IsDirty
+                    ? "This worktree itself has uncommitted changes."
+                    : "This worktree itself has no pending changes.";
+
+        if (status.HasUnpushedCommits)
+        {
+            this.UnpushedCommitsText.Visibility = Visibility.Visible;
+        }
 
         if (status.DirtySubmodulePaths.Count > 0)
         {
             this.DirtySubmodulesSection.Visibility = Visibility.Visible;
             this.DirtySubmodulesList.ItemsSource = status.DirtySubmodulePaths;
+        }
+
+        if (status.UnpushedSubmodulePaths.Count > 0)
+        {
+            this.UnpushedSubmodulesSection.Visibility = Visibility.Visible;
+            this.UnpushedSubmodulesList.ItemsSource = status.UnpushedSubmodulePaths;
         }
 
         this.DeleteWorktreeCheckBox.IsChecked = deleteWorktreeDefault;
@@ -82,15 +119,19 @@ public partial class WorktreeDeletionDialog : Window
 
         this.DeleteWorktreeDetails.Visibility = deleteChecked ? Visibility.Visible : Visibility.Collapsed;
 
-        // Dirty rows read as blocking (error-colored) while RequireCleanCheckBox is checked, or as
-        // merely informational (muted) once it's unchecked and no longer stands in the way.
+        // Dirty/unpushed rows read as blocking (error-colored) while RequireCleanCheckBox is
+        // checked, or as merely informational (muted) once it's unchecked and no longer stands in
+        // the way.
         var dirtyBrush = (Brush)this.FindResource(requireCleanChecked ? "Theme.Brush.Error" : "Theme.Brush.SecondaryForeground");
-        this.StatusText.Foreground = this.isDirty
+        this.StatusText.Foreground = this.ownStatusIsBlocking
             ? dirtyBrush
             : (Brush)this.FindResource("Theme.Brush.SecondaryForeground");
+        this.UnpushedCommitsText.Foreground = dirtyBrush;
         this.DirtySubmodulesList.SetValue(TextElement.ForegroundProperty, dirtyBrush);
         this.DirtySubmodulesHeader.Foreground = dirtyBrush;
+        this.UnpushedSubmodulesList.SetValue(TextElement.ForegroundProperty, dirtyBrush);
+        this.UnpushedSubmodulesHeader.Foreground = dirtyBrush;
 
-        this.OkButton.IsEnabled = !(deleteChecked && requireCleanChecked && this.isDirty);
+        this.OkButton.IsEnabled = !(deleteChecked && requireCleanChecked && !this.isClean);
     }
 }

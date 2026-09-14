@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:MultiClod.App.Settings"
              mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -128,7 +129,35 @@
             </StackPanel>
             <TextBlock x:Name="AutoDeleteCleanWorktreesDescription"
                        Text="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,0" />
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,16" />
+
+            <TextBlock Text="Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="EnableAggregateRepositoryWorktreeHandlingToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnEnableAggregateRepositoryWorktreeHandlingToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Treat multi-submodule repos as Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Text="When deleting a worktree for a matching repo, ignores an uncommitted submodule-pointer bump on its own - every other check (uncommitted files, unpushed commits, dirty/unpushed submodules) still applies."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+            <StackPanel x:Name="AggregateRepositoryMinimumSubmoduleCountRow" Orientation="Horizontal" Margin="24,0,0,4">
+                <TextBlock Text="Minimum top-level submodules" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBox x:Name="AggregateRepositoryMinimumSubmoduleCountBox" Width="50"
+                         PreviewTextInput="OnAggregateRepositoryMinimumSubmoduleCountPreviewTextInput"
+                         LostFocus="OnAggregateRepositoryMinimumSubmoduleCountLostFocus" />
+            </StackPanel>
+            <TextBlock x:Name="AggregateRepositoryMinimumSubmoduleCountDescription"
+                       Text="How many submodules a repo must have directly registered in its own .gitmodules to qualify - 0 matches on name pattern alone."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+
+            <StackPanel x:Name="AggregateRepositoryPatternsRow" Margin="24,0,0,4">
+                <TextBlock Text="Repo name patterns" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                <local:AutoGrowingTextBox x:Name="AggregateRepositoryPatternsBox" TextChanged="OnAggregateRepositoryPatternsTextChanged" />
+            </StackPanel>
+            <TextBlock x:Name="AggregateRepositoryPatternsDescription"
+                       Text="One pattern per line, matched against the repo's name (from its origin remote, or its folder name if there's no origin). &quot;*&quot; is a wildcard - e.g. &quot;agg-*&quot;, &quot;myrepo&quot;. Defaults to &quot;*&quot; (matches every repo)."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="24,4,0,16" />
 
             <TextBlock Text="Terminal" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
 

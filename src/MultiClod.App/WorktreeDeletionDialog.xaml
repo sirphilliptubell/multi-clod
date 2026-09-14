@@ -43,10 +43,34 @@
         <StackPanel x:Name="DeleteWorktreeDetails" Visibility="Collapsed" Margin="24,10,0,0">
             <TextBlock x:Name="StatusText" TextWrapping="Wrap" />
 
+            <!-- Only shown when the worktree's own branch has unpushed commits - see the constructor. -->
+            <TextBlock x:Name="UnpushedCommitsText" Text="This worktree has unpushed commits."
+                       TextWrapping="Wrap" Visibility="Collapsed" Margin="0,4,0,0" />
+
             <!-- Only shown when there's at least one dirty submodule - see the constructor. -->
             <StackPanel x:Name="DirtySubmodulesSection" Visibility="Collapsed" Margin="0,10,0,0">
                 <TextBlock x:Name="DirtySubmodulesHeader" Text="Submodule(s) with uncommitted changes:" TextWrapping="Wrap" />
                 <ItemsControl x:Name="DirtySubmodulesList" Margin="8,4,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2,0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                <Button Grid.Column="1" Content="Open in Explorer" Tag="{Binding}" Click="OnRowOpenExplorerClick" Margin="8,0,0,0" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Only shown when there's at least one unpushed submodule - see the constructor. A
+                 submodule can appear in both this and DirtySubmodulesSection at once. -->
+            <StackPanel x:Name="UnpushedSubmodulesSection" Visibility="Collapsed" Margin="0,10,0,0">
+                <TextBlock x:Name="UnpushedSubmodulesHeader" Text="Submodule(s) with unpushed commits:" TextWrapping="Wrap" />
+                <ItemsControl x:Name="UnpushedSubmodulesList" Margin="8,4,0,0">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <Grid Margin="0,2,0,2">

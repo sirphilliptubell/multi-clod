@@ -310,6 +310,9 @@ public partial class MainWindow : Window
         this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
         this.SettingsView.RequireCleanWorktreesBeforeDeletionChanged += this.OnRequireCleanWorktreesBeforeDeletionChanged;
         this.SettingsView.AutoDeleteCleanWorktreesChanged += this.OnAutoDeleteCleanWorktreesChanged;
+        this.SettingsView.EnableAggregateRepositoryWorktreeHandlingChanged += this.OnEnableAggregateRepositoryWorktreeHandlingChanged;
+        this.SettingsView.AggregateRepositoryMinimumSubmoduleCountChanged += this.OnAggregateRepositoryMinimumSubmoduleCountChanged;
+        this.SettingsView.AggregateRepositoryPatternsChanged += this.OnAggregateRepositoryPatternsChanged;
 
         // Only trigger for a save that came from the Context tree (see
         // OnMarkdownEditorDocumentSaved) - saving a Skill doesn't need the Context tree rebuilt.
@@ -1029,6 +1032,21 @@ public partial class MainWindow : Window
     private void OnAutoDeleteCleanWorktreesChanged(object? sender, bool autoDeleteCleanWorktrees)
     {
         this.PersistSetting(s => s with { AutoDeleteCleanWorktrees = autoDeleteCleanWorktrees });
+    }
+
+    private void OnEnableAggregateRepositoryWorktreeHandlingChanged(object? sender, bool enableAggregateRepositoryWorktreeHandling)
+    {
+        this.PersistSetting(s => s with { EnableAggregateRepositoryWorktreeHandling = enableAggregateRepositoryWorktreeHandling });
+    }
+
+    private void OnAggregateRepositoryMinimumSubmoduleCountChanged(object? sender, int aggregateRepositoryMinimumSubmoduleCount)
+    {
+        this.PersistSetting(s => s with { AggregateRepositoryMinimumSubmoduleCount = aggregateRepositoryMinimumSubmoduleCount });
+    }
+
+    private void OnAggregateRepositoryPatternsChanged(object? sender, IReadOnlyList<string> aggregateRepositoryPatterns)
+    {
+        this.PersistSetting(s => s with { AggregateRepositoryPatterns = aggregateRepositoryPatterns });
     }
 
     private void OnThemeChanged(object? sender, AppTheme theme)
@@ -2459,7 +2477,12 @@ public partial class MainWindow : Window
         if (node is SessionNodeViewModel session && this.worktreeRemovalModel.IsWorktree(session.WorkingDirectory))
         {
             var status = this.worktreeRemovalModel.GetStatus(session.WorkingDirectory);
-            var isClean = !status.IsDirty && status.DirtySubmodulePaths.Count == 0;
+            var aggregateRepositorySettings = new AggregateRepositorySettings(
+                this.appSettings.EnableAggregateRepositoryWorktreeHandling,
+                this.appSettings.AggregateRepositoryMinimumSubmoduleCount,
+                this.appSettings.AggregateRepositoryPatterns);
+            var isAggregateRepository = this.worktreeRemovalModel.IsAggregateRepository(session.WorkingDirectory, aggregateRepositorySettings);
+            var isClean = this.worktreeRemovalModel.IsClean(status, isAggregateRepository);
 
             if (this.appSettings.DeleteWorktreesOnSessionDelete
                 && this.appSettings.RequireCleanWorktreesBeforeDeletion
@@ -2476,6 +2499,8 @@ public partial class MainWindow : Window
                 var dialog = new WorktreeDeletionDialog(
                     session.WorkingDirectory,
                     status,
+                    isClean,
+                    isAggregateRepository,
                     this.appSettings.DeleteWorktreesOnSessionDelete,
                     this.appSettings.RequireCleanWorktreesBeforeDeletion)
                 {

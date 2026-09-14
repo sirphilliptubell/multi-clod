@@ -65,6 +65,10 @@
 
   <ItemGroup>
     <PackageReference Include="CliWrap" Version="3.10.2" />
+    <!-- Aggregate Repository name-pattern matching (Git\AggregateRepositoryPatternMatcher.cs) -
+         official Microsoft glob engine (also backs dotnet publish/MSBuild's own Include globbing),
+         used here just for its single-string Match overload rather than any file-tree walking. -->
+    <PackageReference Include="Microsoft.Extensions.FileSystemGlobbing" Version="8.0.0" />
     <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
     <PackageReference Include="Velopack" Version="1.2.0" />
     <!-- Renders SKILL.md/CLAUDE.md to a FlowDocument for the Skills/Context panel (MarkdownEditor\MarkdownEditorView.xaml.cs).

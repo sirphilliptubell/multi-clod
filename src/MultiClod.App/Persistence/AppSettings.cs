@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using MultiClod.App.Theming;
 
 namespace MultiClod.App.Persistence;
@@ -119,4 +120,31 @@ public sealed record AppSettings
     /// to true for the same reason.
     /// </summary>
     public bool CheckoutSubmodulesRecursivelyByDefault { get; init; } = true;
+
+    /// <summary>
+    /// Whether an Aggregate Repository (see LEXICON.md) gets special treatment in the delete-
+    /// worktree safety check - see <see cref="Git.WorktreeRemovalModel.IsAggregateRepository"/>.
+    /// Defaults to false; even once on, <see cref="AggregateRepositoryPatterns"/> still needs to
+    /// actually match a repo for anything to change.
+    /// </summary>
+    public bool EnableAggregateRepositoryWorktreeHandling { get; init; }
+
+    /// <summary>
+    /// How many submodules a repo must have directly registered in its own .gitmodules to qualify
+    /// as an Aggregate Repository - see <see cref="Git.WorktreeRemovalModel.IsAggregateRepository"/>.
+    /// A value of 0 makes this check a no-op (matches on <see cref="AggregateRepositoryPatterns"/>
+    /// alone). Defaults to 2.
+    /// </summary>
+    public int AggregateRepositoryMinimumSubmoduleCount { get; init; } = 2;
+
+    /// <summary>
+    /// Name patterns (one per entry, "*" wildcard, matched via
+    /// <see cref="Git.AggregateRepositoryPatternMatcher"/>) a repo's name must match - resolved from
+    /// its `origin` remote, falling back to its folder name - to qualify as an Aggregate Repository.
+    /// Defaults to a single "*" entry, so turning on
+    /// <see cref="EnableAggregateRepositoryWorktreeHandling"/> alone already activates the feature
+    /// for every repo meeting <see cref="AggregateRepositoryMinimumSubmoduleCount"/> - narrowing to
+    /// specific repos (e.g. "agg-*") is an opt-in refinement, not required to see any effect.
+    /// </summary>
+    public IReadOnlyList<string> AggregateRepositoryPatterns { get; init; } = ["*"];
 }

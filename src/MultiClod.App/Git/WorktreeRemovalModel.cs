@@ -14,6 +14,30 @@ internal sealed class WorktreeRemovalModel(IGitRepository repository, IGitWorktr
     public WorkingTreeStatus GetStatus(string folder) => repository.GetWorkingTreeStatus(folder);
 
     /// <summary>
+    /// Whether <paramref name="folder"/> - the worktree actually being deleted, not the main repo
+    /// root - qualifies as an Aggregate Repository (see LEXICON.md): queried against the worktree's
+    /// own checkout since .gitmodules is commit content and can differ from whatever the main repo
+    /// currently has checked out.
+    /// </summary>
+    public bool IsAggregateRepository(string folder, AggregateRepositorySettings settings) =>
+        settings.Enabled
+        && repository.GetTopLevelSubmoduleCount(folder) >= settings.MinimumSubmoduleCount
+        && AggregateRepositoryPatternMatcher.Matches(repository.GetRepositoryName(folder), settings.Patterns);
+
+    /// <summary>
+    /// Whether a worktree is safe to delete: its own branch must have no unpushed commits, no
+    /// submodule (recursive) may be dirty or unpushed - all unconditional - and its own working
+    /// tree must be free of "real" changes, where an Aggregate Repository gets to ignore a bare
+    /// submodule-pointer bump (<see cref="WorkingTreeStatus.IsDirtyIgnoringSubmoduleRefs"/>) that a
+    /// plain repo would still be blocked by (<see cref="WorkingTreeStatus.IsDirty"/>).
+    /// </summary>
+    public bool IsClean(WorkingTreeStatus status, bool isAggregateRepository) =>
+        !(isAggregateRepository ? status.IsDirtyIgnoringSubmoduleRefs : status.IsDirty)
+        && !status.HasUnpushedCommits
+        && status.DirtySubmodulePaths.Count == 0
+        && status.UnpushedSubmodulePaths.Count == 0;
+
+    /// <summary>
     /// Resolves the main repo root itself (rather than requiring a caller to already have it) -
     /// OnDelete only ever has the worktree's own path (SessionNodeViewModel.WorkingDirectory), not
     /// the repo it was carved out of.

@@ -195,7 +195,16 @@ public sealed class WorktreeSectionModelTests
 
         public string? GetMainRepoRoot(string folder) => null;
 
-        public WorkingTreeStatus GetWorkingTreeStatus(string folder) => new(false, []);
+        public WorkingTreeStatus GetWorkingTreeStatus(string folder) => new(
+            IsDirty: false,
+            DirtySubmodulePaths: [],
+            IsDirtyIgnoringSubmoduleRefs: false,
+            HasUnpushedCommits: false,
+            UnpushedSubmodulePaths: []);
+
+        public string GetRepositoryName(string folder) => string.Empty;
+
+        public int GetTopLevelSubmoduleCount(string folder) => 0;
     }
 
     private sealed class FakeGitWorktree : IGitWorktree

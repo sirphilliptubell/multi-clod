@@ -1,7 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 using MultiClod.App.Persistence;
 using MultiClod.App.Theming;
@@ -19,6 +22,12 @@ public partial class SettingsView : UserControl
     // Set while LoadSettings itself is applying the persisted value, so that doesn't re-fire
     // the *Changed events below as if the user had just changed something.
     private bool suppressChangeEvents;
+
+    // What AggregateRepositoryMinimumSubmoduleCountBox reverts to on invalid/empty input - see
+    // OnAggregateRepositoryMinimumSubmoduleCountLostFocus. Kept separate from the box's own Text
+    // (which the user is actively editing) rather than re-reading AppSettings, since SettingsView
+    // has no other reference to the live AppSettings instance MainWindow owns.
+    private int lastPersistedAggregateRepositoryMinimumSubmoduleCount;
 
     public SettingsView()
     {
@@ -106,6 +115,24 @@ public partial class SettingsView : UserControl
     /// </summary>
     internal event EventHandler<bool>? AutoDeleteCleanWorktreesChanged;
 
+    /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by WorktreeRemovalModel.IsAggregateRepository as part of the delete-worktree gate.
+    /// </summary>
+    internal event EventHandler<bool>? EnableAggregateRepositoryWorktreeHandlingChanged;
+
+    /// <summary>
+    /// Raised only once the user leaves the field with a valid non-negative integer - MainWindow
+    /// persists it. Invalid input reverts the box to the last persisted value instead of raising
+    /// this (see OnAggregateRepositoryMinimumSubmoduleCountLostFocus).
+    /// </summary>
+    internal event EventHandler<int>? AggregateRepositoryMinimumSubmoduleCountChanged;
+
+    /// <summary>
+    /// Raised on every edit to the pattern list (one pattern per line) - MainWindow persists it.
+    /// </summary>
+    internal event EventHandler<IReadOnlyList<string>>? AggregateRepositoryPatternsChanged;
+
     internal void LoadSettings(AppSettings settings)
     {
         this.suppressChangeEvents = true;
@@ -120,6 +147,10 @@ public partial class SettingsView : UserControl
         this.DeleteWorktreesOnSessionDeleteToggle.IsChecked = settings.DeleteWorktreesOnSessionDelete;
         this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked = settings.RequireCleanWorktreesBeforeDeletion;
         this.AutoDeleteCleanWorktreesToggle.IsChecked = settings.AutoDeleteCleanWorktrees;
+        this.EnableAggregateRepositoryWorktreeHandlingToggle.IsChecked = settings.EnableAggregateRepositoryWorktreeHandling;
+        this.lastPersistedAggregateRepositoryMinimumSubmoduleCount = settings.AggregateRepositoryMinimumSubmoduleCount;
+        this.AggregateRepositoryMinimumSubmoduleCountBox.Text = settings.AggregateRepositoryMinimumSubmoduleCount.ToString();
+        this.AggregateRepositoryPatternsBox.Text = string.Join(Environment.NewLine, settings.AggregateRepositoryPatterns);
 
         this.PermissionModeCombo.SelectedIndex = settings.DefaultPermissionMode switch
         {
@@ -151,6 +182,10 @@ public partial class SettingsView : UserControl
 
         var checkoutSubmodulesRecursivelyEnabled = this.CheckoutSubmodulesByDefaultToggle.IsChecked == true;
         SetRowEnabled(this.CheckoutSubmodulesRecursivelyByDefaultRow, this.CheckoutSubmodulesRecursivelyByDefaultDescription, checkoutSubmodulesRecursivelyEnabled);
+
+        var aggregateRepositoryEnabled = this.EnableAggregateRepositoryWorktreeHandlingToggle.IsChecked == true;
+        SetRowEnabled(this.AggregateRepositoryMinimumSubmoduleCountRow, this.AggregateRepositoryMinimumSubmoduleCountDescription, aggregateRepositoryEnabled);
+        SetRowEnabled(this.AggregateRepositoryPatternsRow, this.AggregateRepositoryPatternsDescription, aggregateRepositoryEnabled);
     }
 
     private static void SetRowEnabled(Panel row, TextBlock description, bool enabled)
@@ -283,6 +318,69 @@ public partial class SettingsView : UserControl
         }
 
         this.AutoDeleteCleanWorktreesChanged?.Invoke(this, this.AutoDeleteCleanWorktreesToggle.IsChecked == true);
+    }
+
+    private void OnEnableAggregateRepositoryWorktreeHandlingToggleClick(object sender, RoutedEventArgs e)
+    {
+        this.UpdateWorktreeSettingsCascade();
+
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.EnableAggregateRepositoryWorktreeHandlingChanged?.Invoke(this, this.EnableAggregateRepositoryWorktreeHandlingToggle.IsChecked == true);
+    }
+
+    /// <summary>
+    /// Rejects anything but digits as the keystroke happens (rather than validating after the
+    /// fact) - simplest way to keep AggregateRepositoryMinimumSubmoduleCountBox from ever holding
+    /// non-numeric text in the first place.
+    /// </summary>
+    private void OnAggregateRepositoryMinimumSubmoduleCountPreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        e.Handled = !e.Text.All(char.IsAsciiDigit);
+    }
+
+    /// <summary>
+    /// Parses on LostFocus (rather than per-keystroke) so a momentarily-empty box while the user is
+    /// retyping doesn't fire a spurious 0 - invalid/empty input reverts the box to the last
+    /// persisted value instead of raising AggregateRepositoryMinimumSubmoduleCountChanged at all.
+    /// </summary>
+    private void OnAggregateRepositoryMinimumSubmoduleCountLostFocus(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        if (int.TryParse(this.AggregateRepositoryMinimumSubmoduleCountBox.Text, out var count) && count >= 0)
+        {
+            this.lastPersistedAggregateRepositoryMinimumSubmoduleCount = count;
+            this.AggregateRepositoryMinimumSubmoduleCountChanged?.Invoke(this, count);
+        }
+        else
+        {
+            this.suppressChangeEvents = true;
+            this.AggregateRepositoryMinimumSubmoduleCountBox.Text = this.lastPersistedAggregateRepositoryMinimumSubmoduleCount.ToString();
+            this.suppressChangeEvents = false;
+        }
+    }
+
+    private void OnAggregateRepositoryPatternsTextChanged(object sender, EventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        var patterns = this.AggregateRepositoryPatternsBox.Text
+            .Split('\n')
+            .Select(pattern => pattern.Trim())
+            .Where(pattern => pattern.Length > 0)
+            .ToList();
+
+        this.AggregateRepositoryPatternsChanged?.Invoke(this, patterns);
     }
 
     private void OnPermissionModeSelectionChanged(object sender, SelectionChangedEventArgs e)

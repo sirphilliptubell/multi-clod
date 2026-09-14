@@ -1,0 +1,10 @@
+<UserControl x:Class="MultiClod.App.Settings.AutoGrowingTextBox"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Picks up the implicit TextBox style (dark-theme colors/padding) from whichever ancestor
+         merges Styles\FormControlStyles.xaml - style resolution walks the logical tree, so this
+         UserControl boundary doesn't need to re-merge it itself. -->
+    <TextBox x:Name="InnerTextBox" AcceptsReturn="True" AcceptsTab="False" TextWrapping="NoWrap"
+             VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+             TextChanged="OnInnerTextChanged" />
+</UserControl>
