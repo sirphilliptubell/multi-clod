@@ -24,6 +24,10 @@ public partial class CostsView : UserControl, IDisposable
     private const double MinimumSpanColumns = 1.0;
     private const double DragThresholdPixels = 4.0;
 
+    // Floor for log10() when the cumulative cost is 0 (e.g. before any cost-bearing event) - log(0)
+    // is undefined, so points/axis bounds below this are clamped to it instead.
+    private const double LogFloorUsd = 0.0001;
+
     private readonly ObservableCollection<CostAgentNode> rootItems = new();
     private readonly ObservableCollection<CostLegendEntry> legendEntries = new();
     private readonly DispatcherTimer redrawDebounce;
@@ -41,6 +45,7 @@ public partial class CostsView : UserControl, IDisposable
     private double lastKnownFullMaxColumn;
     private bool isFollowingLatest = true;
     private bool isHovering;
+    private bool useLogScale;
     private Pixel? dragStartMouse;
     private (double min, double max) dragStartRange;
     private bool isDragPanning;
@@ -77,7 +82,9 @@ public partial class CostsView : UserControl, IDisposable
 
         this.suppressEvents = true;
         this.ShowAllEventsCheckBox.IsChecked = false;
+        this.LogScaleCheckBox.IsChecked = false;
         this.suppressEvents = false;
+        this.useLogScale = false;
 
         this.ReinitializePipeline(includeAllLines: false);
     }
@@ -117,7 +124,7 @@ public partial class CostsView : UserControl, IDisposable
         this.BottomPlot.Plot.Clear();
         this.TopPlot.Plot.Axes.Rules.Clear();
         this.BottomPlot.Plot.Axes.Rules.Clear();
-        this.TopPlot.Plot.Axes.Rules.Add(new FullRangeYAxisRule(this.TopPlot.Plot.Axes.Left, () => 0, () => this.topYMax));
+        this.TopPlot.Plot.Axes.Rules.Add(new FullRangeYAxisRule(this.TopPlot.Plot.Axes.Left, () => this.TopYAxisMin, () => this.TopYAxisMax));
         this.BottomPlot.Plot.Axes.Rules.Add(new FullRangeYAxisRule(this.BottomPlot.Plot.Axes.Left, () => this.bottomYMin, () => this.bottomYMax));
 
         // X is a column INDEX (see CostBucketIndex), never fractional - suppress ScottPlot's
@@ -213,6 +220,12 @@ public partial class CostsView : UserControl, IDisposable
         this.BottomPlot.Plot.Clear();
         this.BottomPlot.Plot.Add.HorizontalLine(0, color: Color.FromHex("#666666"));
 
+        // Top axis shows log10-transformed values in log mode - relabel ticks with the real dollar
+        // amount (10^y) rather than the exponent itself.
+        this.TopPlot.Plot.Axes.Left.TickGenerator = this.useLogScale
+            ? new ScottPlot.TickGenerators.NumericAutomatic { LabelFormatter = y => CostFormatting.FormatKnownAmount((decimal)Math.Pow(10, y)) }
+            : new ScottPlot.TickGenerators.NumericAutomatic();
+
         var allNodes = Flatten(this.controller.MainNode).ToList();
 
         foreach (var node in allNodes)
@@ -236,7 +249,7 @@ public partial class CostsView : UserControl, IDisposable
             for (var i = 0; i < points.Count; i++)
             {
                 xs[i] = this.controller.BucketIndex.TryGetColumn(points[i].BucketKey) ?? 0;
-                cum[i] = (double)points[i].CumulativeUsd;
+                cum[i] = this.CumulativeValue(points[i].CumulativeUsd);
                 delta[i] = (double)points[i].DeltaUsd;
             }
 
@@ -275,6 +288,16 @@ public partial class CostsView : UserControl, IDisposable
         this.TopPlot.Refresh();
         this.BottomPlot.Refresh();
     }
+
+    // Bounds fed to the top plot's FullRangeYAxisRule - in log mode these are log10() of the actual
+    // dollar bounds, since the plotted cumulative points themselves are log10-transformed too (see
+    // CumulativeValue).
+    private double TopYAxisMin => this.useLogScale ? Math.Log10(LogFloorUsd) : 0;
+
+    private double TopYAxisMax => this.useLogScale ? Math.Log10(Math.Max(this.topYMax, LogFloorUsd)) : this.topYMax;
+
+    private double CumulativeValue(decimal cumulativeUsd) =>
+        this.useLogScale ? Math.Log10(Math.Max((double)cumulativeUsd, LogFloorUsd)) : (double)cumulativeUsd;
 
     private MarkerShape ShapeForPoint(CostTimelinePoint point) =>
         point.IsCostBearing && point.ModelSlug is { } slug ? this.shapeAssigner.ShapeFor(slug) : MarkerShape.OpenCircle;
@@ -322,6 +345,17 @@ public partial class CostsView : UserControl, IDisposable
         }
 
         this.ReinitializePipeline(this.ShowAllEventsCheckBox.IsChecked == true);
+    }
+
+    private void OnLogScaleChanged(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressEvents)
+        {
+            return;
+        }
+
+        this.useLogScale = this.LogScaleCheckBox.IsChecked == true;
+        this.RedrawTick();
     }
 
     private void OnShowAllClicked(object sender, RoutedEventArgs e) => this.SetAllVisibility(true);

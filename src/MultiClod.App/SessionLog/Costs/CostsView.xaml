@@ -19,6 +19,8 @@
             </StackPanel>
             <CheckBox x:Name="ShowAllEventsCheckBox" DockPanel.Dock="Top" Content="Show all events"
                       Foreground="White" Margin="8,8" Checked="OnShowAllEventsChanged" Unchecked="OnShowAllEventsChanged" />
+            <CheckBox x:Name="LogScaleCheckBox" DockPanel.Dock="Top" Content="Log scale (cumulative)"
+                      Foreground="White" Margin="8,0,8,8" Checked="OnLogScaleChanged" Unchecked="OnLogScaleChanged" />
             <Separator DockPanel.Dock="Top" Margin="8,0,8,4" />
             <TreeView x:Name="AgentTree" Background="#181818" BorderThickness="0">
                 <TreeView.Resources>
