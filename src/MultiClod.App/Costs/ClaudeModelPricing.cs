@@ -29,7 +29,7 @@ internal sealed record ClaudeModelRateEntry(
 /// own entry with identical rates rather than being grouped, so appending stays a flat list
 /// operation with no grouping logic to get wrong.
 ///
-/// Seed data current as of 2026-07-16, fetched live from:
+/// Seed data current as of 2026-09-16, fetched live from:
 /// - https://platform.claude.com/docs/en/about-claude/pricing.md
 /// - https://platform.claude.com/docs/en/about-claude/models/overview
 /// </summary>
@@ -39,9 +39,11 @@ internal static class ClaudeModelPricing
 
     private static readonly IReadOnlyList<ClaudeModelRateEntry> Entries =
     [
+        new("claude-fable-5-1", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 0.25m, 50m),
         new("claude-fable-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
         new("claude-mythos-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
 
+        new("claude-opus-5", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-8", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-7", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-6", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
@@ -52,10 +54,13 @@ internal static class ClaudeModelPricing
         new("claude-opus-4-0", DateTimeOffset.MinValue, null, 15m, 18.75m, 30m, 1.50m, 75m),
         new("claude-opus-4-20250514", DateTimeOffset.MinValue, null, 15m, 18.75m, 30m, 1.50m, 75m),
 
-        // Sonnet 5 has a known scheduled price change - the reference example for how a price
-        // change should be appended (two adjacent, non-overlapping date ranges under one slug).
+        // Sonnet 5's scheduled Sept 1, 2026 increase to $3/$15 was announced as introductory-pricing
+        // expiry but Anthropic cancelled it before it took effect - $2/$10 is now the standard price
+        // indefinitely. The $3/$15 entry is voided (zero-width) rather than deleted, per this file's
+        // append-only convention, and a corrected open-ended entry picks up where it would have started.
         new("claude-sonnet-5", DateTimeOffset.MinValue, SonnetFivePriceChangeUtc, 2m, 2.50m, 4m, 0.20m, 10m),
-        new("claude-sonnet-5", SonnetFivePriceChangeUtc, null, 3m, 3.75m, 6m, 0.30m, 15m),
+        new("claude-sonnet-5", SonnetFivePriceChangeUtc, SonnetFivePriceChangeUtc, 3m, 3.75m, 6m, 0.30m, 15m),
+        new("claude-sonnet-5", SonnetFivePriceChangeUtc, null, 2m, 2.50m, 4m, 0.20m, 10m),
 
         new("claude-sonnet-4-6", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
         new("claude-sonnet-4-5", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
