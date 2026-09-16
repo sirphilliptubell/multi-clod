@@ -169,6 +169,27 @@
                 <DataTrigger Binding="{Binding IsHollow}" Value="True">
                     <Setter TargetName="StatusDot" Property="Fill" Value="Transparent" />
                 </DataTrigger>
+                <!-- Background git checkout in progress (SessionProvisioningService) - grey like
+                     IsInvalid above (busy, not broken) but with the same rotating spinner
+                     IsStarting uses below rather than strikethrough, since this isn't a launch
+                     failure, just not launchable yet. Selecting the node opens its live
+                     provisioning log instead of attempting to launch - see MainWindow.OpenTab. -->
+                <DataTrigger Binding="{Binding IsProvisioning}" Value="True">
+                    <Setter TargetName="SessionNameText" Property="Foreground" Value="{DynamicResource Theme.Brush.SecondaryForeground}" />
+                    <Setter TargetName="StatusDot" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="StatusSpinner" Property="Visibility" Value="Visible" />
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard Name="ProvisioningSpinnerStoryboard">
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="StatusSpinnerRotate" Storyboard.TargetProperty="Angle"
+                                                 From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="ProvisioningSpinnerStoryboard" />
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsStarting}" Value="True">
                     <Setter TargetName="StatusDot" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="StatusSpinner" Property="Visibility" Value="Visible" />

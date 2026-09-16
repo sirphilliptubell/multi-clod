@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows.Media;
 using MultiClod.App.Costs;
 using MultiClod.App.EnvironmentVariables;
+using MultiClod.App.Provisioning;
 using MultiClod.App.Validation;
 using MultiClod.Terminal.Abstractions;
 
@@ -26,6 +27,9 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
     private SessionCostSummary costSummary = SessionCostSummary.NoData;
     private SessionActivity lastActivity;
     private IReadOnlyList<ClaudeEnvironmentVariable> capturedEnvironmentVariables = Array.Empty<ClaudeEnvironmentVariable>();
+    private SessionProvisioningState provisioningState;
+    private string? provisioningLogPath;
+    private bool provisioningCheckoutRecursive;
 
     public SessionNodeViewModel(
         Guid id,
@@ -34,7 +38,10 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
         string workingDirectory,
         bool hasBeenStarted,
         string? detectedTitle = null,
-        SessionActivity lastActivity = SessionActivity.Idle)
+        SessionActivity lastActivity = SessionActivity.Idle,
+        SessionProvisioningState provisioningState = SessionProvisioningState.None,
+        string? provisioningLogPath = null,
+        bool provisioningCheckoutRecursive = false)
         : base(name)
     {
         this.Id = id;
@@ -43,6 +50,9 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
         this.HasBeenStarted = hasBeenStarted;
         this.detectedTitle = detectedTitle;
         this.lastActivity = lastActivity;
+        this.provisioningState = provisioningState;
+        this.provisioningLogPath = provisioningLogPath;
+        this.provisioningCheckoutRecursive = provisioningCheckoutRecursive;
 
         // Renaming a session, or persisting a newly detected title, should both be reflected in
         // DisplayTitle - see the DisplayTitle fallback chain above.
@@ -143,15 +153,79 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
 
     public bool IsInvalid => this.validationProblem != SessionValidationProblem.None;
 
+    // Drives MainWindow.xaml's IsProvisioning trigger (grey text + StatusSpinner in place of the
+    // status dot, launch blocked) - see SessionProvisioningService, the only writer.
+    public bool IsProvisioning => this.provisioningState == SessionProvisioningState.InProgress;
+
+    // A non-blocking warning (worktree exists and is fully usable - only the submodule checkout
+    // failed) rather than IsInvalid, which stays reserved for "this session can't be used at all".
+    // Rendered via the existing latched ErrorGlyph, same as SessionActivity.Error - see
+    // RecordProvisioningOutcome.
+    public bool HasProvisioningWarning => this.provisioningState == SessionProvisioningState.SubmoduleCheckoutFailed;
+
+    public SessionProvisioningState ProvisioningState
+    {
+        get => this.provisioningState;
+        set
+        {
+            if (this.provisioningState == value)
+            {
+                return;
+            }
+
+            this.provisioningState = value;
+            this.RaisePropertyChanged(nameof(this.ProvisioningState));
+            this.RaisePropertyChanged(nameof(this.IsProvisioning));
+            this.RaisePropertyChanged(nameof(this.HasProvisioningWarning));
+            this.RaisePropertyChanged(nameof(this.ToolTipText));
+        }
+    }
+
+    // Retained after a failure (of either kind - see SessionProvisioningState's remarks) so the
+    // log stays viewable; cleared once provisioning succeeds, since there's nothing left to show.
+    public string? ProvisioningLogPath
+    {
+        get => this.provisioningLogPath;
+        set => this.SetField(ref this.provisioningLogPath, value);
+    }
+
+    // See SessionRecord.ProvisioningCheckoutRecursive.
+    public bool ProvisioningCheckoutRecursive
+    {
+        get => this.provisioningCheckoutRecursive;
+        set => this.SetField(ref this.provisioningCheckoutRecursive, value);
+    }
+
+    /// <summary>
+    /// Called once by SessionProvisioningService when a background checkout finishes, in place of
+    /// the private lastActivity assignment OnLiveSessionPropertyChanged does for a live session -
+    /// there's no TerminalSession yet for a Provisioning node to have driven this itself. Reuses
+    /// the exact same latch-until-actually-launched semantics as a live session's settled Done/
+    /// Error activity (see the class remarks on Activity/LastActivity): once the user actually
+    /// starts Claude here, liveSession's own Activity takes over and this naturally stops showing.
+    /// </summary>
+    public void RecordProvisioningOutcome(bool succeeded)
+    {
+        this.lastActivity = succeeded ? SessionActivity.Done : SessionActivity.Error;
+        this.RaisePropertyChanged(nameof(this.Activity));
+        this.RaisePropertyChanged(nameof(this.LastActivity));
+    }
+
     public string ToolTipText
     {
         get
         {
             var basePath = this.validationProblem switch
             {
-                SessionValidationProblem.WorkingDirectoryMissing => $"Working directory not found: {this.WorkingDirectory}",
+                SessionValidationProblem.WorkingDirectoryMissing => this.provisioningLogPath is { Length: > 0 }
+                    ? $"Worktree creation failed - right-click to view the provisioning log."
+                    : $"Working directory not found: {this.WorkingDirectory}",
                 SessionValidationProblem.ClaudeDataMissing => "Claude conversation data not found for this session.",
-                _ => this.WorkingDirectory,
+                _ => this.IsProvisioning
+                    ? "Provisioning (creating worktree / checking out submodules)..."
+                    : this.HasProvisioningWarning
+                        ? "Submodule checkout failed - right-click to retry or view the provisioning log."
+                        : this.WorkingDirectory,
             };
 
             return this.liveSession is { } session ? $"{basePath} ({session.StatusText})" : basePath;

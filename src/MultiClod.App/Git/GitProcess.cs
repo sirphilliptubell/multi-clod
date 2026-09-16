@@ -1,4 +1,7 @@
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using CliWrap;
 using CliWrap.Buffered;
@@ -37,6 +40,50 @@ internal static class GitProcess
             // git isn't installed, or isn't on PATH - treated the same as any other failed command
             // rather than a special case, so callers only ever need to check ExitCode.
             return (-1, string.Empty, "git was not found on PATH.");
+        }
+    }
+
+    /// <summary>
+    /// Long-running variant for SessionProvisioningService: appends every stdout/stderr line to
+    /// <paramref name="logFilePath"/> as it's produced (rather than buffering the whole output and
+    /// returning it only once the process exits) so a live viewer tailing that file shows real
+    /// progress, and genuinely async (no Task.Run+GetResult blocking) so a long checkout doesn't
+    /// tie up a thread for the caller's whole app lifetime.
+    /// </summary>
+    internal static async Task<int> RunStreamingAsync(
+        string workingDirectory,
+        string logFilePath,
+        IReadOnlyList<string> args,
+        CancellationToken cancellationToken)
+    {
+        await using var logStream = new FileStream(logFilePath, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(logStream) { AutoFlush = true };
+        var writeLock = new object();
+
+        void WriteLine(string line)
+        {
+            lock (writeLock)
+            {
+                writer.WriteLine(line);
+            }
+        }
+
+        try
+        {
+            var result = await Cli.Wrap("git")
+                .WithArguments(args)
+                .WithWorkingDirectory(workingDirectory)
+                .WithValidation(CommandResultValidation.None)
+                .WithStandardOutputPipe(PipeTarget.ToDelegate(WriteLine))
+                .WithStandardErrorPipe(PipeTarget.ToDelegate(WriteLine))
+                .ExecuteAsync(cancellationToken);
+
+            return result.ExitCode;
+        }
+        catch (Win32Exception)
+        {
+            WriteLine("git was not found on PATH.");
+            return -1;
         }
     }
 }

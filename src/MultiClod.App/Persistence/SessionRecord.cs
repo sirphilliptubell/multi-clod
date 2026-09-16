@@ -1,3 +1,5 @@
+using MultiClod.App.Provisioning;
+
 namespace MultiClod.App.Persistence;
 
 /// <summary>
@@ -30,4 +32,22 @@ public sealed class SessionRecord
     // written before this field existed just deserializes it as Idle, which is exactly the
     // fallback a never-recorded session should show.
     public SessionActivity LastActivity { get; set; }
+
+    // Additive/nullable-default like DetectedTitle/LastActivity above - see
+    // SessionProvisioningState's remarks for what each value means. A session still marked
+    // InProgress on load (the app closed mid-checkout) is normalized by SessionTreeController.Load,
+    // not here, since that decision needs to check whether WorkingDirectory actually exists.
+    public SessionProvisioningState ProvisioningState { get; set; }
+
+    // Path to the retained git-output log for the checkout this session is/was Provisioning
+    // through - see SessionProvisioningService. Null once provisioning has never run or succeeded
+    // (nothing to show); set for InProgress and SubmoduleCheckoutFailed, and also left set when a
+    // `worktree add` failure resets ProvisioningState back to None, so the log stays reachable.
+    public string? ProvisioningLogPath { get; set; }
+
+    // The "Checkout Submodules Recursively" choice made when this session was created - retained
+    // (rather than falling back to AppSettings.CheckoutSubmodulesRecursivelyByDefault, which may
+    // have changed since) so "Retry Submodule Checkout" reruns with the same flag the original
+    // attempt used. Meaningless/unused once ProvisioningLogPath is null.
+    public bool ProvisioningCheckoutRecursive { get; set; }
 }

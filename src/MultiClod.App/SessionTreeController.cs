@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using MultiClod.App.Persistence;
+using MultiClod.App.Provisioning;
 using MultiClod.App.Validation;
 
 namespace MultiClod.App;
@@ -42,6 +44,19 @@ public sealed class SessionTreeController
 
         foreach (var session in this.AllSessionNodes())
         {
+            // A session still InProgress here means the app closed (or crashed) mid-checkout -
+            // the background job that would have finished it died with the old process (see
+            // SessionProvisioningService's remarks on not surviving a full app restart). Surface it
+            // the same way a job that failed while the app stayed open would: as the non-blocking
+            // submodule-checkout warning if the worktree directory genuinely exists, otherwise fall
+            // through to the ordinary WorkingDirectoryMissing problem below.
+            if (session.ProvisioningState == SessionProvisioningState.InProgress)
+            {
+                session.ProvisioningState = Directory.Exists(session.WorkingDirectory)
+                    ? SessionProvisioningState.SubmoduleCheckoutFailed
+                    : SessionProvisioningState.None;
+            }
+
             session.ValidationProblem = SessionValidator.Validate(session);
         }
     }
@@ -83,6 +98,73 @@ public sealed class SessionTreeController
         parent.Children.Add(session);
         this.ScheduleSave();
         return session;
+    }
+
+    /// <summary>
+    /// Adds a session for a worktree that hasn't been created yet - workingDirectory is the
+    /// deterministic path SessionProvisioningService is about to `git worktree add` into (see
+    /// GitWorktreeAdapter.ComputeWorktreePath), not yet an existing folder. Added to the tree, and
+    /// persisted, immediately - before any git command runs - so it's visible (greyed out, via
+    /// IsProvisioning) for the whole checkout, not just once it succeeds.
+    /// </summary>
+    public SessionNodeViewModel AddProvisioningSession(TreeNodeViewModel parent, string name, string workingDirectory, string logPath, bool checkoutRecursive)
+    {
+        var session = new SessionNodeViewModel(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            name,
+            workingDirectory,
+            hasBeenStarted: false,
+            provisioningState: SessionProvisioningState.InProgress,
+            provisioningLogPath: logPath,
+            provisioningCheckoutRecursive: checkoutRecursive)
+        {
+            Parent = parent,
+        };
+        parent.Children.Add(session);
+        this.ScheduleSave();
+        return session;
+    }
+
+    /// <summary>
+    /// Clears Provisioning once SessionProvisioningService's job finishes - succeeded means both
+    /// `worktree add` and (if requested) `submodule update` completed, so there's nothing left to
+    /// warn about and the retained log is no longer needed.
+    /// </summary>
+    public void MarkProvisioningSucceeded(SessionNodeViewModel session)
+    {
+        session.ProvisioningState = SessionProvisioningState.None;
+        session.ProvisioningLogPath = null;
+        session.RecordProvisioningOutcome(succeeded: true);
+        session.ValidationProblem = SessionValidator.Validate(session);
+        this.ScheduleSave();
+    }
+
+    /// <summary>
+    /// worktreeCreated distinguishes the two failure severities SessionProvisioningState
+    /// deliberately doesn't model separately (see its remarks): a submodule-checkout failure
+    /// (worktree exists) becomes the non-blocking SubmoduleCheckoutFailed warning; a worktree-add
+    /// failure (nothing exists) resets to None and is reported by ordinary validation instead as
+    /// WorkingDirectoryMissing - session.ProvisioningLogPath stays set either way so the log
+    /// explaining what happened is still reachable.
+    /// </summary>
+    /// <summary>
+    /// Moves a SubmoduleCheckoutFailed session back to InProgress against a fresh log path -
+    /// "Retry Submodule Checkout" - see MainWindow.OnRetrySubmoduleCheckout, the only caller.
+    /// </summary>
+    public void StartSubmoduleRetry(SessionNodeViewModel session, string newLogPath)
+    {
+        session.ProvisioningLogPath = newLogPath;
+        session.ProvisioningState = SessionProvisioningState.InProgress;
+        this.ScheduleSave();
+    }
+
+    public void MarkProvisioningFailed(SessionNodeViewModel session, bool worktreeCreated)
+    {
+        session.ProvisioningState = worktreeCreated ? SessionProvisioningState.SubmoduleCheckoutFailed : SessionProvisioningState.None;
+        session.RecordProvisioningOutcome(succeeded: false);
+        session.ValidationProblem = SessionValidator.Validate(session);
+        this.ScheduleSave();
     }
 
     /// <summary>
@@ -266,7 +348,17 @@ public sealed class SessionTreeController
         {
             ProjectHierarchyNode project => new ProjectNodeViewModel(project.Id, project.Name),
             SessionHierarchyNode session when recordsById.TryGetValue(session.SessionId, out var record) =>
-                new SessionNodeViewModel(record.Id, record.ClaudeSessionId, record.Name, record.WorkingDirectory, record.HasBeenStarted, record.DetectedTitle, record.LastActivity),
+                new SessionNodeViewModel(
+                    record.Id,
+                    record.ClaudeSessionId,
+                    record.Name,
+                    record.WorkingDirectory,
+                    record.HasBeenStarted,
+                    record.DetectedTitle,
+                    record.LastActivity,
+                    record.ProvisioningState,
+                    record.ProvisioningLogPath,
+                    record.ProvisioningCheckoutRecursive),
 
             // A session hierarchy entry with no matching record means hand-edited/corrupt JSON -
             // drop just that entry rather than fail the whole load.
@@ -333,6 +425,9 @@ public sealed class SessionTreeController
             HasBeenStarted = session.HasBeenStarted,
             DetectedTitle = session.DetectedTitle,
             LastActivity = session.LastActivity,
+            ProvisioningState = session.ProvisioningState,
+            ProvisioningLogPath = session.ProvisioningLogPath,
+            ProvisioningCheckoutRecursive = session.ProvisioningCheckoutRecursive,
         });
 
         return new SessionHierarchyNode { SessionId = session.Id };

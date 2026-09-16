@@ -23,12 +23,14 @@ using MultiClod.App.MarkdownEditor;
 using MultiClod.App.Native;
 using MultiClod.App.OutputStyles;
 using MultiClod.App.Persistence;
+using MultiClod.App.Provisioning;
 using MultiClod.App.SessionLog;
 using MultiClod.App.SessionScope;
 using MultiClod.App.Settings;
 using MultiClod.App.Skills;
 using MultiClod.App.Skills.SkillEditor;
 using MultiClod.App.Theming;
+using MultiClod.App.Validation;
 using MultiClod.App.Undo;
 using MultiClod.App.Updates;
 using MultiClod.Terminal.Abstractions;
@@ -67,6 +69,12 @@ public partial class MainWindow : Window
 
     // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
     private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+
+    // Owns the `git worktree add`/`git submodule update` background pipeline AddSessionDialog used
+    // to run synchronously - see its own remarks for why it's app-lifetime-scoped rather than tied
+    // to the dialog or any log viewer window. Scoped to this window's lifetime like costMonitor.
+    private readonly SessionProvisioningService provisioningService = new();
+    private readonly ProvisioningLogWindowRegistry provisioningLogWindows = new();
 
     // Sessions currently open as tabs in the main panel, in tab-strip order - see OpenTab/CloseTab.
     // Bound to TabStrip.ItemsSource in the ctor. Decoupled from Tree.SelectedItem: selecting a
@@ -272,6 +280,7 @@ public partial class MainWindow : Window
         this.controller = new SessionTreeController(this.store);
         this.controller.Load();
         this.Tree.ItemsSource = this.controller.RootNodes;
+        this.provisioningService.Completed += this.OnProvisioningCompleted;
 
         // Eager, not lazy-on-scroll: every already-started session gets its cost computed as soon
         // as the tree loads, not just whichever ones happen to be scrolled into view. Cheap in the
@@ -573,6 +582,25 @@ public partial class MainWindow : Window
     // OnTabStripSelectionChanged wouldn't otherwise fire.
     private void OpenTab(SessionNodeViewModel session)
     {
+        // Still checking out - there's no working directory to launch a terminal pane into yet
+        // (or, for a plain worktree-add failure below, never was). Selecting either kind of node
+        // opens its provisioning log instead of attempting to create a tab/pane - see
+        // ProvisioningLogWindow's remarks. A SubmoduleCheckoutFailed warning is deliberately NOT
+        // handled here - that session is fully usable, so selecting it launches normally like any
+        // other session; its retained log is only reachable via the context menu (see
+        // OnTreeContextMenuOpening).
+        if (session.IsProvisioning)
+        {
+            this.OpenOrFocusProvisioningLogWindow(session).ShowInProgress();
+            return;
+        }
+
+        if (session.ProvisioningLogPath is { Length: > 0 } && session.ValidationProblem == SessionValidationProblem.WorkingDirectoryMissing)
+        {
+            this.OpenOrFocusProvisioningLogWindow(session).ShowFailed("could not create the worktree - see the log above.");
+            return;
+        }
+
         if (!this.openTabs.Contains(session))
         {
             this.openTabs.Add(session);
@@ -2365,6 +2393,22 @@ public partial class MainWindow : Window
                 this.TreeContextMenu.Items.Add(CreateMenuItem($"Copy Session Id {session.ClaudeSessionId}", () => Clipboard.SetText($"{session.ClaudeSessionId}")));
                 this.TreeContextMenu.Items.Add(CreateEnvironmentVariablesMenuItem(session));
 
+                // Present for every state that still has a log to show: in progress, a retained
+                // submodule-checkout warning, or a retained worktree-add failure (reachable via
+                // OpenTab's own click handling too, but the menu item covers right-click-only use).
+                if (session.ProvisioningLogPath is { Length: > 0 })
+                {
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("View Provisioning Log", () => this.OpenOrFocusProvisioningLogWindow(session)));
+                }
+
+                // Only offered for the non-blocking warning - a worktree-add failure has nothing
+                // to retry (see SessionProvisioningState's remarks); Delete and re-run Add Session
+                // instead.
+                if (session.HasProvisioningWarning)
+                {
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("Retry Submodule Checkout", () => this.OnRetrySubmoduleCheckout(session)));
+                }
+
                 // Plain enable/disable (unlike Delete's error-dialog approach) - "Stop while
                 // dormant" needs no explanation, it's just not a currently valid action. Also
                 // closes the tab (like OnCloseTabClick/OnDelete) - otherwise a dormant tab lingers
@@ -2431,14 +2475,124 @@ public partial class MainWindow : Window
             this.appSettings.UseWorktreeByDefault,
             this.appSettings.CheckoutSubmodulesByDefault,
             this.appSettings.CheckoutSubmodulesRecursivelyByDefault) { Owner = this };
-        if (this.ShowModal(dialog) != true)
+        if (this.ShowModal(dialog) != true || dialog.Intent is not { } intent)
         {
             return;
         }
 
-        var session = this.controller.AddSession(parent, dialog.SessionName, dialog.WorkingDirectory);
+        if (!intent.CheckoutSubmodules)
+        {
+            // Either no worktree at all, or a worktree whose `git worktree add` already ran
+            // synchronously inside the dialog - see AddSessionIntent's remarks. Same as before this
+            // feature existed: the session is fully created already, nothing left to background.
+            var session = this.controller.AddSession(parent, intent.SessionName, intent.WorkingDirectory);
+            parent.IsExpanded = true;
+            session.IsSelected = true;
+            return;
+        }
+
+        var logPath = ProvisioningLogPaths.CreateLogPath();
+        var provisioningSession = this.controller.AddProvisioningSession(
+            parent, intent.SessionName, intent.WorkingDirectory, logPath, intent.CheckoutSubmodulesRecursively);
         parent.IsExpanded = true;
-        session.IsSelected = true;
+        provisioningSession.IsSelected = true;
+
+        this.provisioningService.Start(
+            provisioningSession.Id,
+            intent.RepoRoot!,
+            intent.WorktreeName!,
+            intent.BaseBranch!,
+            intent.WorkingDirectory,
+            intent.CheckoutSubmodules,
+            intent.CheckoutSubmodulesRecursively,
+            logPath);
+
+        this.OpenOrFocusProvisioningLogWindow(provisioningSession).ShowInProgress();
+    }
+
+    /// <summary>
+    /// SessionProvisioningService.Completed - always on the UI thread already (see the service's
+    /// own remarks on why). The session may since have been deleted (cancelled) out from under
+    /// this, in which case AllSessionNodes simply won't find it and this is a no-op.
+    /// </summary>
+    private void OnProvisioningCompleted(Guid sessionId, ProvisioningOutcome outcome)
+    {
+        var session = this.controller.AllSessionNodes().FirstOrDefault(s => s.Id == sessionId);
+        if (session is null)
+        {
+            return;
+        }
+
+        switch (outcome)
+        {
+            case ProvisioningOutcome.Succeeded:
+                this.controller.MarkProvisioningSucceeded(session);
+                ProvisioningLogPaths.TryDelete(session.ProvisioningLogPath);
+                if (this.provisioningLogWindows.TryGet(sessionId, out var succeededWindow))
+                {
+                    succeededWindow.ShowSucceededAndClose();
+                }
+
+                break;
+
+            case ProvisioningOutcome.WorktreeAddFailed:
+                this.controller.MarkProvisioningFailed(session, worktreeCreated: false);
+                this.controller.RevalidateBeforeLaunch(session);
+                if (this.provisioningLogWindows.TryGet(sessionId, out var addFailedWindow))
+                {
+                    addFailedWindow.ShowFailed("could not create the worktree - see the log above.");
+                }
+
+                break;
+
+            case ProvisioningOutcome.SubmoduleCheckoutFailed:
+                this.controller.MarkProvisioningFailed(session, worktreeCreated: true);
+                if (this.provisioningLogWindows.TryGet(sessionId, out var submoduleFailedWindow))
+                {
+                    submoduleFailedWindow.ShowFailed("submodule checkout failed - see the log above.");
+                }
+
+                break;
+        }
+    }
+
+    /// <summary>
+    /// Auto-opened right after AddSessionDialog closes, and also what a Provisioning/warning tree
+    /// node's click or "View Provisioning Log" menu item reopens later - see
+    /// ProvisioningLogWindow's own remarks for why closing it is never treated as cancelling
+    /// anything.
+    /// </summary>
+    private ProvisioningLogWindow OpenOrFocusProvisioningLogWindow(SessionNodeViewModel session)
+    {
+        if (this.provisioningLogWindows.TryGet(session.Id, out var existing))
+        {
+            existing.Activate();
+            return existing;
+        }
+
+        var window = new ProvisioningLogWindow(session.Name, session.ProvisioningLogPath!) { Owner = this };
+        this.provisioningLogWindows.Register(session.Id, window);
+        window.Show();
+        return window;
+    }
+
+    /// <summary>
+    /// Only ever offered from the SubmoduleCheckoutFailed warning state (see
+    /// OnTreeContextMenuOpening) - the worktree already exists, so this reruns just
+    /// `git submodule update`, against a fresh log path (the failed attempt's old log is deleted
+    /// once the new one is in place, rather than appended to, so a viewer isn't looking at a mix of
+    /// two attempts).
+    /// </summary>
+    private void OnRetrySubmoduleCheckout(SessionNodeViewModel session)
+    {
+        var oldLogPath = session.ProvisioningLogPath;
+        var newLogPath = ProvisioningLogPaths.CreateLogPath();
+
+        this.controller.StartSubmoduleRetry(session, newLogPath);
+        ProvisioningLogPaths.TryDelete(oldLogPath);
+
+        this.provisioningService.StartSubmoduleOnlyRetry(session.Id, session.WorkingDirectory, session.ProvisioningCheckoutRecursive, newLogPath);
+        this.OpenOrFocusProvisioningLogWindow(session).ShowInProgress();
     }
 
     private void OnImportSession(TreeNodeViewModel parent)
@@ -2472,6 +2626,17 @@ public partial class MainWindow : Window
 
     private void OnDelete(TreeNodeViewModel node)
     {
+        // Cancel, not the ordinary worktree-deletion flow below: a still-checking-out worktree has
+        // nothing meaningful for WorktreeDeletionDialog to review yet (it may not even exist on
+        // disk), and the user explicitly asked to stop waiting on it rather than confirm removing
+        // real content. Not undo-able, for the same reason the ordinary worktree removal a few
+        // lines down isn't: the cancelled git process/partial directory can't be un-cancelled.
+        if (node is SessionNodeViewModel { IsProvisioning: true } provisioningSession)
+        {
+            this.CancelProvisioningSession(provisioningSession);
+            return;
+        }
+
         string? worktreePathToRemove = null;
 
         if (node is SessionNodeViewModel session && this.worktreeRemovalModel.IsWorktree(session.WorkingDirectory))
@@ -2546,6 +2711,35 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CancelProvisioningSession(SessionNodeViewModel session)
+    {
+        this.provisioningService.Cancel(session.Id);
+        ProvisioningLogPaths.TryDelete(session.ProvisioningLogPath);
+        TryDeletePartialWorktreeDirectory(session.WorkingDirectory);
+
+        if (!this.controller.TryDelete(session, out var error))
+        {
+            MessageBox.Show(this, error, "Cannot delete", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    // Best-effort - Cancel() only requests the underlying git.exe stop; it may still be releasing
+    // file handles for a moment, in which case this is silently left for the user to clean up
+    // themselves rather than blocking or failing the delete itself.
+    private static void TryDeletePartialWorktreeDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
     private void PrepareSessionForRemoval(TreeNodeViewModel node)
     {
         if (node is SessionNodeViewModel session)
@@ -2582,7 +2776,14 @@ public partial class MainWindow : Window
         // log window left open would otherwise keep the process alive after this window closes.
         this.sessionLogWindows.CloseAll();
         this.deeplinkWindows.CloseAll();
+        this.provisioningLogWindows.CloseAll();
         this.costMonitor.Dispose();
+
+        // Cancels every in-flight checkout, which CliWrap turns into killing the underlying
+        // git.exe - see SessionProvisioningService's remarks on deliberately not surviving a full
+        // app close. Any session left InProgress here is recognized and surfaced as Failed the
+        // next time SessionTreeController.Load runs.
+        this.provisioningService.Dispose();
 
         this.shiftDeleteHook.Dispose();
         this.terminalKeyRoutingHook.Dispose();

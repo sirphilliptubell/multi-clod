@@ -10,6 +10,19 @@ namespace MultiClod.App.Git;
 internal sealed class GitWorktreeAdapter : IGitWorktree
 {
     /// <summary>
+    /// The sibling-folder path a worktree named <paramref name="worktreeName"/> off
+    /// <paramref name="repoRoot"/> will live at - factored out of <see cref="TryCreate"/> so
+    /// SessionProvisioningService can know a Provisioning session's WorkingDirectory up front,
+    /// before `git worktree add` has actually run (or even started).
+    /// </summary>
+    public static string ComputeWorktreePath(string repoRoot, string worktreeName)
+    {
+        var trimmedRoot = repoRoot.TrimEnd('\\', '/');
+        var worktreesRoot = trimmedRoot + ".worktrees";
+        return Path.Combine(worktreesRoot, worktreeName);
+    }
+
+    /// <summary>
     /// Creates a new local branch named <paramref name="worktreeName"/> off <paramref name="baseBranch"/>
     /// (e.g. "origin/main"), checked out into a fresh worktree at a sibling folder of the repo -
     /// repoRoot "C:\git\multi-clod" with worktreeName "fix-login" becomes
@@ -21,9 +34,8 @@ internal sealed class GitWorktreeAdapter : IGitWorktree
     /// </summary>
     public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
     {
-        var trimmedRoot = repoRoot.TrimEnd('\\', '/');
-        var worktreesRoot = trimmedRoot + ".worktrees";
-        worktreePath = Path.Combine(worktreesRoot, worktreeName);
+        worktreePath = ComputeWorktreePath(repoRoot, worktreeName);
+        var worktreesRoot = Path.GetDirectoryName(worktreePath)!;
 
         try
         {

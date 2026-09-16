@@ -1,3 +1,4 @@
+using MultiClod.App.Provisioning;
 using MultiClod.Terminal.Abstractions;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
@@ -54,6 +55,53 @@ public sealed class SessionNodeViewModelTests
         node.DetachLiveSession();
 
         await Assert.That(node.Activity).IsEqualTo(SessionActivity.Done);
+    }
+
+    [Test]
+    public async Task ProvisioningState_InProgress_SetsIsProvisioning()
+    {
+        var node = new SessionNodeViewModel(
+            Guid.NewGuid(), Guid.NewGuid(), "test", Path.GetTempPath(), hasBeenStarted: false,
+            provisioningState: SessionProvisioningState.InProgress);
+
+        await Assert.That(node.IsProvisioning).IsTrue();
+        await Assert.That(node.HasProvisioningWarning).IsFalse();
+    }
+
+    [Test]
+    public async Task ProvisioningState_SubmoduleCheckoutFailed_SetsHasProvisioningWarningNotInvalid()
+    {
+        var node = new SessionNodeViewModel(
+            Guid.NewGuid(), Guid.NewGuid(), "test", Path.GetTempPath(), hasBeenStarted: false,
+            provisioningState: SessionProvisioningState.SubmoduleCheckoutFailed);
+
+        await Assert.That(node.HasProvisioningWarning).IsTrue();
+        await Assert.That(node.IsProvisioning).IsFalse();
+
+        // Non-blocking by design - see SessionProvisioningState's remarks. IsInvalid is a separate
+        // flag driven only by SessionValidator/ValidationProblem, never provisioning state.
+        await Assert.That(node.IsInvalid).IsFalse();
+    }
+
+    [Test]
+    public async Task RecordProvisioningOutcome_Succeeded_SetsDoneActivity()
+    {
+        var node = new SessionNodeViewModel(Guid.NewGuid(), Guid.NewGuid(), "test", Path.GetTempPath(), hasBeenStarted: false);
+
+        node.RecordProvisioningOutcome(succeeded: true);
+
+        await Assert.That(node.Activity).IsEqualTo(SessionActivity.Done);
+        await Assert.That(node.LastActivity).IsEqualTo(SessionActivity.Done);
+    }
+
+    [Test]
+    public async Task RecordProvisioningOutcome_Failed_SetsErrorActivity()
+    {
+        var node = new SessionNodeViewModel(Guid.NewGuid(), Guid.NewGuid(), "test", Path.GetTempPath(), hasBeenStarted: false);
+
+        node.RecordProvisioningOutcome(succeeded: false);
+
+        await Assert.That(node.Activity).IsEqualTo(SessionActivity.Error);
     }
 
     // Minimal ISessionHost stub - same shape as TerminalSessionTests' own, kept file-local since

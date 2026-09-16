@@ -10,6 +10,7 @@ using Microsoft.Win32;
 using MultiClod.App.Extensions;
 using MultiClod.App.Git;
 using MultiClod.App.Native;
+using MultiClod.App.Provisioning;
 
 namespace MultiClod.App;
 
@@ -81,9 +82,9 @@ public partial class AddSessionDialog : Window
         };
     }
 
-    public string SessionName { get; private set; } = string.Empty;
-
-    public string WorkingDirectory { get; private set; } = string.Empty;
+    // Null until OnAddClick succeeds - see its remarks for why this dialog only ever validates and
+    // collects intent now, rather than running git itself.
+    public AddSessionIntent? Intent { get; private set; }
 
     private void SetFolder(string folder)
     {
@@ -282,6 +283,13 @@ public partial class AddSessionDialog : Window
         this.ResizeToContent();
     }
 
+    /// <summary>
+    /// Validates the form and closes with the collected <see cref="Intent"/> - this dialog no
+    /// longer runs `git worktree add`/`git submodule update` itself (both can now be slow, and
+    /// blocking the whole modal dialog on them was the reason this feature exists). The caller
+    /// (MainWindow.OnAddSession) creates the session immediately with the worktree's deterministic,
+    /// not-yet-existing path and hands the actual git work to SessionProvisioningService.
+    /// </summary>
     private void OnAddClick(object sender, RoutedEventArgs e)
     {
         var name = this.NameBox.Text.Trim();
@@ -298,52 +306,57 @@ public partial class AddSessionDialog : Window
             return;
         }
 
-        var workingDirectory = folder;
-
-        if (this.WorktreeCheckBox.IsChecked == true)
+        if (this.WorktreeCheckBox.IsChecked != true)
         {
-            var worktreeName = this.WorktreeNameBox.Text.Trim();
-            if (worktreeName.Length == 0)
-            {
-                this.ShowError("Worktree name cannot be empty.");
-                return;
-            }
+            this.Intent = new AddSessionIntent(name, folder, RepoRoot: null, WorktreeName: null, BaseBranch: null, CheckoutSubmodules: false, CheckoutSubmodulesRecursively: false);
+            this.DialogResult = true;
+            return;
+        }
 
-            // BranchCombo is editable so a user can search-and-type instead of picking with the
-            // mouse; SelectedItem is only null-safe if git commits (via Enter/arrow keys), so a
-            // fully-typed exact match is accepted too rather than forcing an explicit pick.
-            var baseBranch = this.BranchCombo.SelectedItem as string ?? this.BranchCombo.Text.Trim();
-            if (!this.allBranches.Contains(baseBranch))
-            {
-                this.ShowError("Choose a branch to create the worktree from.");
-                return;
-            }
+        var worktreeName = this.WorktreeNameBox.Text.Trim();
+        if (worktreeName.Length == 0)
+        {
+            this.ShowError("Worktree name cannot be empty.");
+            return;
+        }
 
-            if (this.currentRepoRoot is not { } repoRoot)
-            {
-                this.ShowError("The selected folder is not inside a git repository.");
-                return;
-            }
+        // BranchCombo is editable so a user can search-and-type instead of picking with the
+        // mouse; SelectedItem is only null-safe if git commits (via Enter/arrow keys), so a
+        // fully-typed exact match is accepted too rather than forcing an explicit pick.
+        var baseBranch = this.BranchCombo.SelectedItem as string ?? this.BranchCombo.Text.Trim();
+        if (!this.allBranches.Contains(baseBranch))
+        {
+            this.ShowError("Choose a branch to create the worktree from.");
+            return;
+        }
 
-            if (!this.worktreeModel.TryCreateWorktree(repoRoot, worktreeName, baseBranch, out workingDirectory, out var error))
+        if (this.currentRepoRoot is not { } repoRoot)
+        {
+            this.ShowError("The selected folder is not inside a git repository.");
+            return;
+        }
+
+        var checkoutSubmodules = this.CheckoutSubmodulesCheckBox.IsChecked == true;
+        var checkoutRecursively = this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked == true;
+
+        if (!checkoutSubmodules)
+        {
+            // Only the submodule-checkout path is backgrounded (see AddSessionIntent's remarks) -
+            // a plain worktree creation is normally fast enough that today's synchronous behavior
+            // is still the simpler choice, so it stays exactly as it was.
+            if (!this.worktreeModel.TryCreateWorktree(repoRoot, worktreeName, baseBranch, out var workingDirectory, out var error))
             {
                 this.ShowError(error);
                 return;
             }
 
-            // A submodule-checkout failure doesn't invalidate the worktree that was just created -
-            // it's still a usable session folder, just missing submodule content the user can fetch
-            // themselves afterward - so this falls through to completing the dialog rather than
-            // returning early like every check above it.
-            if (this.CheckoutSubmodulesCheckBox.IsChecked == true
-                && !this.worktreeModel.TryCheckoutSubmodules(workingDirectory, this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked == true, out var submoduleError))
-            {
-                this.ShowError(submoduleError);
-            }
+            this.Intent = new AddSessionIntent(name, workingDirectory, RepoRoot: null, WorktreeName: null, BaseBranch: null, CheckoutSubmodules: false, CheckoutSubmodulesRecursively: false);
+            this.DialogResult = true;
+            return;
         }
 
-        this.SessionName = name;
-        this.WorkingDirectory = workingDirectory;
+        var deterministicWorktreePath = GitWorktreeAdapter.ComputeWorktreePath(repoRoot, worktreeName);
+        this.Intent = new AddSessionIntent(name, deterministicWorktreePath, repoRoot, worktreeName, baseBranch, CheckoutSubmodules: true, checkoutRecursively);
         this.DialogResult = true;
     }
 

@@ -1,4 +1,5 @@
 using System.IO;
+using MultiClod.App.Provisioning;
 
 namespace MultiClod.App.Validation;
 
@@ -13,6 +14,14 @@ internal static class SessionValidator
 {
     public static SessionValidationProblem Validate(SessionNodeViewModel node)
     {
+        // A Provisioning session's WorkingDirectory not existing yet is expected (git worktree add
+        // hasn't run yet, or hasn't finished) - not the WorkingDirectoryMissing problem this would
+        // otherwise report. See SessionProvisioningService, the only writer of this state.
+        if (node.ProvisioningState == SessionProvisioningState.InProgress)
+        {
+            return SessionValidationProblem.None;
+        }
+
         if (!Directory.Exists(node.WorkingDirectory))
         {
             return SessionValidationProblem.WorkingDirectoryMissing;
