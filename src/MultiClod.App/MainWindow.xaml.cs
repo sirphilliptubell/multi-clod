@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -69,6 +71,14 @@ public partial class MainWindow : Window
 
     // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
     private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+
+    // Sessions with a worktree-deletion check (CheckWorktreeForDeletionAsync) currently running in
+    // the background, keyed by SessionNodeViewModel.Id - null until that check's first progress
+    // report actually opens a WorktreeCheckProgressWindow for it (repos with no submodules never
+    // populate this past null). Lets a re-selected Delete on the same session, while its own check
+    // is still running, just re-surface that window instead of starting a redundant concurrent
+    // check (and, if it has submodules, a second window) - see OnDelete.
+    private readonly Dictionary<Guid, WorktreeCheckProgressWindow?> worktreeChecksInProgress = new();
 
     // Owns the `git worktree add`/`git submodule update` background pipeline AddSessionDialog used
     // to run synchronously - see its own remarks for why it's app-lifetime-scoped rather than tied
@@ -2624,7 +2634,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnDelete(TreeNodeViewModel node)
+    private async void OnDelete(TreeNodeViewModel node)
     {
         // Cancel, not the ordinary worktree-deletion flow below: a still-checking-out worktree has
         // nothing meaningful for WorktreeDeletionDialog to review yet (it may not even exist on
@@ -2639,47 +2649,66 @@ public partial class MainWindow : Window
 
         string? worktreePathToRemove = null;
 
-        if (node is SessionNodeViewModel session && this.worktreeRemovalModel.IsWorktree(session.WorkingDirectory))
+        if (node is SessionNodeViewModel session)
         {
-            var status = this.worktreeRemovalModel.GetStatus(session.WorkingDirectory);
-            var aggregateRepositorySettings = new AggregateRepositorySettings(
-                this.appSettings.EnableAggregateRepositoryWorktreeHandling,
-                this.appSettings.AggregateRepositoryMinimumSubmoduleCount,
-                this.appSettings.AggregateRepositoryPatterns);
-            var isAggregateRepository = this.worktreeRemovalModel.IsAggregateRepository(session.WorkingDirectory, aggregateRepositorySettings);
-            var isClean = this.worktreeRemovalModel.IsClean(status, isAggregateRepository);
-
-            if (this.appSettings.DeleteWorktreesOnSessionDelete
-                && this.appSettings.RequireCleanWorktreesBeforeDeletion
-                && this.appSettings.AutoDeleteCleanWorktrees
-                && isClean)
+            // Re-selecting Delete on a session whose check is already running (there's no way to
+            // disable the menu item mid-check, since the tree stays fully interactive throughout)
+            // - surface whichever WorktreeCheckProgressWindow is already open (or, if the check
+            // hasn't gotten far enough to open one yet, do nothing) rather than starting a second,
+            // redundant background check.
+            if (this.worktreeChecksInProgress.TryGetValue(session.Id, out var runningWindow))
             {
-                // Nothing to review - skips WorktreeDeletionDialog entirely and deletes the
-                // worktree exactly as if the user had opened it, checked both boxes, and clicked
-                // Delete. See AppSettings.AutoDeleteCleanWorktrees.
-                worktreePathToRemove = session.WorkingDirectory;
+                runningWindow?.Activate();
+                return;
             }
-            else
+
+            WorktreeDeletionCheck? check;
+            try
             {
-                var dialog = new WorktreeDeletionDialog(
-                    session.WorkingDirectory,
-                    status,
-                    isClean,
-                    isAggregateRepository,
-                    this.appSettings.DeleteWorktreesOnSessionDelete,
-                    this.appSettings.RequireCleanWorktreesBeforeDeletion)
-                {
-                    Owner = this,
-                };
+                check = await this.CheckWorktreeForDeletionAsync(session.Id, session.WorkingDirectory);
+            }
+            catch (OperationCanceledException)
+            {
+                // The user clicked Cancel on WorktreeCheckProgressWindow. Nothing about the
+                // session/tree has changed yet, so this just aborts the whole delete - same as
+                // Cancel on WorktreeDeletionDialog below.
+                return;
+            }
 
-                if (this.ShowModal(dialog) != true)
+            if (check is { } worktreeCheck)
+            {
+                if (this.appSettings.DeleteWorktreesOnSessionDelete
+                    && this.appSettings.RequireCleanWorktreesBeforeDeletion
+                    && this.appSettings.AutoDeleteCleanWorktrees
+                    && worktreeCheck.IsClean)
                 {
-                    return;
-                }
-
-                if (dialog.DeleteWorktree)
-                {
+                    // Nothing to review - skips WorktreeDeletionDialog entirely and deletes the
+                    // worktree exactly as if the user had opened it, checked both boxes, and
+                    // clicked Delete. See AppSettings.AutoDeleteCleanWorktrees.
                     worktreePathToRemove = session.WorkingDirectory;
+                }
+                else
+                {
+                    var dialog = new WorktreeDeletionDialog(
+                        session.WorkingDirectory,
+                        worktreeCheck.Status,
+                        worktreeCheck.IsClean,
+                        worktreeCheck.IsAggregateRepository,
+                        this.appSettings.DeleteWorktreesOnSessionDelete,
+                        this.appSettings.RequireCleanWorktreesBeforeDeletion)
+                    {
+                        Owner = this,
+                    };
+
+                    if (this.ShowModal(dialog) != true)
+                    {
+                        return;
+                    }
+
+                    if (dialog.DeleteWorktree)
+                    {
+                        worktreePathToRemove = session.WorkingDirectory;
+                    }
                 }
             }
         }
@@ -2708,6 +2737,57 @@ public partial class MainWindow : Window
         if (worktreePathToRemove is not null && !this.worktreeRemovalModel.TryRemove(worktreePathToRemove, out var removeError))
         {
             MessageBox.Show(this, removeError, "Could not delete worktree", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>
+    /// Runs WorktreeRemovalModel.Check on a background thread so a repo with many (or a slow/hung)
+    /// submodule can't freeze this window - see GitProcess.Run's own remarks. Opens
+    /// WorktreeCheckProgressWindow lazily, only once the check reports progress for a real
+    /// submodule, so a worktree with none never shows it at all; the window's own Cancel button
+    /// cancels the token passed to it, which surfaces here as an OperationCanceledException for
+    /// OnDelete to treat like Cancel on WorktreeDeletionDialog.
+    /// </summary>
+    private async Task<WorktreeDeletionCheck?> CheckWorktreeForDeletionAsync(Guid sessionId, string workingDirectory)
+    {
+        var aggregateRepositorySettings = new AggregateRepositorySettings(
+            this.appSettings.EnableAggregateRepositoryWorktreeHandling,
+            this.appSettings.AggregateRepositoryMinimumSubmoduleCount,
+            this.appSettings.AggregateRepositoryPatterns);
+
+        using var cancellationTokenSource = new CancellationTokenSource();
+        WorktreeCheckProgressWindow? progressWindow = null;
+
+        // Registered (as "running, no window yet") before the check starts, so a re-selected
+        // Delete on this same session - see OnDelete's own guard - can be recognized as a
+        // duplicate even before the first progress report below opens a real window.
+        this.worktreeChecksInProgress[sessionId] = null;
+
+        // Progress<T>, constructed here on the UI thread, captures WPF's SynchronizationContext -
+        // so Report's callback always runs back on this thread even though WorktreeRemovalModel.
+        // Check (below) reports from the background Task.Run thread.
+        var progress = new Progress<WorktreeCheckProgress>(p =>
+        {
+            if (progressWindow is null)
+            {
+                progressWindow = new WorktreeCheckProgressWindow(cancellationTokenSource) { Owner = this };
+                this.worktreeChecksInProgress[sessionId] = progressWindow;
+                progressWindow.Show();
+            }
+
+            progressWindow.Report(p);
+        });
+
+        try
+        {
+            return await Task.Run(
+                () => this.worktreeRemovalModel.Check(workingDirectory, aggregateRepositorySettings, progress, cancellationTokenSource.Token),
+                cancellationTokenSource.Token);
+        }
+        finally
+        {
+            this.worktreeChecksInProgress.Remove(sessionId);
+            progressWindow?.Close();
         }
     }
 

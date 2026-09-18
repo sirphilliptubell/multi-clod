@@ -1,3 +1,6 @@
+using System;
+using System.Threading;
+
 namespace MultiClod.App.Git;
 
 /// <summary>
@@ -6,12 +9,41 @@ namespace MultiClod.App.Git;
 /// the actual removal - pulled out of MainWindow so it can be unit-tested against fake
 /// <see cref="IGitRepository"/>/<see cref="IGitWorktree"/> implementations instead of a real
 /// checkout. Mirrors <see cref="WorktreeSectionModel"/>'s split for AddSessionDialog.
+///
+/// Stays synchronous throughout, same as <see cref="GitProcess.Run"/> underneath it - it's
+/// MainWindow's job (via <c>Task.Run</c>) to keep <see cref="Check"/> off the UI thread, not this
+/// class's.
 /// </summary>
 internal sealed class WorktreeRemovalModel(IGitRepository repository, IGitWorktree worktree)
 {
     public bool IsWorktree(string folder) => repository.IsLinkedWorktree(folder);
 
-    public WorkingTreeStatus GetStatus(string folder) => repository.GetWorkingTreeStatus(folder);
+    public WorkingTreeStatus GetStatus(string folder, IProgress<WorktreeCheckProgress>? progress = null, CancellationToken cancellationToken = default) =>
+        repository.GetWorkingTreeStatus(folder, progress, cancellationToken);
+
+    /// <summary>
+    /// The full "is this worth prompting about, and would deleting it right now be safe" check
+    /// OnDelete needs before it can show (or skip, per AppSettings.AutoDeleteCleanWorktrees)
+    /// WorktreeDeletionDialog - null when <paramref name="folder"/> isn't a linked worktree at all,
+    /// meaning OnDelete should just delete the session normally with no worktree prompt.
+    /// </summary>
+    public WorktreeDeletionCheck? Check(
+        string folder,
+        AggregateRepositorySettings aggregateSettings,
+        IProgress<WorktreeCheckProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        if (!this.IsWorktree(folder))
+        {
+            return null;
+        }
+
+        var status = this.GetStatus(folder, progress, cancellationToken);
+        var isAggregateRepository = this.IsAggregateRepository(folder, aggregateSettings);
+        var isClean = this.IsClean(status, isAggregateRepository);
+
+        return new WorktreeDeletionCheck(status, isAggregateRepository, isClean);
+    }
 
     /// <summary>
     /// Whether <paramref name="folder"/> - the worktree actually being deleted, not the main repo
@@ -54,3 +86,9 @@ internal sealed class WorktreeRemovalModel(IGitRepository repository, IGitWorktr
         return worktree.TryRemove(repoRoot, worktreePath, out error);
     }
 }
+
+/// <summary>
+/// Result of <see cref="WorktreeRemovalModel.Check"/> - everything OnDelete/WorktreeDeletionDialog
+/// need about a worktree once it's confirmed to actually be one.
+/// </summary>
+internal readonly record struct WorktreeDeletionCheck(WorkingTreeStatus Status, bool IsAggregateRepository, bool IsClean);

@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace MultiClod.App.Git;
 
@@ -32,7 +34,15 @@ internal interface IGitRepository
     /// </summary>
     string? GetMainRepoRoot(string folder);
 
-    WorkingTreeStatus GetWorkingTreeStatus(string folder);
+    /// <summary>
+    /// <paramref name="progress"/> is reported once per submodule (recursive) actually walked - see
+    /// <see cref="WorktreeCheckProgress"/> - and <paramref name="cancellationToken"/> is checked
+    /// between submodules so a delete-worktree check on a repo with many (or slow/hung) submodules
+    /// can be run off the UI thread and cancelled, instead of blocking it for however long the walk
+    /// takes. Either can be omitted (null / CancellationToken.None) for callers - tests, mainly -
+    /// that don't care.
+    /// </summary>
+    WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken);
 
     /// <summary>
     /// The repo's own name for Aggregate Repository pattern matching (see LEXICON.md) - parsed from
@@ -66,3 +76,10 @@ internal readonly record struct WorkingTreeStatus(
     bool IsDirtyIgnoringSubmoduleRefs,
     bool HasUnpushedCommits,
     IReadOnlyList<string> UnpushedSubmodulePaths);
+
+/// <summary>
+/// One submodule (out of <see cref="Total"/>, recursive) about to be checked by
+/// <see cref="IGitRepository.GetWorkingTreeStatus"/> - MainWindow's delete-worktree flow only opens
+/// its progress window on the first report, so a repo with no submodules never shows one at all.
+/// </summary>
+internal readonly record struct WorktreeCheckProgress(string RelativePath, int Index, int Total);

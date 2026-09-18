@@ -16,7 +16,16 @@ namespace MultiClod.App.Git;
 /// </summary>
 internal static class GitProcess
 {
-    internal static (int ExitCode, string StdOut, string StdErr) Run(string workingDirectory, params string[] args)
+    internal static (int ExitCode, string StdOut, string StdErr) Run(string workingDirectory, params string[] args) =>
+        Run(workingDirectory, CancellationToken.None, args);
+
+    /// <summary>
+    /// Cancellation-aware overload - <see cref="Git.GitRepositoryAdapter.GetWorkingTreeStatus"/>'s
+    /// per-submodule walk is the only caller that passes a real token, so a cancelled worktree-delete
+    /// check kills whichever git.exe is currently running (via CliWrap's forceful-cancellation
+    /// token) instead of leaving it to finish in the background.
+    /// </summary>
+    internal static (int ExitCode, string StdOut, string StdErr) Run(string workingDirectory, CancellationToken cancellationToken, params string[] args)
     {
         try
         {
@@ -29,7 +38,7 @@ internal static class GitProcess
                     .WithArguments(args)
                     .WithWorkingDirectory(workingDirectory)
                     .WithValidation(CommandResultValidation.None)
-                    .ExecuteBufferedAsync().Task)
+                    .ExecuteBufferedAsync(cancellationToken).Task)
                 .GetAwaiter()
                 .GetResult();
 

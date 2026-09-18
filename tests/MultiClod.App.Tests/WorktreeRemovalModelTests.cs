@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using MultiClod.App.Git;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
@@ -237,7 +239,7 @@ public sealed class WorktreeRemovalModelTests
 
         public string? GetMainRepoRoot(string folder) => this.MainRepoRoot;
 
-        public WorkingTreeStatus GetWorkingTreeStatus(string folder) => this.Status;
+        public WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken) => this.Status;
 
         public string GetRepositoryName(string folder) => this.RepositoryName;
 

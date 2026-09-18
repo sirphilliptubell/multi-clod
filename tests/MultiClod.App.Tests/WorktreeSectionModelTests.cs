@@ -1,3 +1,5 @@
+using System;
+using System.Threading;
 using MultiClod.App.Git;
 using TUnit.Assertions;
 using TUnit.Assertions.Extensions;
@@ -195,7 +197,7 @@ public sealed class WorktreeSectionModelTests
 
         public string? GetMainRepoRoot(string folder) => null;
 
-        public WorkingTreeStatus GetWorkingTreeStatus(string folder) => new(
+        public WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken) => new(
             IsDirty: false,
             DirtySubmodulePaths: [],
             IsDirtyIgnoringSubmoduleRefs: false,

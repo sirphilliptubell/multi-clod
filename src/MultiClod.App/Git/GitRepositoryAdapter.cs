@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 
 namespace MultiClod.App.Git;
 
@@ -149,14 +150,18 @@ internal sealed class GitRepositoryAdapter : IGitRepository
             : absoluteGitCommonDir;
     }
 
-    public WorkingTreeStatus GetWorkingTreeStatus(string folder)
+    public WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken)
     {
         var dirtySubmodules = new List<string>();
         var unpushedSubmodules = new List<string>();
 
-        var (exitCode, stdOut, _) = GitProcess.Run(folder, "submodule", "status", "--recursive");
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, cancellationToken, "submodule", "status", "--recursive");
         if (exitCode == 0)
         {
+            // Parsed up front (rather than checked-and-skipped inline, per line, in the loop below)
+            // so Total in each WorktreeCheckProgress report is the real submodule count from the
+            // first report onward, instead of climbing as not-yet-seen entries are skipped.
+            var entries = new List<(string Sha, string RelativePath)>();
             foreach (var line in SplitLines(stdOut))
             {
                 // Leading char is '-' (not initialized), '+' (checked-out commit doesn't match the
@@ -168,34 +173,42 @@ internal sealed class GitRepositoryAdapter : IGitRepository
                 }
 
                 var fields = line[1..].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (fields.Length < 2)
+                if (fields.Length >= 2)
                 {
-                    continue;
+                    entries.Add((fields[0], fields[1]));
                 }
+            }
 
-                var sha = fields[0];
-                var relativePath = fields[1];
+            for (var i = 0; i < entries.Count; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+
+                var (sha, relativePath) = entries[i];
+                progress?.Report(new WorktreeCheckProgress(relativePath, i + 1, entries.Count));
+
                 var submoduleFolder = Path.Combine(folder, relativePath);
 
-                if (HasPendingChanges(submoduleFolder))
+                if (HasPendingChanges(submoduleFolder, cancellationToken))
                 {
                     dirtySubmodules.Add(relativePath);
                 }
 
-                if (IsUnpushed(submoduleFolder, sha))
+                if (IsUnpushed(submoduleFolder, sha, cancellationToken))
                 {
                     unpushedSubmodules.Add(relativePath);
                 }
             }
         }
 
-        var headSha = GitProcess.Run(folder, "rev-parse", "HEAD") is (0, var headStdOut, _) ? headStdOut.Trim() : null;
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var headSha = GitProcess.Run(folder, cancellationToken, "rev-parse", "HEAD") is (0, var headStdOut, _) ? headStdOut.Trim() : null;
 
         return new WorkingTreeStatus(
-            IsDirty: HasPendingChanges(folder),
+            IsDirty: HasPendingChanges(folder, cancellationToken),
             DirtySubmodulePaths: dirtySubmodules,
-            IsDirtyIgnoringSubmoduleRefs: HasPendingChanges(folder, "--ignore-submodules=all"),
-            HasUnpushedCommits: headSha is not null && IsUnpushed(folder, headSha),
+            IsDirtyIgnoringSubmoduleRefs: HasPendingChanges(folder, cancellationToken, "--ignore-submodules=all"),
+            HasUnpushedCommits: headSha is not null && IsUnpushed(folder, headSha, cancellationToken),
             UnpushedSubmodulePaths: unpushedSubmodules);
     }
 
@@ -245,9 +258,9 @@ internal sealed class GitRepositoryAdapter : IGitRepository
         return exitCode == 0 ? SplitLines(stdOut).Count : 0;
     }
 
-    private static bool HasPendingChanges(string folder, params string[] extraArgs)
+    private static bool HasPendingChanges(string folder, CancellationToken cancellationToken, params string[] extraArgs)
     {
-        var (exitCode, stdOut, _) = GitProcess.Run(folder, ["status", "--porcelain", .. extraArgs]);
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, cancellationToken, ["status", "--porcelain", .. extraArgs]);
         return exitCode == 0 && stdOut.Trim().Length > 0;
     }
 
@@ -257,9 +270,9 @@ internal sealed class GitRepositoryAdapter : IGitRepository
     /// <paramref name="folder"/> is on a proper branch or (as is normal for a submodule right after
     /// checkout) a detached HEAD with no upstream to compare against.
     /// </summary>
-    private static bool IsUnpushed(string folder, string sha)
+    private static bool IsUnpushed(string folder, string sha, CancellationToken cancellationToken)
     {
-        var (exitCode, stdOut, _) = GitProcess.Run(folder, "branch", "-r", "--contains", sha);
+        var (exitCode, stdOut, _) = GitProcess.Run(folder, cancellationToken, "branch", "-r", "--contains", sha);
         return exitCode == 0 && stdOut.Trim().Length == 0;
     }
 
