@@ -521,6 +521,12 @@ public partial class CostsView : UserControl, IDisposable
     {
         this.isHovering = false;
         this.HideTooltip();
+
+        // RedrawTick skips the auto-fit ApplyXRange call while isHovering is true, so data that
+        // streamed in during a hover (e.g. right after opening Costs, before subagents finish
+        // loading) never gets fit until another redraw happens to be scheduled. Force one now so
+        // leaving hover always re-syncs to the latest full range.
+        this.ScheduleRedraw();
     }
 
     private void ShowTooltip(IReadOnlyList<string> lines, Point position)
