@@ -12,13 +12,24 @@ namespace MultiClod.App;
 /// Shown by MainWindow.OnDelete when the session being deleted lives in a linked worktree (and the
 /// auto-delete-clean fast path didn't already handle it silently - see AppSettings.
 /// AutoDeleteCleanWorktrees) - lets the user inspect it (path, dirty/submodule status, "Open in
-/// Explorer") before deciding whether to also remove it from disk, rather than silently orphaning
-/// it the way a plain session delete always has.
+/// Explorer", and - when TortoiseGit is installed - "Diff") before deciding whether to also remove
+/// it from disk, rather than silently orphaning it the way a plain session delete always has.
 /// </summary>
 public partial class WorktreeDeletionDialog : Window
 {
     private readonly string worktreePath;
+    private readonly TortoiseGitService tortoiseGitService = new();
     private bool isClean;
+
+    /// <summary>
+    /// Whether the Diff buttons (next to every Open in Explorer button here) should show at all -
+    /// exposed as a real property, rather than toggling each button's Visibility imperatively like
+    /// ApplyStatus does elsewhere, because DirtySubmodulesList's Diff buttons are generated per-row
+    /// from its DataTemplate and so have no code-behind name to reach into; XAML binds to this via
+    /// RelativeSource instead. Evaluated once here rather than per-click, since a TortoiseGit
+    /// install/uninstall mid-dialog is not a case worth handling.
+    /// </summary>
+    internal bool TortoiseGitInstalled { get; }
 
     // Whether StatusText's own line should read as blocking - deliberately narrower than isClean
     // (which also folds in unpushed-commits/submodule state, each already shown in their own
@@ -51,6 +62,8 @@ public partial class WorktreeDeletionDialog : Window
         bool deleteWorktreeDefault,
         bool requireCleanDefault)
     {
+        this.TortoiseGitInstalled = this.tortoiseGitService.IsInstalled();
+
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
 
@@ -149,6 +162,16 @@ public partial class WorktreeDeletionDialog : Window
         if (((Button)sender).Tag is string relativePath)
         {
             WindowsExplorer.OpenFolder(System.IO.Path.Combine(this.worktreePath, relativePath));
+        }
+    }
+
+    private void OnDiffClick(object sender, RoutedEventArgs e) => this.tortoiseGitService.OpenDiff(this.worktreePath);
+
+    private void OnRowDiffClick(object sender, RoutedEventArgs e)
+    {
+        if (((Button)sender).Tag is string relativePath)
+        {
+            this.tortoiseGitService.OpenDiff(System.IO.Path.Combine(this.worktreePath, relativePath));
         }
     }
 

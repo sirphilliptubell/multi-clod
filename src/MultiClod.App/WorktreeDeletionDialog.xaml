@@ -20,6 +20,9 @@
         <Style TargetType="CheckBox">
             <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
         </Style>
+
+        <!-- Backs every Diff button's Visibility below - see WorktreeDeletionDialog.TortoiseGitInstalled. -->
+        <BooleanToVisibilityConverter x:Key="BoolToVisibilityConverter" />
     </Window.Resources>
 
     <StackPanel Background="{DynamicResource Theme.Brush.WindowBackground}" Margin="16">
@@ -29,10 +32,14 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="PathText" Grid.Column="0" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}"
                        TextWrapping="Wrap" VerticalAlignment="Center" />
             <Button Grid.Column="1" Content="Open in Explorer" Click="OnOpenExplorerClick" Margin="8,0,0,0" />
+            <!-- Only shown when TortoiseGit is installed - see WorktreeDeletionDialog.TortoiseGitInstalled. -->
+            <Button Grid.Column="2" Content="Diff" Click="OnDiffClick" Margin="8,0,0,0"
+                    Visibility="{Binding TortoiseGitInstalled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
         </Grid>
 
         <!-- Only shown when another session's live process still has this same worktree open -
@@ -74,9 +81,13 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="{Binding}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                 <Button Grid.Column="1" Content="Open in Explorer" Tag="{Binding}" Click="OnRowOpenExplorerClick" Margin="8,0,0,0" />
+                                <!-- Only shown when TortoiseGit is installed - see WorktreeDeletionDialog.TortoiseGitInstalled. -->
+                                <Button Grid.Column="2" Content="Diff" Tag="{Binding}" Click="OnRowDiffClick" Margin="8,0,0,0"
+                                        Visibility="{Binding TortoiseGitInstalled, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVisibilityConverter}}" />
                             </Grid>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
