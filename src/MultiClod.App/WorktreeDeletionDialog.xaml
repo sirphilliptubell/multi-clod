@@ -35,6 +35,23 @@
             <Button Grid.Column="1" Content="Open in Explorer" Click="OnOpenExplorerClick" Margin="8,0,0,0" />
         </Grid>
 
+        <!-- Only shown when another session's live process still has this same worktree open -
+             see ApplyStatus. Sits outside DeleteWorktreeDetails (unlike the dirty/submodule
+             sections) since it needs to be visible - and keep DeleteWorktreeCheckBox disabled -
+             even before the user has checked that box at all. -->
+        <StackPanel x:Name="OtherRunningSessionsSection" Visibility="Collapsed" Margin="0,14,0,0">
+            <TextBlock x:Name="OtherRunningSessionsHeader"
+                       Text="Another open session is still using this worktree - close it first:"
+                       TextWrapping="Wrap" Foreground="{DynamicResource Theme.Brush.Error}" />
+            <ItemsControl x:Name="OtherRunningSessionsList" Margin="8,4,0,0" Foreground="{DynamicResource Theme.Brush.Error}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2,0,2" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </StackPanel>
+
         <CheckBox x:Name="DeleteWorktreeCheckBox" Content="Delete worktree from disk"
                   Checked="OnDeleteWorktreeCheckedChanged" Unchecked="OnDeleteWorktreeCheckedChanged" Margin="0,16,0,0" />
 
@@ -90,9 +107,22 @@
                       Checked="OnRequireCleanCheckedChanged" Unchecked="OnRequireCleanCheckedChanged" Margin="0,14,0,0" />
         </StackPanel>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button x:Name="OkButton" Content="Delete" Width="80" IsDefault="True" Click="OnOkClick" Margin="0,0,8,0" />
-            <Button Content="Cancel" Width="70" IsCancel="True" />
-        </StackPanel>
+        <Grid Margin="0,20,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Re-runs the same dirty/submodule/other-running-session check in place, for a user
+                 who cleaned up the repo (or closed the other session) without closing this
+                 dialog - see OnRefreshClick/MainWindow's handler. -->
+            <Button x:Name="RefreshButton" Grid.Column="0" Content="Refresh" Click="OnRefreshClick" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <Button x:Name="OkButton" Content="Delete" Width="80" IsDefault="True" Click="OnOkClick" Margin="0,0,8,0" />
+                <Button Content="Cancel" Width="70" IsCancel="True" />
+            </StackPanel>
+        </Grid>
     </StackPanel>
 </Window>

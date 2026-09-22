@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -17,13 +18,26 @@ namespace MultiClod.App;
 public partial class WorktreeDeletionDialog : Window
 {
     private readonly string worktreePath;
-    private readonly bool isClean;
+    private bool isClean;
 
     // Whether StatusText's own line should read as blocking - deliberately narrower than isClean
     // (which also folds in unpushed-commits/submodule state, each already shown in their own
     // section) so an Aggregate Repository's forgiven ref-only bump always reads as informational,
     // never as an error, regardless of what else is or isn't blocking deletion.
-    private readonly bool ownStatusIsBlocking;
+    private bool ownStatusIsBlocking;
+
+    // Whether any other session (elsewhere in the tree) currently has a live process running
+    // against this same worktree path - see ApplyStatus. Blocks DeleteWorktreeCheckBox outright,
+    // independent of the dirty/clean gate above: a live process there can hold file handles no
+    // amount of "require clean" checking would catch.
+    private bool hasOtherRunningSessions;
+
+    /// <summary>
+    /// Raised when the user clicks Refresh - MainWindow re-runs WorktreeRemovalModel.Check (plus
+    /// its own other-running-sessions scan) and feeds the result back via ApplyStatus, letting the
+    /// user pick up a cleanup or a closed session without having to reopen this dialog.
+    /// </summary>
+    public event EventHandler? RefreshRequested;
 
     // Internal (not public, unlike the class itself) since its WorkingTreeStatus parameter is
     // internal - CS0051 would otherwise reject a public constructor exposing a less-accessible
@@ -33,6 +47,7 @@ public partial class WorktreeDeletionDialog : Window
         WorkingTreeStatus status,
         bool isClean,
         bool isAggregateRepository,
+        IReadOnlyList<string> otherRunningSessionPaths,
         bool deleteWorktreeDefault,
         bool requireCleanDefault)
     {
@@ -40,6 +55,27 @@ public partial class WorktreeDeletionDialog : Window
         DarkTitleBar.Apply(this);
 
         this.worktreePath = worktreePath;
+        this.PathText.Text = worktreePath;
+
+        this.DeleteWorktreeCheckBox.IsChecked = deleteWorktreeDefault;
+        this.RequireCleanCheckBox.IsChecked = requireCleanDefault;
+
+        this.ApplyStatus(status, isClean, isAggregateRepository, otherRunningSessionPaths);
+    }
+
+    /// <summary>
+    /// (Re-)populates every status-derived part of the dialog - everything except the two
+    /// checkboxes' own checked state, which only the user (or the constructor's defaults) should
+    /// ever change. Used both by the constructor and by OnRefreshClick's MainWindow-driven
+    /// re-check, so a Refresh never resets DeleteWorktreeCheckBox/RequireCleanCheckBox out from
+    /// under whatever the user already chose.
+    /// </summary>
+    internal void ApplyStatus(
+        WorkingTreeStatus status,
+        bool isClean,
+        bool isAggregateRepository,
+        IReadOnlyList<string> otherRunningSessionPaths)
+    {
         this.isClean = isClean;
 
         // The exact same "which dirty flavor counts" choice WorktreeRemovalModel.IsClean makes for
@@ -47,8 +83,6 @@ public partial class WorktreeDeletionDialog : Window
         // meaning here.
         var ownDirty = isAggregateRepository ? status.IsDirtyIgnoringSubmoduleRefs : status.IsDirty;
         this.ownStatusIsBlocking = ownDirty;
-
-        this.PathText.Text = worktreePath;
 
         // Third state - an Aggregate Repository (see LEXICON.md) whose only reason for looking
         // dirty is a submodule pointer bump reads as informational, not an error, since it's never
@@ -61,26 +95,45 @@ public partial class WorktreeDeletionDialog : Window
                     ? "This worktree itself has uncommitted changes."
                     : "This worktree itself has no pending changes.";
 
-        if (status.HasUnpushedCommits)
+        this.UnpushedCommitsText.Visibility = status.HasUnpushedCommits ? Visibility.Visible : Visibility.Collapsed;
+
+        this.DirtySubmodulesSection.Visibility = status.DirtySubmodulePaths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        this.DirtySubmodulesList.ItemsSource = status.DirtySubmodulePaths;
+
+        this.UnpushedSubmodulesSection.Visibility = status.UnpushedSubmodulePaths.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        this.UnpushedSubmodulesList.ItemsSource = status.UnpushedSubmodulePaths;
+
+        this.hasOtherRunningSessions = otherRunningSessionPaths.Count > 0;
+        this.OtherRunningSessionsSection.Visibility = this.hasOtherRunningSessions ? Visibility.Visible : Visibility.Collapsed;
+        this.OtherRunningSessionsList.ItemsSource = otherRunningSessionPaths;
+
+        // Unconditional, not just "while blocking" - a stale checked box left over from before a
+        // Refresh discovered a newly-started other session must not survive it.
+        if (this.hasOtherRunningSessions)
         {
-            this.UnpushedCommitsText.Visibility = Visibility.Visible;
+            this.DeleteWorktreeCheckBox.IsChecked = false;
         }
 
-        if (status.DirtySubmodulePaths.Count > 0)
-        {
-            this.DirtySubmodulesSection.Visibility = Visibility.Visible;
-            this.DirtySubmodulesList.ItemsSource = status.DirtySubmodulePaths;
-        }
+        this.DeleteWorktreeCheckBox.IsEnabled = !this.hasOtherRunningSessions;
 
-        if (status.UnpushedSubmodulePaths.Count > 0)
-        {
-            this.UnpushedSubmodulesSection.Visibility = Visibility.Visible;
-            this.UnpushedSubmodulesList.ItemsSource = status.UnpushedSubmodulePaths;
-        }
-
-        this.DeleteWorktreeCheckBox.IsChecked = deleteWorktreeDefault;
-        this.RequireCleanCheckBox.IsChecked = requireCleanDefault;
         this.UpdateGateState();
+    }
+
+    /// <summary>
+    /// Disables Refresh and swaps its label for the duration of MainWindow's re-check, mirroring
+    /// WorktreeCheckProgressWindow's own "this is running" affordance - re-clicking Refresh mid-
+    /// check would otherwise start a second redundant background check.
+    /// </summary>
+    internal void BeginRefresh()
+    {
+        this.RefreshButton.IsEnabled = false;
+        this.RefreshButton.Content = "Refreshing...";
+    }
+
+    internal void EndRefresh()
+    {
+        this.RefreshButton.IsEnabled = true;
+        this.RefreshButton.Content = "Refresh";
     }
 
     /// <summary>
@@ -104,6 +157,8 @@ public partial class WorktreeDeletionDialog : Window
     private void OnRequireCleanCheckedChanged(object sender, RoutedEventArgs e) => this.UpdateGateState();
 
     private void OnOkClick(object sender, RoutedEventArgs e) => this.DialogResult = true;
+
+    private void OnRefreshClick(object sender, RoutedEventArgs e) => this.RefreshRequested?.Invoke(this, EventArgs.Empty);
 
     /// <summary>
     /// Reveals/hides DeleteWorktreeDetails under DeleteWorktreeCheckBox (mirroring

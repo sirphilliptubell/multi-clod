@@ -2677,10 +2677,13 @@ public partial class MainWindow : Window
 
             if (check is { } worktreeCheck)
             {
+                var otherRunningSessionPaths = this.GetOtherRunningWorktreeSessionPaths(session);
+
                 if (this.appSettings.DeleteWorktreesOnSessionDelete
                     && this.appSettings.RequireCleanWorktreesBeforeDeletion
                     && this.appSettings.AutoDeleteCleanWorktrees
-                    && worktreeCheck.IsClean)
+                    && worktreeCheck.IsClean
+                    && otherRunningSessionPaths.Count == 0)
                 {
                     // Nothing to review - skips WorktreeDeletionDialog entirely and deletes the
                     // worktree exactly as if the user had opened it, checked both boxes, and
@@ -2694,11 +2697,14 @@ public partial class MainWindow : Window
                         worktreeCheck.Status,
                         worktreeCheck.IsClean,
                         worktreeCheck.IsAggregateRepository,
+                        otherRunningSessionPaths,
                         this.appSettings.DeleteWorktreesOnSessionDelete,
                         this.appSettings.RequireCleanWorktreesBeforeDeletion)
                     {
                         Owner = this,
                     };
+
+                    dialog.RefreshRequested += async (_, _) => await this.OnWorktreeDeletionDialogRefresh(dialog, session);
 
                     if (this.ShowModal(dialog) != true)
                     {
@@ -2748,7 +2754,7 @@ public partial class MainWindow : Window
     /// cancels the token passed to it, which surfaces here as an OperationCanceledException for
     /// OnDelete to treat like Cancel on WorktreeDeletionDialog.
     /// </summary>
-    private async Task<WorktreeDeletionCheck?> CheckWorktreeForDeletionAsync(Guid sessionId, string workingDirectory)
+    private async Task<WorktreeDeletionCheck?> CheckWorktreeForDeletionAsync(Guid sessionId, string workingDirectory, Window? progressOwner = null)
     {
         var aggregateRepositorySettings = new AggregateRepositorySettings(
             this.appSettings.EnableAggregateRepositoryWorktreeHandling,
@@ -2770,7 +2776,7 @@ public partial class MainWindow : Window
         {
             if (progressWindow is null)
             {
-                progressWindow = new WorktreeCheckProgressWindow(cancellationTokenSource) { Owner = this };
+                progressWindow = new WorktreeCheckProgressWindow(cancellationTokenSource) { Owner = progressOwner ?? this };
                 this.worktreeChecksInProgress[sessionId] = progressWindow;
                 progressWindow.Show();
             }
@@ -2788,6 +2794,71 @@ public partial class MainWindow : Window
         {
             this.worktreeChecksInProgress.Remove(sessionId);
             progressWindow?.Close();
+        }
+    }
+
+    /// <summary>
+    /// Every other session in the tree (not <paramref name="session"/> itself) whose live process
+    /// is currently pointed at the exact same working directory - see OnDelete and
+    /// WorktreeDeletionDialog's OtherRunningSessionsSection. A worktree folder can end up
+    /// referenced by more than one session node (e.g. an imported session added on top of one
+    /// already there), and stopping only <paramref name="session"/>'s own process
+    /// (PrepareSessionForRemoval) leaves any of these still holding file handles open under it.
+    /// </summary>
+    private List<string> GetOtherRunningWorktreeSessionPaths(SessionNodeViewModel session) =>
+        this.controller.AllSessionNodes()
+            .Where(other => other.Id != session.Id
+                && other.IsRunning
+                && string.Equals(other.WorkingDirectory, session.WorkingDirectory, StringComparison.OrdinalIgnoreCase))
+            .Select(GetTreePath)
+            .ToList();
+
+    // "Project/Session"-style breadcrumb for a tree node, walking up through Parent - used to tell
+    // the user which session is blocking a worktree deletion, since SessionNodeViewModel.Name
+    // alone can be ambiguous across projects.
+    private static string GetTreePath(TreeNodeViewModel node)
+    {
+        var segments = new List<string>();
+        for (var current = (TreeNodeViewModel?)node; current is not null; current = current.Parent)
+        {
+            segments.Add(current.Name);
+        }
+
+        segments.Reverse();
+        return string.Join("/", segments);
+    }
+
+    /// <summary>
+    /// WorktreeDeletionDialog.RefreshRequested's handler - re-runs the same dirty/submodule and
+    /// other-running-session checks OnDelete ran to build the dialog in the first place, and feeds
+    /// the result back into the still-open dialog via ApplyStatus, for a user who cleaned up the
+    /// repo (or closed the other session) without closing this dialog. Owns the refreshed
+    /// WorktreeCheckProgressWindow (if any) rather than MainWindow, since the dialog is still up as
+    /// a modal on top of it.
+    /// </summary>
+    private async Task OnWorktreeDeletionDialogRefresh(WorktreeDeletionDialog dialog, SessionNodeViewModel session)
+    {
+        dialog.BeginRefresh();
+        try
+        {
+            var check = await this.CheckWorktreeForDeletionAsync(session.Id, session.WorkingDirectory, dialog);
+            if (check is { } worktreeCheck)
+            {
+                dialog.ApplyStatus(
+                    worktreeCheck.Status,
+                    worktreeCheck.IsClean,
+                    worktreeCheck.IsAggregateRepository,
+                    this.GetOtherRunningWorktreeSessionPaths(session));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The user clicked Cancel on the refreshed WorktreeCheckProgressWindow - leave the
+            // dialog showing whatever it already had.
+        }
+        finally
+        {
+            dialog.EndRefresh();
         }
     }
 

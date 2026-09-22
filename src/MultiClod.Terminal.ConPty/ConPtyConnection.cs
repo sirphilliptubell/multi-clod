@@ -167,7 +167,14 @@ public sealed class ConPtyConnection : IPtyConnection
         {
             if (!liveProcess.WaitForExit(1500))
             {
+                // Kill() only requests termination and returns as soon as the request is
+                // submitted - without waiting again here, Dispose() could return (letting a caller
+                // like MainWindow.OnDelete go on to delete the worktree directory) before Windows
+                // has actually torn down the process tree and released its open handles under that
+                // directory, which is what left a worktree folder undeletable ("in use") right
+                // after a session was supposedly stopped.
                 liveProcess.Kill(entireProcessTree: true);
+                liveProcess.WaitForExit();
             }
         }
 
