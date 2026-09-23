@@ -147,4 +147,12 @@ public sealed record AppSettings
     /// specific repos (e.g. "agg-*") is an opt-in refinement, not required to see any effect.
     /// </summary>
     public IReadOnlyList<string> AggregateRepositoryPatterns { get; init; } = ["*"];
+
+    /// <summary>
+    /// Default checked-state of WorktreeDeletionProgressWindow's own "Close automatically when
+    /// finished" checkbox (overridable per-deletion there). Defaults to false - an unattended
+    /// auto-close would otherwise hide a failed `git worktree remove` behind the message box that
+    /// follows it, with no window left showing what was actually attempted.
+    /// </summary>
+    public bool AutoCloseWorktreeDeletionProgressWindow { get; init; }
 }

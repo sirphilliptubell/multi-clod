@@ -30,6 +30,7 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
     private SessionProvisioningState provisioningState;
     private string? provisioningLogPath;
     private bool provisioningCheckoutRecursive;
+    private bool isDeletingWorktree;
 
     public SessionNodeViewModel(
         Guid id,
@@ -196,6 +197,28 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
         set => this.SetField(ref this.provisioningCheckoutRecursive, value);
     }
 
+    // Drives MainWindow.xaml's IsDeletingWorktree trigger (grey text + StatusSpinner, same as
+    // IsProvisioning) - true for the span between OnDelete starting the background `git worktree
+    // remove` and it finishing, so the tree node stays visible (rather than disappearing up front)
+    // but can't be reopened via OpenTab while its working directory may be mid-deletion on disk.
+    // In-memory only, like ProvisioningCheckoutRecursive's capture fields - never persisted, since
+    // nothing should ever restart the app already in this state.
+    public bool IsDeletingWorktree
+    {
+        get => this.isDeletingWorktree;
+        set
+        {
+            if (this.isDeletingWorktree == value)
+            {
+                return;
+            }
+
+            this.isDeletingWorktree = value;
+            this.RaisePropertyChanged(nameof(this.IsDeletingWorktree));
+            this.RaisePropertyChanged(nameof(this.ToolTipText));
+        }
+    }
+
     /// <summary>
     /// Called once by SessionProvisioningService when a background checkout finishes, in place of
     /// the private lastActivity assignment OnLiveSessionPropertyChanged does for a live session -
@@ -221,11 +244,13 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
                     ? $"Worktree creation failed - right-click to view the provisioning log."
                     : $"Working directory not found: {this.WorkingDirectory}",
                 SessionValidationProblem.ClaudeDataMissing => "Claude conversation data not found for this session.",
-                _ => this.IsProvisioning
-                    ? "Provisioning (creating worktree / checking out submodules)..."
-                    : this.HasProvisioningWarning
-                        ? "Submodule checkout failed - right-click to retry or view the provisioning log."
-                        : this.WorkingDirectory,
+                _ => this.IsDeletingWorktree
+                    ? "Deleting worktree..."
+                    : this.IsProvisioning
+                        ? "Provisioning (creating worktree / checking out submodules)..."
+                        : this.HasProvisioningWarning
+                            ? "Submodule checkout failed - right-click to retry or view the provisioning log."
+                            : this.WorkingDirectory,
             };
 
             return this.liveSession is { } session ? $"{basePath} ({session.StatusText})" : basePath;

@@ -122,6 +122,13 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? EnableAggregateRepositoryWorktreeHandlingChanged;
 
     /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by MainWindow.OnDelete as the default state of WorktreeDeletionProgressWindow's own
+    /// "Close automatically when finished" checkbox.
+    /// </summary>
+    internal event EventHandler<bool>? AutoCloseWorktreeDeletionProgressWindowChanged;
+
+    /// <summary>
     /// Raised only once the user leaves the field with a valid non-negative integer - MainWindow
     /// persists it. Invalid input reverts the box to the last persisted value instead of raising
     /// this (see OnAggregateRepositoryMinimumSubmoduleCountLostFocus).
@@ -147,6 +154,7 @@ public partial class SettingsView : UserControl
         this.DeleteWorktreesOnSessionDeleteToggle.IsChecked = settings.DeleteWorktreesOnSessionDelete;
         this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked = settings.RequireCleanWorktreesBeforeDeletion;
         this.AutoDeleteCleanWorktreesToggle.IsChecked = settings.AutoDeleteCleanWorktrees;
+        this.AutoCloseWorktreeDeletionProgressWindowToggle.IsChecked = settings.AutoCloseWorktreeDeletionProgressWindow;
         this.EnableAggregateRepositoryWorktreeHandlingToggle.IsChecked = settings.EnableAggregateRepositoryWorktreeHandling;
         this.lastPersistedAggregateRepositoryMinimumSubmoduleCount = settings.AggregateRepositoryMinimumSubmoduleCount;
         this.AggregateRepositoryMinimumSubmoduleCountBox.Text = settings.AggregateRepositoryMinimumSubmoduleCount.ToString();
@@ -318,6 +326,16 @@ public partial class SettingsView : UserControl
         }
 
         this.AutoDeleteCleanWorktreesChanged?.Invoke(this, this.AutoDeleteCleanWorktreesToggle.IsChecked == true);
+    }
+
+    private void OnAutoCloseWorktreeDeletionProgressWindowToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.AutoCloseWorktreeDeletionProgressWindowChanged?.Invoke(this, this.AutoCloseWorktreeDeletionProgressWindowToggle.IsChecked == true);
     }
 
     private void OnEnableAggregateRepositoryWorktreeHandlingToggleClick(object sender, RoutedEventArgs e)

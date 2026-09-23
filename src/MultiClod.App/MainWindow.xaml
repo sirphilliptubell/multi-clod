@@ -190,6 +190,25 @@
                         <StopStoryboard BeginStoryboardName="ProvisioningSpinnerStoryboard" />
                     </DataTrigger.ExitActions>
                 </DataTrigger>
+                <!-- Background `git worktree remove` in progress (MainWindow.OnDelete) - same grey/
+                     spinner treatment as IsProvisioning above; OpenTab redirects a click here to
+                     the deletion's own progress window instead of trying to launch. -->
+                <DataTrigger Binding="{Binding IsDeletingWorktree}" Value="True">
+                    <Setter TargetName="SessionNameText" Property="Foreground" Value="{DynamicResource Theme.Brush.SecondaryForeground}" />
+                    <Setter TargetName="StatusDot" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="StatusSpinner" Property="Visibility" Value="Visible" />
+                    <DataTrigger.EnterActions>
+                        <BeginStoryboard Name="DeletingWorktreeSpinnerStoryboard">
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="StatusSpinnerRotate" Storyboard.TargetProperty="Angle"
+                                                 From="0" To="360" Duration="0:0:0.9" RepeatBehavior="Forever" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </DataTrigger.EnterActions>
+                    <DataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="DeletingWorktreeSpinnerStoryboard" />
+                    </DataTrigger.ExitActions>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsStarting}" Value="True">
                     <Setter TargetName="StatusDot" Property="Visibility" Value="Collapsed" />
                     <Setter TargetName="StatusSpinner" Property="Visibility" Value="Visible" />

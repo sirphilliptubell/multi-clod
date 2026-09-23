@@ -131,6 +131,14 @@
                        Text="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,16" />
 
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="AutoCloseWorktreeDeletionProgressWindowToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnAutoCloseWorktreeDeletionProgressWindowToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Automatically close the worktree-deletion progress window when finished" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Text="Default state of that window's own checkbox - still overridable per deletion there."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
             <TextBlock Text="Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

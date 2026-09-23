@@ -80,6 +80,13 @@ public partial class MainWindow : Window
     // check (and, if it has submodules, a second window) - see OnDelete.
     private readonly Dictionary<Guid, WorktreeCheckProgressWindow?> worktreeChecksInProgress = new();
 
+    // Sessions with a worktree removal (RemoveWorktreeAsync) currently running in the background,
+    // keyed by SessionNodeViewModel.Id - mirrors worktreeChecksInProgress above, but for the actual
+    // `git worktree remove` rather than the pre-delete dirty check. Lets a re-selected Delete, or a
+    // click on the tree node itself (see OpenTab), re-surface the running WorktreeDeletionProgressWindow
+    // instead of starting a second removal or reopening a session whose worktree may be mid-deletion.
+    private readonly Dictionary<Guid, WorktreeDeletionProgressWindow> worktreeDeletionsInProgress = new();
+
     // Owns the `git worktree add`/`git submodule update` background pipeline AddSessionDialog used
     // to run synchronously - see its own remarks for why it's app-lifetime-scoped rather than tied
     // to the dialog or any log viewer window. Scoped to this window's lifetime like costMonitor.
@@ -329,6 +336,7 @@ public partial class MainWindow : Window
         this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
         this.SettingsView.RequireCleanWorktreesBeforeDeletionChanged += this.OnRequireCleanWorktreesBeforeDeletionChanged;
         this.SettingsView.AutoDeleteCleanWorktreesChanged += this.OnAutoDeleteCleanWorktreesChanged;
+        this.SettingsView.AutoCloseWorktreeDeletionProgressWindowChanged += this.OnAutoCloseWorktreeDeletionProgressWindowChanged;
         this.SettingsView.EnableAggregateRepositoryWorktreeHandlingChanged += this.OnEnableAggregateRepositoryWorktreeHandlingChanged;
         this.SettingsView.AggregateRepositoryMinimumSubmoduleCountChanged += this.OnAggregateRepositoryMinimumSubmoduleCountChanged;
         this.SettingsView.AggregateRepositoryPatternsChanged += this.OnAggregateRepositoryPatternsChanged;
@@ -599,6 +607,19 @@ public partial class MainWindow : Window
         // handled here - that session is fully usable, so selecting it launches normally like any
         // other session; its retained log is only reachable via the context menu (see
         // OnTreeContextMenuOpening).
+        // Its worktree is being removed in the background (see MainWindow.OnDelete) - re-surface
+        // that WorktreeDeletionProgressWindow instead of opening a tab for a working directory
+        // that may be mid-deletion (or already gone) on disk.
+        if (session.IsDeletingWorktree)
+        {
+            if (this.worktreeDeletionsInProgress.TryGetValue(session.Id, out var deletionWindow))
+            {
+                deletionWindow.Activate();
+            }
+
+            return;
+        }
+
         if (session.IsProvisioning)
         {
             this.OpenOrFocusProvisioningLogWindow(session).ShowInProgress();
@@ -1070,6 +1091,11 @@ public partial class MainWindow : Window
     private void OnAutoDeleteCleanWorktreesChanged(object? sender, bool autoDeleteCleanWorktrees)
     {
         this.PersistSetting(s => s with { AutoDeleteCleanWorktrees = autoDeleteCleanWorktrees });
+    }
+
+    private void OnAutoCloseWorktreeDeletionProgressWindowChanged(object? sender, bool autoCloseWorktreeDeletionProgressWindow)
+    {
+        this.PersistSetting(s => s with { AutoCloseWorktreeDeletionProgressWindow = autoCloseWorktreeDeletionProgressWindow });
     }
 
     private void OnEnableAggregateRepositoryWorktreeHandlingChanged(object? sender, bool enableAggregateRepositoryWorktreeHandling)
@@ -2647,6 +2673,19 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Re-selecting Delete while this session's worktree removal is already running in the
+        // background - re-surface its WorktreeDeletionProgressWindow instead of running the whole
+        // check-dialog-remove flow again against a worktree that may already be half-gone.
+        if (node is SessionNodeViewModel { IsDeletingWorktree: true } deletingSession)
+        {
+            if (this.worktreeDeletionsInProgress.TryGetValue(deletingSession.Id, out var runningDeletionWindow))
+            {
+                runningDeletionWindow.Activate();
+            }
+
+            return;
+        }
+
         string? worktreePathToRemove = null;
 
         if (node is SessionNodeViewModel session)
@@ -2719,6 +2758,39 @@ public partial class MainWindow : Window
             }
         }
 
+        // Same structural check DeleteTreeEdit.TryApply's own TryDelete would fail on below (a node
+        // with children can't be removed) - checked here too, before touching disk, now that
+        // worktree removal runs (and blocks reopening via IsDeletingWorktree) ahead of the tree
+        // edit rather than after it. Leaving worktreePathToRemove set would otherwise delete the
+        // worktree out from under a session the tree edit is about to refuse to remove anyway.
+        if (worktreePathToRemove is not null && node.Children.Count > 0)
+        {
+            worktreePathToRemove = null;
+        }
+
+        string? removeError = null;
+
+        if (worktreePathToRemove is not null && node is SessionNodeViewModel sessionToDelete)
+        {
+            // Stops any running process and closes the tab up front (rather than as DeleteTreeEdit's
+            // beforeRemove, further down) so nothing can hold a file handle in the worktree while
+            // it's being removed. IsDeletingWorktree keeps the tree node itself visible - greyed
+            // out, like IsProvisioning - so the user can see what's happening instead of it just
+            // vanishing, while OpenTab/the guard above block interacting with it until this
+            // finishes.
+            this.PrepareSessionForRemoval(sessionToDelete);
+            sessionToDelete.IsDeletingWorktree = true;
+
+            try
+            {
+                removeError = await this.RemoveWorktreeAsync(sessionToDelete.Id, worktreePathToRemove);
+            }
+            finally
+            {
+                sessionToDelete.IsDeletingWorktree = false;
+            }
+        }
+
         var edit = DeleteTreeEdit.TryApply(
             this.controller,
             node,
@@ -2738,11 +2810,41 @@ public partial class MainWindow : Window
         // Deliberately not undo-able (unlike the tree removal above, via DeleteTreeEdit) - Ctrl+Z
         // restoring the tree node would leave it pointing at a working directory that no longer
         // exists, and recreating the worktree itself would require remembering its branch, which
-        // nothing here tracks. PrepareSessionForRemoval (via beforeRemove above) already stopped
-        // any running session, so this can't be blocked by locked files from a live claude process.
-        if (worktreePathToRemove is not null && !this.worktreeRemovalModel.TryRemove(worktreePathToRemove, out var removeError))
+        // nothing here tracks.
+        if (removeError is not null)
         {
             MessageBox.Show(this, removeError, "Could not delete worktree", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    /// <summary>
+    /// Runs WorktreeRemovalModel.TryRemove on a background thread so a slow `git worktree remove`
+    /// (large worktree, slow disk) can't freeze this window - see GitProcess.Run's own remarks and
+    /// CheckWorktreeForDeletionAsync's identical reasoning for the pre-delete check. Opens
+    /// WorktreeDeletionProgressWindow immediately (there's no per-item progress to wait for here,
+    /// unlike the submodule-by-submodule check) and leaves it open afterward unless its own "Close
+    /// automatically when finished" checkbox is checked.
+    /// </summary>
+    private async Task<string?> RemoveWorktreeAsync(Guid sessionId, string worktreePath)
+    {
+        var window = new WorktreeDeletionProgressWindow(this.appSettings.AutoCloseWorktreeDeletionProgressWindow) { Owner = this };
+        this.worktreeDeletionsInProgress[sessionId] = window;
+        window.Show();
+
+        try
+        {
+            var (succeeded, error) = await Task.Run(() =>
+            {
+                var ok = this.worktreeRemovalModel.TryRemove(worktreePath, out var removeError);
+                return (ok, removeError);
+            });
+
+            window.ReportFinished(succeeded);
+            return succeeded ? null : error;
+        }
+        finally
+        {
+            this.worktreeDeletionsInProgress.Remove(sessionId);
         }
     }
 
