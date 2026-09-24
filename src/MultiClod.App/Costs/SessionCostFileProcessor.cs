@@ -12,11 +12,11 @@ namespace MultiClod.App.Costs;
 /// </summary>
 internal static class SessionCostFileProcessor
 {
-    public static IReadOnlyDictionary<string, decimal?> ProcessFile(string jsonlPath)
+    public static SessionCostFileResult ProcessFile(string jsonlPath)
     {
         if (!File.Exists(jsonlPath))
         {
-            return new Dictionary<string, decimal?>();
+            return new SessionCostFileResult(new Dictionary<string, decimal?>(), null);
         }
 
         var sidecarPath = SessionCostCacheFile.SidecarPathFor(jsonlPath);
@@ -34,6 +34,7 @@ internal static class SessionCostFileProcessor
 
         long startOffset;
         Dictionary<string, decimal?> costs;
+        string? lastModelSlug;
 
         if (needsSelfHeal || sidecar is null || currentLength < sidecar.LastReadOffset)
         {
@@ -41,29 +42,31 @@ internal static class SessionCostFileProcessor
             // swap the underlying transcript file mid-session, e.g. on /clear), or a self-heal.
             startOffset = 0;
             costs = new Dictionary<string, decimal?>();
+            lastModelSlug = null;
         }
         else if (currentMtimeUtc == sidecar.SourceLastWriteUtc)
         {
             // Nothing changed since last check - a stat call was enough, no need to open the file.
-            return sidecar.ModelCostsUsd;
+            return new SessionCostFileResult(sidecar.ModelCostsUsd, sidecar.LastModelSlug);
         }
         else
         {
             startOffset = sidecar.LastReadOffset;
             costs = new Dictionary<string, decimal?>(sidecar.ModelCostsUsd);
+            lastModelSlug = sidecar.LastModelSlug;
         }
 
         long newOffset;
         try
         {
-            newOffset = ReadAndAccumulate(jsonlPath, startOffset, costs);
+            newOffset = ReadAndAccumulate(jsonlPath, startOffset, costs, ref lastModelSlug);
         }
         catch (IOException)
         {
             // The `claude` CLI process may hold a conflicting lock - treat as "no change this
             // check" rather than faulting; the sidecar is left untouched so the next scheduled
             // check (debounce/backstop) simply retries.
-            return sidecar?.ModelCostsUsd ?? costs;
+            return new SessionCostFileResult(sidecar?.ModelCostsUsd ?? costs, sidecar?.LastModelSlug ?? lastModelSlug);
         }
 
         var updated = new SessionCostCacheFile
@@ -71,17 +74,18 @@ internal static class SessionCostFileProcessor
             LastReadOffset = newOffset,
             SourceLastWriteUtc = currentMtimeUtc,
             ModelCostsUsd = costs,
+            LastModelSlug = lastModelSlug,
         };
         SessionCostCacheFile.Save(sidecarPath, updated);
 
-        return costs;
+        return new SessionCostFileResult(costs, lastModelSlug);
     }
 
     // One-shot instead of buffered across calls, since this routine carries no state between
     // invocations. A trailing torn (non-'\n'-terminated) line is left unconsumed; the returned
     // offset stops right before it so the next check re-reads it in full once the writer finishes
     // the line.
-    private static long ReadAndAccumulate(string jsonlPath, long startOffset, Dictionary<string, decimal?> costs)
+    private static long ReadAndAccumulate(string jsonlPath, long startOffset, Dictionary<string, decimal?> costs, ref string? lastModelSlug)
     {
         using var stream = new FileStream(jsonlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         stream.Seek(startOffset, SeekOrigin.Begin);
@@ -93,7 +97,7 @@ internal static class SessionCostFileProcessor
         var (lines, consumedBytes) = JsonlLineSplitter.ExtractCompleteLines(bytes);
         foreach (var line in lines)
         {
-            ProcessLine(line, costs);
+            ProcessLine(line, costs, ref lastModelSlug);
         }
 
         return startOffset + consumedBytes;
@@ -101,8 +105,10 @@ internal static class SessionCostFileProcessor
 
     // A line that fails to parse as JSON, or isn't an "assistant" line, or has no usable
     // message.usage/model, contributes nothing and never faults the file - same posture as
-    // TranscriptLineParser's own handling of lines it doesn't recognize.
-    private static void ProcessLine(string rawLine, Dictionary<string, decimal?> costs)
+    // TranscriptLineParser's own handling of lines it doesn't recognize. lastModelSlug is
+    // unconditionally overwritten by every recognized line - JSONL is append-only, so the last one
+    // processed is always the most recent message.
+    private static void ProcessLine(string rawLine, Dictionary<string, decimal?> costs, ref string? lastModelSlug)
     {
         var parsed = TranscriptLineParser.Parse(rawLine);
         if (!parsed.IsValidJson || parsed.TypeValue != "assistant")
@@ -117,5 +123,13 @@ internal static class SessionCostFileProcessor
 
         var cost = ClaudeCostCalculator.TryComputeUsd(usageLine.ModelSlug, usageLine.Usage, usageLine.Timestamp);
         StickyNullCostAccumulator.Accumulate(costs, usageLine.ModelSlug, cost);
+        lastModelSlug = usageLine.ModelSlug;
     }
 }
+
+/// <summary>
+/// ProcessFile's result: the per-model cost dictionary it always returned, plus the model slug of
+/// the last assistant line seen in the file - used by SessionCostMonitorService to drive the
+/// session tree's model tier glyph for the main log only.
+/// </summary>
+internal readonly record struct SessionCostFileResult(IReadOnlyDictionary<string, decimal?> ModelCostsUsd, string? LastModelSlug);

@@ -19,6 +19,11 @@ internal sealed class SessionCostCacheFile
 
     public Dictionary<string, decimal?> ModelCostsUsd { get; set; } = new();
 
+    // The model slug of the last assistant line seen in this file, so the tree's model tier glyph
+    // (main log only - see SessionCostMonitorService) survives an app restart without needing a
+    // full reparse just to re-derive it.
+    public string? LastModelSlug { get; set; }
+
     // "<id>.jsonl" -> "<id>.mc.json"; "agent-<id>.jsonl" -> "agent-<id>.mc.json" - same rule for
     // both the main log and a subagent log, no special-casing needed.
     public static string SidecarPathFor(string jsonlPath) =>

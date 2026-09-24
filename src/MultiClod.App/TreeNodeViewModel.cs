@@ -65,6 +65,13 @@ public abstract class TreeNodeViewModel : INotifyPropertyChanged
     // (see its UpdateIsWorktree).
     public virtual bool IsWorktree => false;
 
+    // Defaults to null (no glyph) for every node type, including ProjectNodeViewModel - the shared
+    // TreeViewItem ControlTemplate binds a model tier glyph against whatever node is bound (project
+    // or session), so a project row needs a safe, always-null answer rather than a binding error.
+    // SessionNodeViewModel is the only node type that ever overrides this with real backing state
+    // (see its UpdateLastModelTier).
+    public virtual ModelTier? LastModelTier => null;
+
     // Per-model "slug: $X.XX" lines, most expensive first, unpriced models last - bound to
     // CostBadge's tooltip so hovering the badge explains what actually contributed to the total.
     public virtual string? CostBreakdownText => SessionCostAggregator.FormatBreakdown(this.CostSummary);

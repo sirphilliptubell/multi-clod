@@ -1,22 +1,28 @@
 # src/MultiClod.App/Persistence/AppSettings.cs
 
-- AppSettings · class · L13-L174 — public sealed record AppSettings
-- Theme · variable · L18-L18 — public AppTheme Theme { get; init; } = AppTheme.Dark;
-- UseShiftEnterForNewline · variable · L25-L25 — public bool UseShiftEnterForNewline { get; init; }
-- DefaultRootFolder · variable · L32-L32 — public string? DefaultRootFolder { get; init; }
-- UseWorktreeByDefault · variable · L39-L39 — public bool UseWorktreeByDefault { get; init; }
-- DefaultPermissionMode · variable · L46-L46 — public ClaudePermissionMode DefaultPermissionMode { get; init; }
-- ShowCosts · variable · L54-L54 — public bool ShowCosts { get; init; } = true;
-- DisableMouseCopy · variable · L65-L65 — public bool DisableMouseCopy { get; init; }
-- RemapCtrlZForUndo · variable · L75-L75 — public bool RemapCtrlZForUndo { get; init; } = true;
-- DeleteWorktreesOnSessionDelete · variable · L85-L85 — public bool DeleteWorktreesOnSessionDelete { get; init; } = true;
-- RequireCleanWorktreesBeforeDeletion · variable · L94-L94 — public bool RequireCleanWorktreesBeforeDeletion { get; init; } = true;
-- AutoDeleteCleanWorktrees · variable · L105-L105 — public bool AutoDeleteCleanWorktrees { get; init; } = true;
-- CheckoutSubmodulesByDefault · variable · L115-L115 — public bool CheckoutSubmodulesByDefault { get; init; } = true;
-- CheckoutSubmodulesRecursivelyByDefault · variable · L122-L122 — public bool CheckoutSubmodulesRecursivelyByDefault { get; init; } = true;
-- EnableAggregateRepositoryWorktreeHandling · variable · L130-L130 — public bool EnableAggregateRepositoryWorktreeHandling { get; init; }
-- AggregateRepositoryMinimumSubmoduleCount · variable · L138-L138 — public int AggregateRepositoryMinimumSubmoduleCount { get; init; } = 2;
-- AggregateRepositoryPatterns · variable · L149-L149 — public IReadOnlyList<string> AggregateRepositoryPatterns { get; init; } = ["*"];
-- AutoCloseWorktreeDeletionProgressWindow · variable · L157-L157 — public bool AutoCloseWorktreeDeletionProgressWindow { get; init; }
-- UseWorktreeRootFolder · variable · L165-L165 — public bool UseWorktreeRootFolder { get; init; }
-- WorktreeRootFolder · variable · L173-L173 — public string? WorktreeRootFolder { get; init; }
+- AppSettings · class · L14-L214 — public sealed record AppSettings
+- Theme · variable · L19-L19 — public AppTheme Theme { get; init; } = AppTheme.Dark;
+- UseShiftEnterForNewline · variable · L26-L26 — public bool UseShiftEnterForNewline { get; init; }
+- DefaultRootFolder · variable · L33-L33 — public string? DefaultRootFolder { get; init; }
+- UseWorktreeByDefault · variable · L40-L40 — public bool UseWorktreeByDefault { get; init; }
+- DefaultPermissionMode · variable · L47-L47 — public ClaudePermissionMode DefaultPermissionMode { get; init; }
+- ShowCosts · variable · L55-L55 — public bool ShowCosts { get; init; } = true;
+- DisableMouseCopy · variable · L66-L66 — public bool DisableMouseCopy { get; init; }
+- RemapCtrlZForUndo · variable · L76-L76 — public bool RemapCtrlZForUndo { get; init; } = true;
+- DeleteWorktreesOnSessionDelete · variable · L86-L86 — public bool DeleteWorktreesOnSessionDelete { get; init; } = true;
+- RequireCleanWorktreesBeforeDeletion · variable · L95-L95 — public bool RequireCleanWorktreesBeforeDeletion { get; init; } = true;
+- AutoDeleteCleanWorktrees · variable · L106-L106 — public bool AutoDeleteCleanWorktrees { get; init; } = true;
+- CheckoutSubmodulesByDefault · variable · L116-L116 — public bool CheckoutSubmodulesByDefault { get; init; } = true;
+- CheckoutSubmodulesRecursivelyByDefault · variable · L123-L123 — public bool CheckoutSubmodulesRecursivelyByDefault { get; init; } = true;
+- EnableAggregateRepositoryWorktreeHandling · variable · L131-L131 — public bool EnableAggregateRepositoryWorktreeHandling { get; init; }
+- AggregateRepositoryMinimumSubmoduleCount · variable · L139-L139 — public int AggregateRepositoryMinimumSubmoduleCount { get; init; } = 2;
+- AggregateRepositoryPatterns · variable · L150-L150 — public IReadOnlyList<string> AggregateRepositoryPatterns { get; init; } = ["*"];
+- AutoCloseWorktreeDeletionProgressWindow · variable · L158-L158 — public bool AutoCloseWorktreeDeletionProgressWindow { get; init; }
+- UseWorktreeRootFolder · variable · L166-L166 — public bool UseWorktreeRootFolder { get; init; }
+- WorktreeRootFolder · variable · L174-L174 — public string? WorktreeRootFolder { get; init; }
+- ShowWorktreeGlyph · variable · L182-L182 — public bool ShowWorktreeGlyph { get; init; } = true;
+- ModelTierGlyphMinimumTier · variable · L189-L189 — public ModelTier ModelTierGlyphMinimumTier { get; init; } = ModelTier.Opus;
+- ModelTierGlyphHaikuColorHex · variable · L195-L195 — public string ModelTierGlyphHaikuColorHex { get; init; } = "#3FB950";
+- ModelTierGlyphSonnetColorHex · variable · L201-L201 — public string ModelTierGlyphSonnetColorHex { get; init; } = "#D9A93A";
+- ModelTierGlyphOpusColorHex · variable · L207-L207 — public string ModelTierGlyphOpusColorHex { get; init; } = "#D08B2C";
+- ModelTierGlyphFableColorHex · variable · L213-L213 — public string ModelTierGlyphFableColorHex { get; init; } = "#E5484D";

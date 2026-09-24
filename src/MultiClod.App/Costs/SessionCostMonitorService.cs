@@ -243,16 +243,23 @@ public sealed class SessionCostMonitorService : IDisposable
                 currentMainLogPath = this.mainLogPath;
             }
 
-            var costs = SessionCostFileProcessor.ProcessFile(filePath);
-            this.perFileCosts[filePath] = costs;
+            var result = SessionCostFileProcessor.ProcessFile(filePath);
+            this.perFileCosts[filePath] = result.ModelCostsUsd;
 
             var summary = SessionCostAggregator.Aggregate(this.perFileCosts.Values);
             DispatchToUi(() => this.node.UpdateCostSummary(summary));
 
             if (!string.Equals(filePath, currentMainLogPath, StringComparison.OrdinalIgnoreCase))
             {
-                var subagentSummary = SessionCostAggregator.Aggregate([costs]);
+                var subagentSummary = SessionCostAggregator.Aggregate([result.ModelCostsUsd]);
                 DispatchToUi(() => subagentUpdated?.Invoke(filePath, subagentSummary));
+            }
+            else
+            {
+                // Subagents never drive this - the model tier glyph only ever reflects what the
+                // main session itself last used, per the approved plan.
+                var tier = ModelTierClassifier.TryClassify(result.LastModelSlug);
+                DispatchToUi(() => this.node.UpdateLastModelTier(tier));
             }
         }
 
@@ -290,6 +297,7 @@ public sealed class SessionCostMonitorService : IDisposable
 
             this.perFileCosts.Clear();
             DispatchToUi(() => this.node.UpdateCostSummary(SessionCostSummary.NoData));
+            DispatchToUi(() => this.node.UpdateLastModelTier(null));
 
             ThreadPool.QueueUserWorkItem(_ =>
             {

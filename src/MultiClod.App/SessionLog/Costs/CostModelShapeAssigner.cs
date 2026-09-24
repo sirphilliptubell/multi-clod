@@ -1,3 +1,4 @@
+using MultiClod.App.Costs;
 using ScottPlot;
 
 namespace MultiClod.App.SessionLog.Costs;
@@ -35,28 +36,12 @@ internal sealed class CostModelShapeAssigner
         return shape;
     }
 
-    private static MarkerShape? DetectFamily(string slug)
+    private static MarkerShape? DetectFamily(string slug) => ModelTierClassifier.TryClassify(slug) switch
     {
-        if (slug.Contains("haiku", StringComparison.OrdinalIgnoreCase))
-        {
-            return MarkerShape.FilledCircle;
-        }
-
-        if (slug.Contains("sonnet", StringComparison.OrdinalIgnoreCase))
-        {
-            return MarkerShape.FilledTriangleUp;
-        }
-
-        if (slug.Contains("opus", StringComparison.OrdinalIgnoreCase))
-        {
-            return MarkerShape.FilledSquare;
-        }
-
-        if (slug.Contains("fable", StringComparison.OrdinalIgnoreCase) || slug.Contains("mythos", StringComparison.OrdinalIgnoreCase))
-        {
-            return MarkerShape.Asterisk;
-        }
-
-        return null;
-    }
+        ModelTier.Haiku => MarkerShape.FilledCircle,
+        ModelTier.Sonnet => MarkerShape.FilledTriangleUp,
+        ModelTier.Opus => MarkerShape.FilledSquare,
+        ModelTier.Fable => MarkerShape.Asterisk,
+        _ => null,
+    };
 }

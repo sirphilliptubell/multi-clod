@@ -71,6 +71,31 @@
             <TextBlock Text="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
+            <TextBlock Text="Model tier glyph" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+
+            <TextBlock Text="Minimum tier to show icon for" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <ComboBox x:Name="ModelTierMinimumCombo" HorizontalAlignment="Left" MinWidth="160"
+                      SelectionChanged="OnModelTierMinimumSelectionChanged">
+                <ComboBoxItem Tag="Haiku" Content="Haiku" />
+                <ComboBoxItem Tag="Sonnet" Content="Sonnet" />
+                <ComboBoxItem Tag="Opus" Content="Opus" />
+                <ComboBoxItem Tag="Fable" Content="Fable" />
+            </ComboBox>
+            <TextBlock Text="A session's model tier glyph (next to its cost, in the tree) only shows once the last model it used is at or above this tier - e.g. the default (Opus) keeps Haiku/Sonnet sessions glyph-free."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+            <TextBlock Text="Haiku color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <local:ColorSwatchPicker x:Name="HaikuColorPicker" SwatchClicked="OnHaikuColorSwatchClicked" Margin="0,0,0,12" />
+
+            <TextBlock Text="Sonnet color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <local:ColorSwatchPicker x:Name="SonnetColorPicker" SwatchClicked="OnSonnetColorSwatchClicked" Margin="0,0,0,12" />
+
+            <TextBlock Text="Opus color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <local:ColorSwatchPicker x:Name="OpusColorPicker" SwatchClicked="OnOpusColorSwatchClicked" Margin="0,0,0,12" />
+
+            <TextBlock Text="Fable color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <local:ColorSwatchPicker x:Name="FableColorPicker" SwatchClicked="OnFableColorSwatchClicked" Margin="0,0,0,16" />
+
             <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

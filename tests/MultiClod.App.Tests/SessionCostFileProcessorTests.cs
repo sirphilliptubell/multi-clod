@@ -15,7 +15,7 @@ public sealed class SessionCostFileProcessorTests
         {
             var result = SessionCostFileProcessor.ProcessFile(Path.Combine(scratchDir, "nope.jsonl"));
 
-            await Assert.That(result).IsEmpty();
+            await Assert.That(result.ModelCostsUsd).IsEmpty();
         }
         finally
         {
@@ -34,8 +34,8 @@ public sealed class SessionCostFileProcessorTests
 
             var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
 
-            await Assert.That(result.ContainsKey("claude-opus-4-8")).IsTrue();
-            await Assert.That(result["claude-opus-4-8"]).IsEqualTo(5m + 25m);
+            await Assert.That(result.ModelCostsUsd.ContainsKey("claude-opus-4-8")).IsTrue();
+            await Assert.That(result.ModelCostsUsd["claude-opus-4-8"]).IsEqualTo(5m + 25m);
 
             var sidecarPath = Path.Combine(scratchDir, "abc.mc.json");
             await Assert.That(File.Exists(sidecarPath)).IsTrue();
@@ -69,7 +69,7 @@ public sealed class SessionCostFileProcessorTests
 
             var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
 
-            await Assert.That(result["claude-opus-4-8"]).IsEqualTo(999.99m);
+            await Assert.That(result.ModelCostsUsd["claude-opus-4-8"]).IsEqualTo(999.99m);
         }
         finally
         {
@@ -87,12 +87,12 @@ public sealed class SessionCostFileProcessorTests
             File.WriteAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n"); // $5
 
             var first = SessionCostFileProcessor.ProcessFile(jsonlPath);
-            await Assert.That(first["claude-opus-4-8"]).IsEqualTo(5m);
+            await Assert.That(first.ModelCostsUsd["claude-opus-4-8"]).IsEqualTo(5m);
 
             File.AppendAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n"); // another $5
 
             var second = SessionCostFileProcessor.ProcessFile(jsonlPath);
-            await Assert.That(second["claude-opus-4-8"]).IsEqualTo(10m);
+            await Assert.That(second.ModelCostsUsd["claude-opus-4-8"]).IsEqualTo(10m);
         }
         finally
         {
@@ -109,15 +109,15 @@ public sealed class SessionCostFileProcessorTests
             var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
             File.WriteAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n" + AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n");
             var first = SessionCostFileProcessor.ProcessFile(jsonlPath);
-            await Assert.That(first["claude-opus-4-8"]).IsEqualTo(10m);
+            await Assert.That(first.ModelCostsUsd["claude-opus-4-8"]).IsEqualTo(10m);
 
             // Simulate Claude Code replacing the transcript file (e.g. /clear) with a shorter one.
             File.WriteAllText(jsonlPath, AssistantLine("claude-haiku-4-5", 1_000_000, 0) + "\n"); // $1
 
             var second = SessionCostFileProcessor.ProcessFile(jsonlPath);
 
-            await Assert.That(second.ContainsKey("claude-opus-4-8")).IsFalse();
-            await Assert.That(second["claude-haiku-4-5"]).IsEqualTo(1m);
+            await Assert.That(second.ModelCostsUsd.ContainsKey("claude-opus-4-8")).IsFalse();
+            await Assert.That(second.ModelCostsUsd["claude-haiku-4-5"]).IsEqualTo(1m);
         }
         finally
         {
@@ -136,8 +136,8 @@ public sealed class SessionCostFileProcessorTests
 
             var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
 
-            await Assert.That(result.ContainsKey("definitely-not-a-real-model")).IsTrue();
-            await Assert.That(result["definitely-not-a-real-model"]).IsNull();
+            await Assert.That(result.ModelCostsUsd.ContainsKey("definitely-not-a-real-model")).IsTrue();
+            await Assert.That(result.ModelCostsUsd["definitely-not-a-real-model"]).IsNull();
         }
         finally
         {
@@ -168,7 +168,57 @@ public sealed class SessionCostFileProcessorTests
 
             var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
 
-            await Assert.That(result["claude-opus-4-8"]).IsEqualTo(30m);
+            await Assert.That(result.ModelCostsUsd["claude-opus-4-8"]).IsEqualTo(30m);
+        }
+        finally
+        {
+            DeleteScratchDirectory(scratchDir);
+        }
+    }
+
+    [Test]
+    public async Task ProcessFile_MultipleModels_LastModelSlugIsTheMostRecentLine()
+    {
+        var scratchDir = CreateScratchDirectory();
+        try
+        {
+            var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
+            File.WriteAllText(
+                jsonlPath,
+                AssistantLine("claude-haiku-4-5", 100, 100) + "\n" + AssistantLine("claude-opus-4-8", 100, 100) + "\n");
+
+            var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
+
+            await Assert.That(result.LastModelSlug).IsEqualTo("claude-opus-4-8");
+        }
+        finally
+        {
+            DeleteScratchDirectory(scratchDir);
+        }
+    }
+
+    [Test]
+    public async Task ProcessFile_UnchangedMtime_PreservesLastModelSlugFromSidecar()
+    {
+        var scratchDir = CreateScratchDirectory();
+        try
+        {
+            var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
+            File.WriteAllText(jsonlPath, AssistantLine("claude-opus-4-8", 100, 100) + "\n");
+            var actualMtime = File.GetLastWriteTimeUtc(jsonlPath);
+
+            var sidecarPath = SessionCostCacheFile.SidecarPathFor(jsonlPath);
+            SessionCostCacheFile.Save(sidecarPath, new SessionCostCacheFile
+            {
+                LastReadOffset = new FileInfo(jsonlPath).Length,
+                SourceLastWriteUtc = actualMtime,
+                ModelCostsUsd = new Dictionary<string, decimal?> { ["claude-opus-4-8"] = 30m },
+                LastModelSlug = "claude-opus-4-8",
+            });
+
+            var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
+
+            await Assert.That(result.LastModelSlug).IsEqualTo("claude-opus-4-8");
         }
         finally
         {

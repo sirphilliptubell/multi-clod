@@ -32,6 +32,7 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
     private bool provisioningCheckoutRecursive;
     private bool isDeletingWorktree;
     private bool isWorktree;
+    private ModelTier? lastModelTier;
 
     public SessionNodeViewModel(
         Guid id,
@@ -236,6 +237,14 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
         this.isWorktree = isWorktree;
         this.RaisePropertyChanged(nameof(this.IsWorktree));
     }
+
+    // Real backing state overriding TreeNodeViewModel's always-null default - see
+    // SessionCostMonitorService.WatchedSession.ProcessFileChanged, the only writer (main log only,
+    // never a subagent transcript). In-memory only, like IsWorktree - re-derived from the main
+    // log's sidecar on every launch rather than persisted.
+    public override ModelTier? LastModelTier => this.lastModelTier;
+
+    internal void UpdateLastModelTier(ModelTier? tier) => this.SetField(ref this.lastModelTier, tier, nameof(this.LastModelTier));
 
     /// <summary>
     /// Called once by SessionProvisioningService when a background checkout finishes, in place of

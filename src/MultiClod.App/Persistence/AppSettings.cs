@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using MultiClod.App.Costs;
 using MultiClod.App.Theming;
 
 namespace MultiClod.App.Persistence;
@@ -179,4 +180,35 @@ public sealed record AppSettings
     /// indicator rather than something that changes app behavior.
     /// </summary>
     public bool ShowWorktreeGlyph { get; init; } = true;
+
+    /// <summary>
+    /// The lowest ModelTier the session tree's model tier glyph bothers showing at all - see
+    /// Costs\ModelTierGlyphDisplaySettings, the app-wide live-bindable value this is pushed into.
+    /// Defaults to Opus, so a session that only ever used Haiku/Sonnet stays glyph-free.
+    /// </summary>
+    public ModelTier ModelTierGlyphMinimumTier { get; init; } = ModelTier.Opus;
+
+    /// <summary>
+    /// The model tier glyph's color for a Haiku-tier session - see
+    /// Costs\ModelTierGlyphDisplaySettings. Defaults to green.
+    /// </summary>
+    public string ModelTierGlyphHaikuColorHex { get; init; } = "#3FB950";
+
+    /// <summary>
+    /// The model tier glyph's color for a Sonnet-tier session - see
+    /// Costs\ModelTierGlyphDisplaySettings. Defaults to yellow.
+    /// </summary>
+    public string ModelTierGlyphSonnetColorHex { get; init; } = "#D9A93A";
+
+    /// <summary>
+    /// The model tier glyph's color for an Opus-tier session - see
+    /// Costs\ModelTierGlyphDisplaySettings. Defaults to orange.
+    /// </summary>
+    public string ModelTierGlyphOpusColorHex { get; init; } = "#D08B2C";
+
+    /// <summary>
+    /// The model tier glyph's color for a Fable-tier session - see
+    /// Costs\ModelTierGlyphDisplaySettings. Defaults to red.
+    /// </summary>
+    public string ModelTierGlyphFableColorHex { get; init; } = "#E5484D";
 }

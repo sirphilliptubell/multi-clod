@@ -1,37 +1,41 @@
 # src/MultiClod.App/SessionNodeViewModel.cs
 
-- SessionNodeViewModel · class · L16-L359 — public sealed class SessionNodeViewModel : TreeNodeViewModel
-- SessionNodeViewModel · method · L35-L67 — public SessionNodeViewModel(
-- Id · variable · L69-L69 — public Guid Id { get; }
-- ClaudeSessionId · variable · L71-L71 — public Guid ClaudeSessionId => this.claudeSessionId;
-- UpdateClaudeSessionId · method · L78-L78 — public void UpdateClaudeSessionId(Guid newClaudeSessionId) => this.SetField(ref this.claudeSessionId, newClaudeSessionId, nameof(this.ClaudeSessionId));
-- HasBeenStarted · variable · L82-L82 — public bool HasBeenStarted { get; set; }
-- WorkingDirectory · variable · L84-L88 — public string WorkingDirectory
-- IsRunning · variable · L90-L90 — public bool IsRunning => this.liveSession is not null;
-- LiveSession · variable · L92-L92 — public TerminalSession? LiveSession => this.liveSession;
-- StatusBrush · variable · L94-L94 — public Brush StatusBrush => this.liveSession?.StatusBrush ?? DormantBrush;
-- IsHollow · variable · L98-L98 — public bool IsHollow => this.liveSession?.IsHollow ?? true;
-- IsStarting · variable · L100-L100 — public bool IsStarting => this.liveSession?.State == SessionState.Starting;
-- Activity · variable · L105-L105 — public SessionActivity Activity => this.liveSession?.Activity ?? this.lastActivity;
-- LastActivity · variable · L109-L109 — public SessionActivity LastActivity => this.lastActivity;
-- BackgroundTaskBadgeText · variable · L117-L119 — public string BackgroundTaskBadgeText => this.Activity == SessionActivity.Working && this.liveSession is { BackgroundTaskCount: > 0 } session
-- ClearLatchedActivity · method · L122-L122 — public void ClearLatchedActivity() => this.liveSession?.ClearLatchedActivity();
-- DetectedTitle · variable · L126-L130 — public string? DetectedTitle
-- DisplayTitle · variable · L132-L136 — public string DisplayTitle => this.liveSession?.DetectedTitle is { Length: > 0 } live
-- ValidationProblem · variable · L138-L153 — public SessionValidationProblem ValidationProblem
-- IsInvalid · variable · L155-L155 — public bool IsInvalid => this.validationProblem != SessionValidationProblem.None;
-- IsProvisioning · variable · L159-L159 — public bool IsProvisioning => this.provisioningState == SessionProvisioningState.InProgress;
-- HasProvisioningWarning · variable · L165-L165 — public bool HasProvisioningWarning => this.provisioningState == SessionProvisioningState.SubmoduleCheckoutFailed;
-- ProvisioningState · variable · L167-L183 — public SessionProvisioningState ProvisioningState
-- ProvisioningLogPath · variable · L187-L191 — public string? ProvisioningLogPath
-- ProvisioningCheckoutRecursive · variable · L194-L198 — public bool ProvisioningCheckoutRecursive
-- IsDeletingWorktree · variable · L206-L220 — public bool IsDeletingWorktree
-- RecordProvisioningOutcome · method · L230-L235 — public void RecordProvisioningOutcome(bool succeeded)
-- ToolTipText · variable · L237-L258 — public string ToolTipText
-- CostSummary · variable · L265-L265 — internal override SessionCostSummary CostSummary => this.costSummary;
-- UpdateCostSummary · method · L267-L273 — internal void UpdateCostSummary(SessionCostSummary summary)
-- AttachLiveSession · method · L275-L287 — public void AttachLiveSession(TerminalSession session)
-- CapturedEnvironmentVariables · variable · L295-L295 — public IReadOnlyList<ClaudeEnvironmentVariable> CapturedEnvironmentVariables => this.capturedEnvironmentVariables;
-- SetCapturedEnvironmentVariables · method · L297-L297 — public void SetCapturedEnvironmentVariables(IReadOnlyList<ClaudeEnvironmentVariable> variables) => this.capturedEnvironmentVariables = variables;
-- DetachLiveSession · method · L299-L315 — public void DetachLiveSession()
-- OnLiveSessionPropertyChanged · method · L317-L358 — private void OnLiveSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+- SessionNodeViewModel · class · L16-L386 — public sealed class SessionNodeViewModel : TreeNodeViewModel
+- SessionNodeViewModel · method · L37-L69 — public SessionNodeViewModel(
+- Id · variable · L71-L71 — public Guid Id { get; }
+- ClaudeSessionId · variable · L73-L73 — public Guid ClaudeSessionId => this.claudeSessionId;
+- UpdateClaudeSessionId · method · L80-L80 — public void UpdateClaudeSessionId(Guid newClaudeSessionId) => this.SetField(ref this.claudeSessionId, newClaudeSessionId, nameof(this.ClaudeSessionId));
+- HasBeenStarted · variable · L84-L84 — public bool HasBeenStarted { get; set; }
+- WorkingDirectory · variable · L86-L90 — public string WorkingDirectory
+- IsRunning · variable · L92-L92 — public bool IsRunning => this.liveSession is not null;
+- LiveSession · variable · L94-L94 — public TerminalSession? LiveSession => this.liveSession;
+- StatusBrush · variable · L96-L96 — public Brush StatusBrush => this.liveSession?.StatusBrush ?? DormantBrush;
+- IsHollow · variable · L100-L100 — public bool IsHollow => this.liveSession?.IsHollow ?? true;
+- IsStarting · variable · L102-L102 — public bool IsStarting => this.liveSession?.State == SessionState.Starting;
+- Activity · variable · L107-L107 — public SessionActivity Activity => this.liveSession?.Activity ?? this.lastActivity;
+- LastActivity · variable · L111-L111 — public SessionActivity LastActivity => this.lastActivity;
+- BackgroundTaskBadgeText · variable · L119-L121 — public string BackgroundTaskBadgeText => this.Activity == SessionActivity.Working && this.liveSession is { BackgroundTaskCount: > 0 } session
+- ClearLatchedActivity · method · L124-L124 — public void ClearLatchedActivity() => this.liveSession?.ClearLatchedActivity();
+- DetectedTitle · variable · L128-L132 — public string? DetectedTitle
+- DisplayTitle · variable · L134-L138 — public string DisplayTitle => this.liveSession?.DetectedTitle is { Length: > 0 } live
+- ValidationProblem · variable · L140-L155 — public SessionValidationProblem ValidationProblem
+- IsInvalid · variable · L157-L157 — public bool IsInvalid => this.validationProblem != SessionValidationProblem.None;
+- IsProvisioning · variable · L161-L161 — public bool IsProvisioning => this.provisioningState == SessionProvisioningState.InProgress;
+- HasProvisioningWarning · variable · L167-L167 — public bool HasProvisioningWarning => this.provisioningState == SessionProvisioningState.SubmoduleCheckoutFailed;
+- ProvisioningState · variable · L169-L185 — public SessionProvisioningState ProvisioningState
+- ProvisioningLogPath · variable · L189-L193 — public string? ProvisioningLogPath
+- ProvisioningCheckoutRecursive · variable · L196-L200 — public bool ProvisioningCheckoutRecursive
+- IsDeletingWorktree · variable · L208-L222 — public bool IsDeletingWorktree
+- IsWorktree · variable · L228-L228 — public override bool IsWorktree => this.isWorktree;
+- UpdateIsWorktree · method · L230-L239 — internal void UpdateIsWorktree(bool isWorktree)
+- LastModelTier · variable · L245-L245 — public override ModelTier? LastModelTier => this.lastModelTier;
+- UpdateLastModelTier · method · L247-L247 — internal void UpdateLastModelTier(ModelTier? tier) => this.SetField(ref this.lastModelTier, tier, nameof(this.LastModelTier));
+- RecordProvisioningOutcome · method · L257-L262 — public void RecordProvisioningOutcome(bool succeeded)
+- ToolTipText · variable · L264-L285 — public string ToolTipText
+- CostSummary · variable · L292-L292 — internal override SessionCostSummary CostSummary => this.costSummary;
+- UpdateCostSummary · method · L294-L300 — internal void UpdateCostSummary(SessionCostSummary summary)
+- AttachLiveSession · method · L302-L314 — public void AttachLiveSession(TerminalSession session)
+- CapturedEnvironmentVariables · variable · L322-L322 — public IReadOnlyList<ClaudeEnvironmentVariable> CapturedEnvironmentVariables => this.capturedEnvironmentVariables;
+- SetCapturedEnvironmentVariables · method · L324-L324 — public void SetCapturedEnvironmentVariables(IReadOnlyList<ClaudeEnvironmentVariable> variables) => this.capturedEnvironmentVariables = variables;
+- DetachLiveSession · method · L326-L342 — public void DetachLiveSession()
+- OnLiveSessionPropertyChanged · method · L344-L385 — private void OnLiveSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)

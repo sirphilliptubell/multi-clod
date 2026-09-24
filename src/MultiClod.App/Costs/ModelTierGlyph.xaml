@@ -1,0 +1,36 @@
+<UserControl x:Class="MultiClod.App.Costs.ModelTierGlyph"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:costs="clr-namespace:MultiClod.App.Costs"
+             x:Name="Root">
+    <UserControl.Resources>
+        <costs:ModelTierGlyphTextConverter x:Key="TextConverter" />
+        <costs:ModelTierGlyphVisibilityConverter x:Key="VisibilityConverter" />
+        <costs:ModelTierGlyphBrushConverter x:Key="BrushConverter" />
+    </UserControl.Resources>
+
+    <!-- Segoe Fluent Icons' OneBar/TwoBars/ThreeBars/FourBars (E905-E908) - already the app's icon
+         font (see MainWindow.xaml's other Segoe Fluent Icons usages) and a direct match for
+         "N bars filled in" per tier, so no custom-drawn bars are needed. -->
+    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center"
+               Margin="0,0,4,0" ToolTip="Most advanced model recently used on this session">
+        <TextBlock.Text>
+            <Binding Path="Tier" ElementName="Root" Converter="{StaticResource TextConverter}" />
+        </TextBlock.Text>
+        <TextBlock.Foreground>
+            <MultiBinding Converter="{StaticResource BrushConverter}">
+                <Binding Path="Tier" ElementName="Root" />
+                <Binding Source="{x:Static costs:ModelTierGlyphDisplaySettings.Instance}" Path="HaikuColorHex" />
+                <Binding Source="{x:Static costs:ModelTierGlyphDisplaySettings.Instance}" Path="SonnetColorHex" />
+                <Binding Source="{x:Static costs:ModelTierGlyphDisplaySettings.Instance}" Path="OpusColorHex" />
+                <Binding Source="{x:Static costs:ModelTierGlyphDisplaySettings.Instance}" Path="FableColorHex" />
+            </MultiBinding>
+        </TextBlock.Foreground>
+        <TextBlock.Visibility>
+            <MultiBinding Converter="{StaticResource VisibilityConverter}">
+                <Binding Path="Tier" ElementName="Root" />
+                <Binding Source="{x:Static costs:ModelTierGlyphDisplaySettings.Instance}" Path="MinimumTierToShow" />
+            </MultiBinding>
+        </TextBlock.Visibility>
+    </TextBlock>
+</UserControl>

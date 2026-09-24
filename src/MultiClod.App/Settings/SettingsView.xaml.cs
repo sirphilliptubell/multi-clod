@@ -6,6 +6,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
+using MultiClod.App.Costs;
 using MultiClod.App.Persistence;
 using MultiClod.App.Theming;
 
@@ -85,6 +86,36 @@ public partial class SettingsView : UserControl
     /// and pushes it live into Costs\CostDisplaySettings.Instance.
     /// </summary>
     internal event EventHandler<bool>? ShowCostsChanged;
+
+    /// <summary>
+    /// Raised only in response to the user picking a different minimum tier - MainWindow persists
+    /// it and pushes it live into Costs\ModelTierGlyphDisplaySettings.Instance.
+    /// </summary>
+    internal event EventHandler<ModelTier>? ModelTierGlyphMinimumTierChanged;
+
+    /// <summary>
+    /// Raised only in response to the user clicking a swatch in HaikuColorPicker - MainWindow
+    /// persists it and pushes it live into Costs\ModelTierGlyphDisplaySettings.Instance.
+    /// </summary>
+    internal event EventHandler<string>? ModelTierGlyphHaikuColorChanged;
+
+    /// <summary>
+    /// Raised only in response to the user clicking a swatch in SonnetColorPicker - see
+    /// <see cref="ModelTierGlyphHaikuColorChanged"/>.
+    /// </summary>
+    internal event EventHandler<string>? ModelTierGlyphSonnetColorChanged;
+
+    /// <summary>
+    /// Raised only in response to the user clicking a swatch in OpusColorPicker - see
+    /// <see cref="ModelTierGlyphHaikuColorChanged"/>.
+    /// </summary>
+    internal event EventHandler<string>? ModelTierGlyphOpusColorChanged;
+
+    /// <summary>
+    /// Raised only in response to the user clicking a swatch in FableColorPicker - see
+    /// <see cref="ModelTierGlyphHaikuColorChanged"/>.
+    /// </summary>
+    internal event EventHandler<string>? ModelTierGlyphFableColorChanged;
 
     /// <summary>
     /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
@@ -168,6 +199,17 @@ public partial class SettingsView : UserControl
         this.CheckoutSubmodulesByDefaultToggle.IsChecked = settings.CheckoutSubmodulesByDefault;
         this.CheckoutSubmodulesRecursivelyByDefaultToggle.IsChecked = settings.CheckoutSubmodulesRecursivelyByDefault;
         this.ShowCostsToggle.IsChecked = settings.ShowCosts;
+        this.ModelTierMinimumCombo.SelectedIndex = settings.ModelTierGlyphMinimumTier switch
+        {
+            ModelTier.Sonnet => 1,
+            ModelTier.Opus => 2,
+            ModelTier.Fable => 3,
+            _ => 0,
+        };
+        this.HaikuColorPicker.SelectedHex = settings.ModelTierGlyphHaikuColorHex;
+        this.SonnetColorPicker.SelectedHex = settings.ModelTierGlyphSonnetColorHex;
+        this.OpusColorPicker.SelectedHex = settings.ModelTierGlyphOpusColorHex;
+        this.FableColorPicker.SelectedHex = settings.ModelTierGlyphFableColorHex;
         this.DisableMouseCopyToggle.IsChecked = settings.DisableMouseCopy;
         this.RemapCtrlZForUndoToggle.IsChecked = settings.RemapCtrlZForUndo;
         this.DeleteWorktreesOnSessionDeleteToggle.IsChecked = settings.DeleteWorktreesOnSessionDelete;
@@ -307,6 +349,25 @@ public partial class SettingsView : UserControl
 
         this.ShowCostsChanged?.Invoke(this, this.ShowCostsToggle.IsChecked == true);
     }
+
+    private void OnModelTierMinimumSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        var tag = (string)((ComboBoxItem)this.ModelTierMinimumCombo.SelectedItem).Tag;
+        this.ModelTierGlyphMinimumTierChanged?.Invoke(this, Enum.Parse<ModelTier>(tag));
+    }
+
+    private void OnHaikuColorSwatchClicked(object? sender, string hex) => this.ModelTierGlyphHaikuColorChanged?.Invoke(this, hex);
+
+    private void OnSonnetColorSwatchClicked(object? sender, string hex) => this.ModelTierGlyphSonnetColorChanged?.Invoke(this, hex);
+
+    private void OnOpusColorSwatchClicked(object? sender, string hex) => this.ModelTierGlyphOpusColorChanged?.Invoke(this, hex);
+
+    private void OnFableColorSwatchClicked(object? sender, string hex) => this.ModelTierGlyphFableColorChanged?.Invoke(this, hex);
 
     private void OnDisableMouseCopyToggleClick(object sender, RoutedEventArgs e)
     {

@@ -331,6 +331,11 @@ public partial class MainWindow : Window
         this.SettingsView.DefaultPermissionModeChanged += this.OnDefaultPermissionModeChanged;
         this.SettingsView.ThemeChanged += this.OnThemeChanged;
         this.SettingsView.ShowCostsChanged += this.OnShowCostsChanged;
+        this.SettingsView.ModelTierGlyphMinimumTierChanged += this.OnModelTierGlyphMinimumTierChanged;
+        this.SettingsView.ModelTierGlyphHaikuColorChanged += this.OnModelTierGlyphHaikuColorChanged;
+        this.SettingsView.ModelTierGlyphSonnetColorChanged += this.OnModelTierGlyphSonnetColorChanged;
+        this.SettingsView.ModelTierGlyphOpusColorChanged += this.OnModelTierGlyphOpusColorChanged;
+        this.SettingsView.ModelTierGlyphFableColorChanged += this.OnModelTierGlyphFableColorChanged;
         this.SettingsView.ShowWorktreeGlyphChanged += this.OnShowWorktreeGlyphChanged;
         this.SettingsView.DisableMouseCopyChanged += this.OnDisableMouseCopyChanged;
         this.SettingsView.RemapCtrlZForUndoChanged += this.OnRemapCtrlZForUndoChanged;
@@ -353,6 +358,15 @@ public partial class MainWindow : Window
         // Seeds the live-bindable flag every cost badge across the app reads from - see
         // CostDisplaySettings' remarks. Every later toggle flows through OnShowCostsChanged instead.
         CostDisplaySettings.Instance.ShowCosts = this.appSettings.ShowCosts;
+
+        // Seeds the live-bindable values the session tree's model tier glyph reads from - see
+        // ModelTierGlyphDisplaySettings' remarks. Every later Settings change flows through the
+        // OnModelTierGlyph*Changed handlers instead.
+        ModelTierGlyphDisplaySettings.Instance.MinimumTierToShow = this.appSettings.ModelTierGlyphMinimumTier;
+        ModelTierGlyphDisplaySettings.Instance.HaikuColorHex = this.appSettings.ModelTierGlyphHaikuColorHex;
+        ModelTierGlyphDisplaySettings.Instance.SonnetColorHex = this.appSettings.ModelTierGlyphSonnetColorHex;
+        ModelTierGlyphDisplaySettings.Instance.OpusColorHex = this.appSettings.ModelTierGlyphOpusColorHex;
+        ModelTierGlyphDisplaySettings.Instance.FableColorHex = this.appSettings.ModelTierGlyphFableColorHex;
 
         // Seeds the live-bindable flag the session tree's worktree glyph reads from - see
         // WorktreeGlyphDisplaySettings' remarks. Every later toggle flows through
@@ -1068,6 +1082,40 @@ public partial class MainWindow : Window
         // one flag (via CostVisibilityConverter) - setting it here is the entire live-push, no
         // per-session/per-window loop needed like OnUseShiftEnterForNewlineChanged's.
         CostDisplaySettings.Instance.ShowCosts = showCosts;
+    }
+
+    private void OnModelTierGlyphMinimumTierChanged(object? sender, ModelTier minimumTier)
+    {
+        this.PersistSetting(s => s with { ModelTierGlyphMinimumTier = minimumTier });
+
+        // Every model tier glyph in the tree is bound to this one flag (via
+        // ModelTierGlyphVisibilityConverter) - setting it here is the entire live-push, same as
+        // OnShowWorktreeGlyphChanged's WorktreeGlyphDisplaySettings push.
+        ModelTierGlyphDisplaySettings.Instance.MinimumTierToShow = minimumTier;
+    }
+
+    private void OnModelTierGlyphHaikuColorChanged(object? sender, string hex)
+    {
+        this.PersistSetting(s => s with { ModelTierGlyphHaikuColorHex = hex });
+        ModelTierGlyphDisplaySettings.Instance.HaikuColorHex = hex;
+    }
+
+    private void OnModelTierGlyphSonnetColorChanged(object? sender, string hex)
+    {
+        this.PersistSetting(s => s with { ModelTierGlyphSonnetColorHex = hex });
+        ModelTierGlyphDisplaySettings.Instance.SonnetColorHex = hex;
+    }
+
+    private void OnModelTierGlyphOpusColorChanged(object? sender, string hex)
+    {
+        this.PersistSetting(s => s with { ModelTierGlyphOpusColorHex = hex });
+        ModelTierGlyphDisplaySettings.Instance.OpusColorHex = hex;
+    }
+
+    private void OnModelTierGlyphFableColorChanged(object? sender, string hex)
+    {
+        this.PersistSetting(s => s with { ModelTierGlyphFableColorHex = hex });
+        ModelTierGlyphDisplaySettings.Instance.FableColorHex = hex;
     }
 
     private void OnShowWorktreeGlyphChanged(object? sender, bool showWorktreeGlyph)

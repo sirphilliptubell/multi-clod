@@ -1,3 +1,4 @@
+using MultiClod.App.Costs;
 using MultiClod.App.Provisioning;
 using MultiClod.Terminal.Abstractions;
 using TUnit.Assertions;
@@ -119,6 +120,22 @@ public sealed class SessionNodeViewModelTests
 
         node.UpdateIsWorktree(false);
         await Assert.That(node.IsWorktree).IsFalse();
+    }
+
+    [Test]
+    public async Task UpdateLastModelTier_DefaultsNull_ThenReflectsLatestDetection()
+    {
+        // Mirrors SessionCostMonitorService's main-log-only detection: a brand-new node starts out
+        // with no known model tier, and is updated as the main log's last assistant line changes.
+        var node = new SessionNodeViewModel(Guid.NewGuid(), Guid.NewGuid(), "test", Path.GetTempPath(), hasBeenStarted: false);
+
+        await Assert.That(node.LastModelTier).IsNull();
+
+        node.UpdateLastModelTier(ModelTier.Opus);
+        await Assert.That(node.LastModelTier).IsEqualTo(ModelTier.Opus);
+
+        node.UpdateLastModelTier(null);
+        await Assert.That(node.LastModelTier).IsNull();
     }
 
     // Minimal ISessionHost stub - same shape as TerminalSessionTests' own, kept file-local since

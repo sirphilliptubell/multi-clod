@@ -1,0 +1,8 @@
+<UserControl x:Class="MultiClod.App.Settings.ColorSwatchPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Swatches are built in code-behind (a fixed, small preset list - see PresetColorsHex) rather
+         than templated from an ItemsControl, since the only thing that ever changes per-swatch is
+         which one shows the selection highlight. -->
+    <WrapPanel x:Name="SwatchPanel" Orientation="Horizontal" />
+</UserControl>
