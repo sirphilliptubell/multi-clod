@@ -19,7 +19,6 @@ public partial class ColorSwatchPicker : UserControl
     public static readonly IReadOnlyList<string> PresetColorsHex =
     [
         "#3FB950", // green
-        "#2EA043", // dark green
         "#D9A93A", // yellow
         "#D08B2C", // orange
         "#E5484D", // red

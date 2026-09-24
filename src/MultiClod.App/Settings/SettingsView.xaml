@@ -13,234 +13,313 @@
                 <!-- TextBox/Button/ComboBox/RadioButton styles - shared with Skills\SkillEditor\SkillEditorView. -->
                 <ResourceDictionary Source="/MultiClod.App;component/Styles/FormControlStyles.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!--
+                Custom (not the shared TreeViewItem one in MainWindow.xaml) since this is a flat
+                category list, not a tree, and lives in its own theme-brush palette rather than
+                SystemColors - selection uses SelectionUnfocusedBackground/Accent like everywhere
+                else in this app that shows a persistent (not transient) selection.
+            -->
+            <Style x:Key="SettingsSectionListBoxItemStyle" TargetType="ListBoxItem">
+                <Setter Property="Padding" Value="16,10" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="3,0,0,0" />
+                <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ListBoxItem">
+                            <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                                <ContentPresenter />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+                                </Trigger>
+                                <!-- Declared after IsMouseOver so a selected+hovered item still reads as selected. -->
+                                <Trigger Property="IsSelected" Value="True">
+                                    <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Brush.SelectionUnfocusedBackground}" />
+                                    <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Theme.Brush.Accent}" />
+                                </Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24" MaxWidth="480" HorizontalAlignment="Left">
-            <TextBlock Text="Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,16" />
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
 
-            <TextBlock Text="Appearance" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+        <TextBlock Grid.Row="0" Text="Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="24,24,24,16" />
 
-            <TextBlock Text="Theme" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,6" />
-            <RadioButton x:Name="DarkThemeRadio" GroupName="Theme" Content="Dark" Checked="OnThemeRadioChecked" />
-            <RadioButton x:Name="DarkLowContrastThemeRadio" GroupName="Theme" Content="Dark (Low Contrast)" Checked="OnThemeRadioChecked" />
-            <RadioButton x:Name="LightThemeRadio" GroupName="Theme" Content="Light" Checked="OnThemeRadioChecked" Margin="0,0,0,16" />
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="200" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
 
-            <TextBlock Text="General" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+            <Border Grid.Column="0" Background="{DynamicResource Theme.Brush.SurfaceAlt}" BorderBrush="{DynamicResource Theme.Brush.Border}" BorderThickness="0,0,1,0">
+                <ListBox x:Name="SectionList" Background="Transparent" BorderThickness="0" Margin="0,8,0,0"
+                         ItemContainerStyle="{StaticResource SettingsSectionListBoxItemStyle}"
+                         SelectionChanged="OnSectionListSelectionChanged">
+                    <ListBoxItem Tag="Appearance" Content="Appearance" />
+                    <ListBoxItem Tag="General" Content="General" />
+                    <ListBoxItem Tag="Sessions" Content="Sessions" />
+                    <ListBoxItem Tag="Worktrees" Content="Worktrees" />
+                    <ListBoxItem Tag="AggregateRepositories" Content="Aggregate Repositories" />
+                    <ListBoxItem Tag="Terminal" Content="Terminal" />
+                </ListBox>
+            </Border>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="ShiftEnterToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnShiftEnterToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Use Shift+Enter for newlines" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="When on, Shift+Enter inserts a newline in a session instead of Ctrl+Enter."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+            <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="24" MaxWidth="560" HorizontalAlignment="Left">
 
-            <TextBlock Text="Sessions" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+                    <!-- Appearance -->
+                    <StackPanel x:Name="AppearanceSection">
+                        <TextBlock Text="Appearance" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,16" />
 
-            <TextBlock Text="Default root folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="DefaultRootFolderBox" Grid.Column="0" IsReadOnly="True" />
-                <Button Grid.Column="1" Content="Browse..." Click="OnBrowseDefaultRootFolderClick" Margin="8,0,0,0" />
-            </Grid>
-            <TextBlock Text="New sessions default to this folder (see Add Session's form)."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+                        <TextBlock Text="Theme" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,6" />
+                        <RadioButton x:Name="DarkThemeRadio" GroupName="Theme" Content="Dark" Checked="OnThemeRadioChecked" />
+                        <RadioButton x:Name="DarkLowContrastThemeRadio" GroupName="Theme" Content="Dark (Low Contrast)" Checked="OnThemeRadioChecked" />
+                        <RadioButton x:Name="LightThemeRadio" GroupName="Theme" Content="Light" Checked="OnThemeRadioChecked" Margin="0,0,0,16" />
+                    </StackPanel>
 
-            <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="260"
-                      SelectionChanged="OnPermissionModeSelectionChanged">
-                <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
-                <ComboBoxItem Tag="Auto" Content="Auto (classifier decides what needs approval)" />
-                <ComboBoxItem Tag="AcceptEdits" Content="Accept edits automatically" />
-                <ComboBoxItem Tag="Plan" Content="Plan mode (research only, no changes)" />
-                <ComboBoxItem Tag="BypassPermissions" Content="Bypass permissions (no prompts at all)" />
-            </ComboBox>
-            <TextBlock Text="Which mode a brand-new session's claude process starts in (same modes Shift+Tab cycles through inside a session). Only applies to sessions launched after this is changed."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+                    <!-- General -->
+                    <StackPanel x:Name="GeneralSection" Visibility="Collapsed">
+                        <TextBlock Text="General" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="ShowCostsToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnShowCostsToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Show estimated costs" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="ShiftEnterToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnShiftEnterToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Use Shift+Enter for newlines" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="When on, Shift+Enter inserts a newline in a session instead of Ctrl+Enter."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+                    </StackPanel>
 
-            <TextBlock Text="Model tier glyph" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+                    <!-- Sessions -->
+                    <StackPanel x:Name="SessionsSection" Visibility="Collapsed">
+                        <TextBlock Text="Sessions" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,16" />
 
-            <TextBlock Text="Minimum tier to show icon for" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <ComboBox x:Name="ModelTierMinimumCombo" HorizontalAlignment="Left" MinWidth="160"
-                      SelectionChanged="OnModelTierMinimumSelectionChanged">
-                <ComboBoxItem Tag="Haiku" Content="Haiku" />
-                <ComboBoxItem Tag="Sonnet" Content="Sonnet" />
-                <ComboBoxItem Tag="Opus" Content="Opus" />
-                <ComboBoxItem Tag="Fable" Content="Fable" />
-            </ComboBox>
-            <TextBlock Text="A session's model tier glyph (next to its cost, in the tree) only shows once the last model it used is at or above this tier - e.g. the default (Opus) keeps Haiku/Sonnet sessions glyph-free."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+                        <TextBlock Text="Default root folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="DefaultRootFolderBox" Grid.Column="0" IsReadOnly="True" />
+                            <Button Grid.Column="1" Content="Browse..." Click="OnBrowseDefaultRootFolderClick" Margin="8,0,0,0" />
+                        </Grid>
+                        <TextBlock Text="New sessions default to this folder (see Add Session's form)."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
 
-            <TextBlock Text="Haiku color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <local:ColorSwatchPicker x:Name="HaikuColorPicker" SwatchClicked="OnHaikuColorSwatchClicked" Margin="0,0,0,12" />
+                        <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="260"
+                                  SelectionChanged="OnPermissionModeSelectionChanged">
+                            <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
+                            <ComboBoxItem Tag="Auto" Content="Auto (classifier decides what needs approval)" />
+                            <ComboBoxItem Tag="AcceptEdits" Content="Accept edits automatically" />
+                            <ComboBoxItem Tag="Plan" Content="Plan mode (research only, no changes)" />
+                            <ComboBoxItem Tag="BypassPermissions" Content="Bypass permissions (no prompts at all)" />
+                        </ComboBox>
+                        <TextBlock Text="Which mode a brand-new session's claude process starts in (same modes Shift+Tab cycles through inside a session). Only applies to sessions launched after this is changed."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
 
-            <TextBlock Text="Sonnet color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <local:ColorSwatchPicker x:Name="SonnetColorPicker" SwatchClicked="OnSonnetColorSwatchClicked" Margin="0,0,0,12" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="ShowCostsToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnShowCostsToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Show estimated costs" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <TextBlock Text="Opus color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <local:ColorSwatchPicker x:Name="OpusColorPicker" SwatchClicked="OnOpusColorSwatchClicked" Margin="0,0,0,12" />
+                        <TextBlock Text="Model tier glyph" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
 
-            <TextBlock Text="Fable color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <local:ColorSwatchPicker x:Name="FableColorPicker" SwatchClicked="OnFableColorSwatchClicked" Margin="0,0,0,16" />
+                        <TextBlock Text="Minimum tier to show icon for" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <ComboBox x:Name="ModelTierMinimumCombo" HorizontalAlignment="Left" MinWidth="160"
+                                  SelectionChanged="OnModelTierMinimumSelectionChanged">
+                            <ComboBoxItem Tag="Haiku" Content="Haiku" />
+                            <ComboBoxItem Tag="Sonnet" Content="Sonnet" />
+                            <ComboBoxItem Tag="Opus" Content="Opus" />
+                            <ComboBoxItem Tag="Fable" Content="Fable" />
+                        </ComboBox>
+                        <TextBlock Text="A session's model tier glyph (next to its cost, in the tree) only shows once the last model it used is at or above this tier - e.g. the default (Opus) keeps Haiku/Sonnet sessions glyph-free."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
 
-            <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+                        <TextBlock Text="Haiku color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <local:ColorSwatchPicker x:Name="HaikuColorPicker" SwatchClicked="OnHaikuColorSwatchClicked" Margin="0,0,0,12" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="ShowWorktreeGlyphToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnShowWorktreeGlyphToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Show worktree glyph in session tree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Shows a faded tree glyph next to a session's cost when its working directory is a git worktree."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <TextBlock Text="Sonnet color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <local:ColorSwatchPicker x:Name="SonnetColorPicker" SwatchClicked="OnSonnetColorSwatchClicked" Margin="0,0,0,12" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnWorktreeToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Start new sessions with a git worktree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <TextBlock Text="Opus color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <local:ColorSwatchPicker x:Name="OpusColorPicker" SwatchClicked="OnOpusColorSwatchClicked" Margin="0,0,0,12" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="CheckoutSubmodulesByDefaultToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnCheckoutSubmodulesByDefaultToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Check out submodules by default" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Pre-checks &quot;Check out submodules&quot; in the Add Session form's worktree section - still editable per session."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <TextBlock Text="Fable color" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                        <local:ColorSwatchPicker x:Name="FableColorPicker" SwatchClicked="OnFableColorSwatchClicked" Margin="0,0,0,0" />
+                    </StackPanel>
 
-            <!-- Indented under CheckoutSubmodulesByDefaultToggle - greyed out (not collapsed) while
-                 it's off, same IsEnabled/Opacity cascade as RequireCleanWorktreesRow below, so a
-                 persisted "on" value survives toggling the parent off and back on. -->
-            <StackPanel x:Name="CheckoutSubmodulesRecursivelyByDefaultRow" Orientation="Horizontal" Margin="24,0,0,4">
-                <ToggleButton x:Name="CheckoutSubmodulesRecursivelyByDefaultToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnCheckoutSubmodulesRecursivelyByDefaultToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="...recursively" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock x:Name="CheckoutSubmodulesRecursivelyByDefaultDescription"
-                       Text="Pre-checks &quot;...recursively&quot; too, so nested submodules are also checked out."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+                    <!-- Worktrees -->
+                    <StackPanel x:Name="WorktreesSection" Visibility="Collapsed">
+                        <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnDeleteWorktreesOnSessionDeleteToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Delete worktrees when sessions are deleted" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="When deleting a session whose folder is a git worktree, also removes that worktree from disk (still confirmable/overridable per session)."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="ShowWorktreeGlyphToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnShowWorktreeGlyphToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Show worktree glyph in session tree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="Shows a faded tree glyph next to a session's cost when its working directory is a git worktree."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <!-- Indented under DeleteWorktreesOnSessionDeleteToggle - IsEnabled/Opacity kept in sync
-                 with it (and, transitively, AutoDeleteCleanWorktreesRow below) by
-                 UpdateWorktreeSettingsCascade rather than collapsing it, so a persisted "on" value
-                 survives toggling the parent off and back on instead of resetting. -->
-            <StackPanel x:Name="RequireCleanWorktreesRow" Orientation="Horizontal" Margin="24,0,0,4">
-                <ToggleButton x:Name="RequireCleanWorktreesBeforeDeletionToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnRequireCleanWorktreesBeforeDeletionToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Require clean worktrees before deletion" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock x:Name="RequireCleanWorktreesDescription"
-                       Text="Refuses to delete a worktree (or lets the dialog's checkbox be checked) while it or a submodule has uncommitted changes, unless overridden per session."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnWorktreeToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Start new sessions with a git worktree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <StackPanel x:Name="AutoDeleteCleanWorktreesRow" Orientation="Horizontal" Margin="48,0,0,4">
-                <ToggleButton x:Name="AutoDeleteCleanWorktreesToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnAutoDeleteCleanWorktreesToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Automatically delete clean worktrees without confirming" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
-            <TextBlock x:Name="AutoDeleteCleanWorktreesDescription"
-                       Text="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="CheckoutSubmodulesByDefaultToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnCheckoutSubmodulesByDefaultToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Check out submodules by default" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="Pre-checks &quot;Check out submodules&quot; in the Add Session form's worktree section - still editable per session."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="AutoCloseWorktreeDeletionProgressWindowToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnAutoCloseWorktreeDeletionProgressWindowToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Automatically close the worktree-deletion progress window when finished" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
-            <TextBlock Text="Default state of that window's own checkbox - still overridable per deletion there."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <!-- Indented under CheckoutSubmodulesByDefaultToggle - greyed out (not collapsed) while
+                             it's off, same IsEnabled/Opacity cascade as RequireCleanWorktreesRow below, so a
+                             persisted "on" value survives toggling the parent off and back on. -->
+                        <StackPanel x:Name="CheckoutSubmodulesRecursivelyByDefaultRow" Orientation="Horizontal" Margin="24,0,0,4">
+                            <ToggleButton x:Name="CheckoutSubmodulesRecursivelyByDefaultToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnCheckoutSubmodulesRecursivelyByDefaultToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="...recursively" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="CheckoutSubmodulesRecursivelyByDefaultDescription"
+                                   Text="Pre-checks &quot;...recursively&quot; too, so nested submodules are also checked out."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="UseWorktreeRootFolderToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnUseWorktreeRootFolderToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Put all worktrees in one shared folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
-            <TextBlock Text="When off (default), a new worktree lives in a &quot;.worktrees&quot; folder next to its own repo. When on, every worktree from every repo is created under the folder below instead, named &quot;&lt;repo&gt;.&lt;worktree name&gt;&quot; - e.g. picking &quot;C:\wt&quot; and naming a worktree &quot;stuff&quot; in &quot;my-repo&quot; creates &quot;C:\wt\my-repo.stuff&quot;."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnDeleteWorktreesOnSessionDeleteToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Delete worktrees when sessions are deleted" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="When deleting a session whose folder is a git worktree, also removes that worktree from disk (still confirmable/overridable per session)."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <StackPanel x:Name="WorktreeRootFolderRow" Margin="24,0,0,4">
-                <TextBlock Text="Worktree root folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBox x:Name="WorktreeRootFolderBox" Grid.Column="0" IsReadOnly="True" />
-                    <Button Grid.Column="1" Content="Browse..." Click="OnBrowseWorktreeRootFolderClick" Margin="8,0,0,0" />
-                </Grid>
-            </StackPanel>
-            <TextBlock x:Name="WorktreeRootFolderDescription"
-                       Text="The shared folder new worktrees are created under."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="24,4,0,16" />
+                        <!-- Indented under DeleteWorktreesOnSessionDeleteToggle - IsEnabled/Opacity kept in sync
+                             with it (and, transitively, AutoDeleteCleanWorktreesRow below) by
+                             UpdateWorktreeSettingsCascade rather than collapsing it, so a persisted "on" value
+                             survives toggling the parent off and back on instead of resetting. -->
+                        <StackPanel x:Name="RequireCleanWorktreesRow" Orientation="Horizontal" Margin="24,0,0,4">
+                            <ToggleButton x:Name="RequireCleanWorktreesBeforeDeletionToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnRequireCleanWorktreesBeforeDeletionToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Require clean worktrees before deletion" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock x:Name="RequireCleanWorktreesDescription"
+                                   Text="Refuses to delete a worktree (or lets the dialog's checkbox be checked) while it or a submodule has uncommitted changes, unless overridden per session."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
 
-            <TextBlock Text="Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+                        <StackPanel x:Name="AutoDeleteCleanWorktreesRow" Orientation="Horizontal" Margin="48,0,0,4">
+                            <ToggleButton x:Name="AutoDeleteCleanWorktreesToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnAutoDeleteCleanWorktreesToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Automatically delete clean worktrees without confirming" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock x:Name="AutoDeleteCleanWorktreesDescription"
+                                   Text="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="EnableAggregateRepositoryWorktreeHandlingToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnEnableAggregateRepositoryWorktreeHandlingToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Treat multi-submodule repos as Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
-            <TextBlock Text="When deleting a worktree for a matching repo, ignores an uncommitted submodule-pointer bump on its own - every other check (uncommitted files, unpushed commits, dirty/unpushed submodules) still applies."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="AutoCloseWorktreeDeletionProgressWindowToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnAutoCloseWorktreeDeletionProgressWindowToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Automatically close the worktree-deletion progress window when finished" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="Default state of that window's own checkbox - still overridable per deletion there."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <StackPanel x:Name="AggregateRepositoryMinimumSubmoduleCountRow" Orientation="Horizontal" Margin="24,0,0,4">
-                <TextBlock Text="Minimum top-level submodules" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBox x:Name="AggregateRepositoryMinimumSubmoduleCountBox" Width="50"
-                         PreviewTextInput="OnAggregateRepositoryMinimumSubmoduleCountPreviewTextInput"
-                         LostFocus="OnAggregateRepositoryMinimumSubmoduleCountLostFocus" />
-            </StackPanel>
-            <TextBlock x:Name="AggregateRepositoryMinimumSubmoduleCountDescription"
-                       Text="How many submodules a repo must have directly registered in its own .gitmodules to qualify - 0 matches on name pattern alone."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="UseWorktreeRootFolderToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnUseWorktreeRootFolderToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Put all worktrees in one shared folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="When off (default), a new worktree lives in a &quot;.worktrees&quot; folder next to its own repo. When on, every worktree from every repo is created under the folder below instead, named &quot;&lt;repo&gt;.&lt;worktree name&gt;&quot; - e.g. picking &quot;C:\wt&quot; and naming a worktree &quot;stuff&quot; in &quot;my-repo&quot; creates &quot;C:\wt\my-repo.stuff&quot;."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <StackPanel x:Name="AggregateRepositoryPatternsRow" Margin="24,0,0,4">
-                <TextBlock Text="Repo name patterns" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-                <local:AutoGrowingTextBox x:Name="AggregateRepositoryPatternsBox" TextChanged="OnAggregateRepositoryPatternsTextChanged" />
-            </StackPanel>
-            <TextBlock x:Name="AggregateRepositoryPatternsDescription"
-                       Text="One pattern per line, matched against the repo's name (from its origin remote, or its folder name if there's no origin). &quot;*&quot; is a wildcard - e.g. &quot;agg-*&quot;, &quot;myrepo&quot;. Defaults to &quot;*&quot; (matches every repo)."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="24,4,0,16" />
+                        <StackPanel x:Name="WorktreeRootFolderRow" Margin="24,0,0,4">
+                            <TextBlock Text="Worktree root folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="WorktreeRootFolderBox" Grid.Column="0" IsReadOnly="True" />
+                                <Button Grid.Column="1" Content="Browse..." Click="OnBrowseWorktreeRootFolderClick" Margin="8,0,0,0" />
+                            </Grid>
+                        </StackPanel>
+                        <TextBlock x:Name="WorktreeRootFolderDescription"
+                                   Text="The shared folder new worktrees are created under."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="24,4,0,0" />
+                    </StackPanel>
 
-            <TextBlock Text="Terminal" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+                    <!-- Aggregate Repositories -->
+                    <StackPanel x:Name="AggregateRepositoriesSection" Visibility="Collapsed">
+                        <TextBlock Text="Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="DisableMouseCopyToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnDisableMouseCopyToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Disable Mouse Copy" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="When on, dragging/double-clicking only highlights text instead of auto-copying it, so Ctrl+C is the only thing that touches the clipboard - but it also disables scrolling and other mouse clicks inside the CLI, since Claude Code can't tell those apart from selection once mouse-reporting is off. Only applies to sessions launched after this is changed."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="EnableAggregateRepositoryWorktreeHandlingToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnEnableAggregateRepositoryWorktreeHandlingToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Treat multi-submodule repos as Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        </StackPanel>
+                        <TextBlock Text="When deleting a worktree for a matching repo, ignores an uncommitted submodule-pointer bump on its own - every other check (uncommitted files, unpushed commits, dirty/unpushed submodules) still applies."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="RemapCtrlZForUndoToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnRemapCtrlZForUndoToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Ctrl+Z triggers undo" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Claude Code's CLI reserves Ctrl+Z for Unix process-suspend and binds its own undo to Ctrl+_/Ctrl+Shift+- instead, so plain Ctrl+Z does nothing there. When on, Ctrl+Z sends Ctrl+_'s byte instead, so undo works without needing to learn a different shortcut. Applies to already-running sessions immediately."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
-        </StackPanel>
-        </ScrollViewer>
+                        <StackPanel x:Name="AggregateRepositoryMinimumSubmoduleCountRow" Orientation="Horizontal" Margin="24,0,0,4">
+                            <TextBlock Text="Minimum top-level submodules" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBox x:Name="AggregateRepositoryMinimumSubmoduleCountBox" Width="50"
+                                     PreviewTextInput="OnAggregateRepositoryMinimumSubmoduleCountPreviewTextInput"
+                                     LostFocus="OnAggregateRepositoryMinimumSubmoduleCountLostFocus" />
+                        </StackPanel>
+                        <TextBlock x:Name="AggregateRepositoryMinimumSubmoduleCountDescription"
+                                   Text="How many submodules a repo must have directly registered in its own .gitmodules to qualify - 0 matches on name pattern alone."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+
+                        <StackPanel x:Name="AggregateRepositoryPatternsRow" Margin="24,0,0,4">
+                            <TextBlock Text="Repo name patterns" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                            <local:AutoGrowingTextBox x:Name="AggregateRepositoryPatternsBox" TextChanged="OnAggregateRepositoryPatternsTextChanged" />
+                        </StackPanel>
+                        <TextBlock x:Name="AggregateRepositoryPatternsDescription"
+                                   Text="One pattern per line, matched against the repo's name (from its origin remote, or its folder name if there's no origin). &quot;*&quot; is a wildcard - e.g. &quot;agg-*&quot;, &quot;myrepo&quot;. Defaults to &quot;*&quot; (matches every repo)."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="24,4,0,0" />
+                    </StackPanel>
+
+                    <!-- Terminal -->
+                    <StackPanel x:Name="TerminalSection" Visibility="Collapsed">
+                        <TextBlock Text="Terminal" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,16" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="DisableMouseCopyToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnDisableMouseCopyToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Disable Mouse Copy" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="When on, dragging/double-clicking only highlights text instead of auto-copying it, so Ctrl+C is the only thing that touches the clipboard - but it also disables scrolling and other mouse clicks inside the CLI, since Claude Code can't tell those apart from selection once mouse-reporting is off. Only applies to sessions launched after this is changed."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                            <ToggleButton x:Name="RemapCtrlZForUndoToggle" Style="{StaticResource ToggleSwitchStyle}"
+                                          Click="OnRemapCtrlZForUndoToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBlock Text="Ctrl+Z triggers undo" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Text="Claude Code's CLI reserves Ctrl+Z for Unix process-suspend and binds its own undo to Ctrl+_/Ctrl+Shift+- instead, so plain Ctrl+Z does nothing there. When on, Ctrl+Z sends Ctrl+_'s byte instead, so undo works without needing to learn a different shortcut. Applies to already-running sessions immediately."
+                                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+                    </StackPanel>
+
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
     </Grid>
 </UserControl>

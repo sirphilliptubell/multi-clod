@@ -13,10 +13,11 @@ using MultiClod.App.Theming;
 namespace MultiClod.App.Settings;
 
 /// <summary>
-/// Canvas content for the Settings rail section: a plain list of toggles/fields, applied
-/// immediately (no separate Save step, unlike MarkdownEditorView) - each one is just a persisted
-/// value, not an edit a user could accidentally lose. New settings are added here as more controls
-/// bound to AppSettings properties, same pattern as the ones below.
+/// Canvas content for the Settings rail section: a left-nav list of categories (SectionList),
+/// each selecting which single StackPanel of toggles/fields is visible on the right. Every control
+/// still applies immediately (no separate Save step, unlike MarkdownEditorView) - each one is just
+/// a persisted value, not an edit a user could accidentally lose. New settings are added to the
+/// existing category StackPanel they belong to in SettingsView.xaml, same pattern as the ones there.
 /// </summary>
 public partial class SettingsView : UserControl
 {
@@ -33,6 +34,10 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         this.InitializeComponent();
+
+        // Not set from LoadSettings (which only runs once, at startup, and shouldn't re-navigate
+        // the panel if it's ever reloaded) - just an initial selection for the nav list itself.
+        this.SectionList.SelectedIndex = 0;
     }
 
     /// <summary>
@@ -536,6 +541,22 @@ public partial class SettingsView : UserControl
 
         var tag = (string)((ComboBoxItem)this.PermissionModeCombo.SelectedItem).Tag;
         this.DefaultPermissionModeChanged?.Invoke(this, Enum.Parse<ClaudePermissionMode>(tag));
+    }
+
+    /// <summary>
+    /// Swaps which section StackPanel is visible - only one is ever shown at a time, same
+    /// left-nav-picks-a-page pattern as Visual Studio's Options dialog.
+    /// </summary>
+    private void OnSectionListSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        var selectedTag = (string?)(this.SectionList.SelectedItem as ListBoxItem)?.Tag;
+
+        this.AppearanceSection.Visibility = selectedTag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
+        this.GeneralSection.Visibility = selectedTag == "General" ? Visibility.Visible : Visibility.Collapsed;
+        this.SessionsSection.Visibility = selectedTag == "Sessions" ? Visibility.Visible : Visibility.Collapsed;
+        this.WorktreesSection.Visibility = selectedTag == "Worktrees" ? Visibility.Visible : Visibility.Collapsed;
+        this.AggregateRepositoriesSection.Visibility = selectedTag == "AggregateRepositories" ? Visibility.Visible : Visibility.Collapsed;
+        this.TerminalSection.Visibility = selectedTag == "Terminal" ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnThemeRadioChecked(object sender, RoutedEventArgs e)
