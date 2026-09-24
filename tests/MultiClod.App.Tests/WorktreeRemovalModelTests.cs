@@ -254,7 +254,7 @@ public sealed class WorktreeRemovalModelTests
 
         public string? LastRepoRoot { get; private set; }
 
-        public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
+        public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
         {
             worktreePath = string.Empty;
             error = string.Empty;

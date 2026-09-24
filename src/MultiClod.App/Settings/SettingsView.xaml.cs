@@ -129,6 +129,18 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? AutoCloseWorktreeDeletionProgressWindowChanged;
 
     /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
+    /// Read by MainWindow.OnAddSession, which only passes WorktreeRootFolder down to
+    /// AddSessionDialog while this is on.
+    /// </summary>
+    internal event EventHandler<bool>? UseWorktreeRootFolderChanged;
+
+    /// <summary>
+    /// Raised only in response to the user picking a folder via Browse... - MainWindow persists it.
+    /// </summary>
+    internal event EventHandler<string?>? WorktreeRootFolderChanged;
+
+    /// <summary>
     /// Raised only once the user leaves the field with a valid non-negative integer - MainWindow
     /// persists it. Invalid input reverts the box to the last persisted value instead of raising
     /// this (see OnAggregateRepositoryMinimumSubmoduleCountLostFocus).
@@ -155,6 +167,8 @@ public partial class SettingsView : UserControl
         this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked = settings.RequireCleanWorktreesBeforeDeletion;
         this.AutoDeleteCleanWorktreesToggle.IsChecked = settings.AutoDeleteCleanWorktrees;
         this.AutoCloseWorktreeDeletionProgressWindowToggle.IsChecked = settings.AutoCloseWorktreeDeletionProgressWindow;
+        this.UseWorktreeRootFolderToggle.IsChecked = settings.UseWorktreeRootFolder;
+        this.WorktreeRootFolderBox.Text = settings.WorktreeRootFolder ?? string.Empty;
         this.EnableAggregateRepositoryWorktreeHandlingToggle.IsChecked = settings.EnableAggregateRepositoryWorktreeHandling;
         this.lastPersistedAggregateRepositoryMinimumSubmoduleCount = settings.AggregateRepositoryMinimumSubmoduleCount;
         this.AggregateRepositoryMinimumSubmoduleCountBox.Text = settings.AggregateRepositoryMinimumSubmoduleCount.ToString();
@@ -194,6 +208,9 @@ public partial class SettingsView : UserControl
         var aggregateRepositoryEnabled = this.EnableAggregateRepositoryWorktreeHandlingToggle.IsChecked == true;
         SetRowEnabled(this.AggregateRepositoryMinimumSubmoduleCountRow, this.AggregateRepositoryMinimumSubmoduleCountDescription, aggregateRepositoryEnabled);
         SetRowEnabled(this.AggregateRepositoryPatternsRow, this.AggregateRepositoryPatternsDescription, aggregateRepositoryEnabled);
+
+        var worktreeRootFolderEnabled = this.UseWorktreeRootFolderToggle.IsChecked == true;
+        SetRowEnabled(this.WorktreeRootFolderRow, this.WorktreeRootFolderDescription, worktreeRootFolderEnabled);
     }
 
     private static void SetRowEnabled(Panel row, TextBlock description, bool enabled)
@@ -336,6 +353,37 @@ public partial class SettingsView : UserControl
         }
 
         this.AutoCloseWorktreeDeletionProgressWindowChanged?.Invoke(this, this.AutoCloseWorktreeDeletionProgressWindowToggle.IsChecked == true);
+    }
+
+    private void OnUseWorktreeRootFolderToggleClick(object sender, RoutedEventArgs e)
+    {
+        this.UpdateWorktreeSettingsCascade();
+
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.UseWorktreeRootFolderChanged?.Invoke(this, this.UseWorktreeRootFolderToggle.IsChecked == true);
+    }
+
+    private void OnBrowseWorktreeRootFolderClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose a shared folder for all worktrees",
+            InitialDirectory = Directory.Exists(this.WorktreeRootFolderBox.Text)
+                ? this.WorktreeRootFolderBox.Text
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        };
+
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        this.WorktreeRootFolderBox.Text = dialog.FolderName;
+        this.WorktreeRootFolderChanged?.Invoke(this, dialog.FolderName);
     }
 
     private void OnEnableAggregateRepositoryWorktreeHandlingToggleClick(object sender, RoutedEventArgs e)

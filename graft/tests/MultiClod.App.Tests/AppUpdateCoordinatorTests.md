@@ -1,0 +1,27 @@
+# tests/MultiClod.App.Tests/AppUpdateCoordinatorTests.cs
+
+- AppUpdateCoordinatorTests · class · L9-L163 — public sealed class AppUpdateCoordinatorTests
+- RunStartupCheckAndApplyIfFound_NoManager_ReturnsFalseAndDoesNothing · method · L11-L19 — [Test]
+- RunStartupCheckAndApplyIfFound_NoUpdateAvailable_ReturnsFalse · method · L21-L31 — [Test]
+- RunStartupCheckAndApplyIfFound_UpdateAvailable_DownloadsAndAppliesAndReturnsTrue · method · L33-L47 — [Test]
+- TryApplyPendingUpdateOnCrash_NoManager_ReturnsFalse · method · L49-L57 — [Test]
+- TryApplyPendingUpdateOnCrash_NothingPending_ReturnsFalse · method · L59-L69 — [Test]
+- TryApplyPendingUpdateOnCrash_UpdateAlreadyPending_AppliesAndReturnsTrue · method · L71-L82 — [Test]
+- ApplyPendingUpdateOnExit_NothingPending_DoesNotCallWaitExitThenApplyUpdates · method · L84-L93 — [Test]
+- ApplyPendingUpdateOnExit_UpdatePending_AppliesSilentlyWithoutRestart · method · L95-L107 — [Test]
+- FakeUpdateManager · class · L109-L162 — private sealed class FakeUpdateManager : IUpdateManager
+- CheckForUpdatesResult · variable · L111-L111 — public UpdateInfo? CheckForUpdatesResult { get; set; }
+- UpdatePendingRestart · variable · L113-L113 — public VelopackAsset? UpdatePendingRestart { get; set; }
+- CurrentVersion · variable · L115-L115 — public SemanticVersion? CurrentVersion { get; set; }
+- DownloadUpdatesCallCount · variable · L117-L117 — public int DownloadUpdatesCallCount { get; private set; }
+- ApplyUpdatesAndRestartCallCount · variable · L119-L119 — public int ApplyUpdatesAndRestartCallCount { get; private set; }
+- WaitExitThenApplyUpdatesCallCount · variable · L121-L121 — public int WaitExitThenApplyUpdatesCallCount { get; private set; }
+- LastRestartArgs · variable · L123-L123 — public string[]? LastRestartArgs { get; private set; }
+- LastWaitExitSilent · variable · L125-L125 — public bool LastWaitExitSilent { get; private set; }
+- LastWaitExitRestart · variable · L127-L127 — public bool LastWaitExitRestart { get; private set; }
+- CheckForUpdatesAsync · method · L129-L129 — public Task<UpdateInfo?> CheckForUpdatesAsync() => Task.FromResult(this.CheckForUpdatesResult);
+- DownloadUpdatesAsync · method · L131-L135 — public Task DownloadUpdatesAsync(UpdateInfo updateInfo)
+- ApplyUpdatesAndRestart · method · L137-L141 — public void ApplyUpdatesAndRestart(VelopackAsset? toApply = null, string[]? restartArgs = null)
+- WaitExitThenApplyUpdates · method · L143-L148 — public void WaitExitThenApplyUpdates(VelopackAsset? toApply, bool silent, bool restart, string[]? restartArgs = null)
+- CreateAsset · method · L150-L158 — public static VelopackAsset CreateAsset(string version) => new()
+- CreateUpdateInfo · method · L160-L161 — public static UpdateInfo CreateUpdateInfo(string version) =>

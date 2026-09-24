@@ -1,0 +1,26 @@
+# src/MultiClod.App/SessionLog/Tree/SessionTreeView.xaml.cs
+
+- SessionTreeView · class · L19-L361 — public partial class SessionTreeView : UserControl, IDisposable
+- SessionTreeView · method · L40-L48 — public SessionTreeView()
+- Initialize · method · L53-L58 — public void Initialize(string newMainFilePath, string newSessionDir)
+- Dispose · method · L60-L64 — public void Dispose()
+- BuildSnapshot · method · L69-L108 — private void BuildSnapshot(bool preserveView)
+- PopulateCanvas · method · L110-L122 — private void PopulateCanvas()
+- ViewState · class · L124-L124 — private sealed record ViewState(double Scale, double HorizontalOffset, double VerticalOffset, string? SelectedAgentId, int SelectedOrdinal);
+- CaptureViewState · method · L126-L131 — private ViewState CaptureViewState() => new(
+- ApplyViewState · method · L133-L155 — private void ApplyViewState(ViewState? saved)
+- ComputeFitScale · method · L160-L177 — private double ComputeFitScale()
+- SetScale · method · L181-L192 — private void SetScale(double scale)
+- OnViewPortPreviewMouseWheel · method · L194-L213 — private void OnViewPortPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+- ZoomAtCursor · method · L219-L231 — private void ZoomAtCursor(double factor, Point pointInGraphCanvas, Point pointInViewport)
+- OnResetViewClicked · method · L233-L238 — private void OnResetViewClicked(object sender, RoutedEventArgs e)
+- OnShowAllEventsChanged · method · L240-L243 — private void OnShowAllEventsChanged(object sender, RoutedEventArgs e)
+- OnRefreshBannerClicked · method · L245-L248 — private void OnRefreshBannerClicked(object sender, MouseButtonEventArgs e)
+- ShowRefreshBanner · method · L250-L254 — private void ShowRefreshBanner()
+- HideRefreshBanner · method · L256-L261 — private void HideRefreshBanner()
+- OnViewPortPreviewMouseLeftButtonDown · method · L267-L273 — private void OnViewPortPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+- OnViewPortPreviewMouseMove · method · L275-L298 — private void OnViewPortPreviewMouseMove(object sender, MouseEventArgs e)
+- OnViewPortPreviewMouseLeftButtonUp · method · L300-L316 — private void OnViewPortPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+- TrySelectBoxAt · method · L318-L331 — private void TrySelectBoxAt(DependencyObject? source)
+- SelectBox · method · L333-L352 — private void SelectBox(BoxNode? box)
+- OnCopyEntryJsonExecuted · method · L354-L360 — private void OnCopyEntryJsonExecuted(object sender, ExecutedRoutedEventArgs e)

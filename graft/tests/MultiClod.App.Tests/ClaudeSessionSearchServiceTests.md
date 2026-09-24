@@ -1,0 +1,21 @@
+# tests/MultiClod.App.Tests/ClaudeSessionSearchServiceTests.cs
+
+- ClaudeSessionSearchServiceTests · class · L8-L357 — public sealed class ClaudeSessionSearchServiceTests
+- SearchAsync_AllWordsPresentAcrossDifferentLines_ReturnsMainSessionHit · method · L10-L31 — [Test]
+- SearchAsync_MissingOneWord_ReturnsNoHit · method · L33-L49 — [Test]
+- SearchAsync_QueryHasMixedCaseAndExtraWhitespace_StillMatchesCaseInsensitively · method · L51-L67 — [Test]
+- SearchAsync_SubagentHit_ReportsParentSessionButOwnFilePath · method · L69-L92 — [Test]
+- SearchAsync_GuidNamedFolderWithNoSiblingJsonl_IsSkippedWithoutThrowing · method · L94-L116 — [Test]
+- SearchAsync_NonGuidTopLevelEntries_AreIgnoredWithoutThrowing · method · L118-L138 — [Test]
+- SearchAsync_RepeatedAiTitleLines_LastOneWins · method · L140-L167 — [Test]
+- SearchAsync_NoAiTitleButSubagentMetaHasDescription_UsesDescriptionAsSummary · method · L169-L190 — [Test]
+- SearchAsync_NeitherAiTitleNorMetaDescription_FallsBackToSessionIdString · method · L192-L210 — [Test]
+- SearchAsync_CwdTakenFromFirstOccurrence_NotOverwrittenByLater · method · L212-L237 — [Test]
+- SearchAsync_MultipleProjectFolders_EachHitReportsCorrectDirectoryName · method · L239-L257 — [Test]
+- SearchAsync_PopulatesLastModifiedFromTheMatchedFileItself · method · L259-L286 — [Test]
+- SearchAsync_BlankSearchText_ReturnsEmptyWithoutThrowing · method · L288-L304 — [Test]
+- Search · method · L306-L310 — private static async Task<IReadOnlyList<ClaudeSessionSearchResult>> Search(string root, string searchText)
+- WriteMainSession · method · L312-L322 — private static string WriteMainSession(string root, string projectDirectoryName, Guid sessionId, string cwd, params string[] extraLines)
+- WriteSubagent · method · L324-L338 — private static string WriteSubagent(string projectDir, Guid sessionId, string agentFileStem, string content, string? metaDescription)
+- CreateScratchDirectory · method · L340-L345 — private static string CreateScratchDirectory()
+- DeleteScratchDirectory · method · L347-L356 — private static void DeleteScratchDirectory(string path)

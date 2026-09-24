@@ -16,6 +16,14 @@ internal sealed class WorktreeSectionModel(IGitRepository repository, IGitWorktr
     public bool TryDetectRepo(string folder, out string repoRoot) => repository.TryGetRepoRoot(folder, out repoRoot);
 
     /// <summary>
+    /// The repo's name for the centralized worktree-root-folder naming scheme (see
+    /// GitWorktreeAdapter.ComputeWorktreePath) - exposed so AddSessionDialog's deferred
+    /// (submodule-checkout) path can compute the same deterministic path TryCreateWorktree would,
+    /// without a second IGitRepository reference of its own.
+    /// </summary>
+    public string GetRepositoryName(string repoRoot) => repository.GetRepositoryName(repoRoot);
+
+    /// <summary>
     /// Local branches, plus remote branches that don't already have a same-named local branch
     /// (e.g. "origin/main" is dropped once "main" is already in the local list - both would
     /// otherwise resolve to the same starting point for a new worktree, just via different refs),
@@ -60,8 +68,8 @@ internal sealed class WorktreeSectionModel(IGitRepository repository, IGitWorktr
         return new BranchOptions(ordered, preselectedBranch);
     }
 
-    public bool TryCreateWorktree(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error) =>
-        worktree.TryCreate(repoRoot, worktreeName, baseBranch, out worktreePath, out error);
+    public bool TryCreateWorktree(string repoRoot, string worktreeName, string baseBranch, string? worktreeRootFolder, out string worktreePath, out string error) =>
+        worktree.TryCreate(repoRoot, worktreeName, baseBranch, repository.GetRepositoryName(repoRoot), worktreeRootFolder, out worktreePath, out error);
 
     public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error) =>
         worktree.TryCheckoutSubmodules(worktreePath, recursive, out error);

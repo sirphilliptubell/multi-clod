@@ -123,7 +123,7 @@ public sealed class WorktreeSectionModelTests
         var worktree = new FakeGitWorktree { CreateResult = true, WorktreePath = "C:\\repo.worktrees\\fix-login" };
         var model = new WorktreeSectionModel(new FakeGitRepository(), worktree);
 
-        var result = model.TryCreateWorktree("C:\\repo", "fix-login", "main", out var worktreePath, out var error);
+        var result = model.TryCreateWorktree("C:\\repo", "fix-login", "main", worktreeRootFolder: null, out var worktreePath, out var error);
 
         await Assert.That(result).IsTrue();
         await Assert.That(worktreePath).IsEqualTo("C:\\repo.worktrees\\fix-login");
@@ -136,11 +136,26 @@ public sealed class WorktreeSectionModelTests
         var worktree = new FakeGitWorktree { CreateResult = false, Error = "branch already exists" };
         var model = new WorktreeSectionModel(new FakeGitRepository(), worktree);
 
-        var result = model.TryCreateWorktree("C:\\repo", "fix-login", "main", out var worktreePath, out var error);
+        var result = model.TryCreateWorktree("C:\\repo", "fix-login", "main", worktreeRootFolder: null, out var worktreePath, out var error);
 
         await Assert.That(result).IsFalse();
         await Assert.That(worktreePath).IsEqualTo(string.Empty);
         await Assert.That(error).IsEqualTo("branch already exists");
+    }
+
+    [Test]
+    public async Task TryCreateWorktree_PassesRepositoryNameAndRootFolderThrough()
+    {
+        var worktree = new FakeGitWorktree { CreateResult = true, WorktreePath = "C:\\wt\\my-repo.stuff" };
+        var repository = new FakeGitRepository { RepositoryName = "my-repo" };
+        var model = new WorktreeSectionModel(repository, worktree);
+
+        var result = model.TryCreateWorktree("C:\\repo", "stuff", "main", worktreeRootFolder: "C:\\wt", out var worktreePath, out _);
+
+        await Assert.That(result).IsTrue();
+        await Assert.That(worktreePath).IsEqualTo("C:\\wt\\my-repo.stuff");
+        await Assert.That(worktree.ReceivedRepositoryName).IsEqualTo("my-repo");
+        await Assert.That(worktree.ReceivedWorktreeRootFolder).IsEqualTo("C:\\wt");
     }
 
     [Test]
@@ -179,6 +194,8 @@ public sealed class WorktreeSectionModelTests
 
         public string? CurrentBranch { get; set; }
 
+        public string RepositoryName { get; set; } = string.Empty;
+
         public bool TryGetRepoRoot(string folder, out string repoRoot)
         {
             repoRoot = this.IsRepo ? folder : string.Empty;
@@ -204,7 +221,7 @@ public sealed class WorktreeSectionModelTests
             HasUnpushedCommits: false,
             UnpushedSubmodulePaths: []);
 
-        public string GetRepositoryName(string folder) => string.Empty;
+        public string GetRepositoryName(string folder) => this.RepositoryName;
 
         public int GetTopLevelSubmoduleCount(string folder) => 0;
     }
@@ -219,8 +236,14 @@ public sealed class WorktreeSectionModelTests
 
         public bool CheckoutSubmodulesResult { get; set; }
 
-        public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
+        public string? ReceivedRepositoryName { get; private set; }
+
+        public string? ReceivedWorktreeRootFolder { get; private set; }
+
+        public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
         {
+            this.ReceivedRepositoryName = repositoryName;
+            this.ReceivedWorktreeRootFolder = worktreeRootFolder;
             worktreePath = this.CreateResult ? this.WorktreePath : string.Empty;
             error = this.CreateResult ? string.Empty : this.Error;
             return this.CreateResult;

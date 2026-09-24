@@ -337,6 +337,8 @@ public partial class MainWindow : Window
         this.SettingsView.RequireCleanWorktreesBeforeDeletionChanged += this.OnRequireCleanWorktreesBeforeDeletionChanged;
         this.SettingsView.AutoDeleteCleanWorktreesChanged += this.OnAutoDeleteCleanWorktreesChanged;
         this.SettingsView.AutoCloseWorktreeDeletionProgressWindowChanged += this.OnAutoCloseWorktreeDeletionProgressWindowChanged;
+        this.SettingsView.UseWorktreeRootFolderChanged += this.OnUseWorktreeRootFolderChanged;
+        this.SettingsView.WorktreeRootFolderChanged += this.OnWorktreeRootFolderChanged;
         this.SettingsView.EnableAggregateRepositoryWorktreeHandlingChanged += this.OnEnableAggregateRepositoryWorktreeHandlingChanged;
         this.SettingsView.AggregateRepositoryMinimumSubmoduleCountChanged += this.OnAggregateRepositoryMinimumSubmoduleCountChanged;
         this.SettingsView.AggregateRepositoryPatternsChanged += this.OnAggregateRepositoryPatternsChanged;
@@ -1096,6 +1098,16 @@ public partial class MainWindow : Window
     private void OnAutoCloseWorktreeDeletionProgressWindowChanged(object? sender, bool autoCloseWorktreeDeletionProgressWindow)
     {
         this.PersistSetting(s => s with { AutoCloseWorktreeDeletionProgressWindow = autoCloseWorktreeDeletionProgressWindow });
+    }
+
+    private void OnUseWorktreeRootFolderChanged(object? sender, bool useWorktreeRootFolder)
+    {
+        this.PersistSetting(s => s with { UseWorktreeRootFolder = useWorktreeRootFolder });
+    }
+
+    private void OnWorktreeRootFolderChanged(object? sender, string? worktreeRootFolder)
+    {
+        this.PersistSetting(s => s with { WorktreeRootFolder = worktreeRootFolder });
     }
 
     private void OnEnableAggregateRepositoryWorktreeHandlingChanged(object? sender, bool enableAggregateRepositoryWorktreeHandling)
@@ -2506,11 +2518,14 @@ public partial class MainWindow : Window
                 ? configured
                 : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
+        var worktreeRootFolder = this.appSettings.UseWorktreeRootFolder ? this.appSettings.WorktreeRootFolder : null;
+
         var dialog = new AddSessionDialog(
             defaultFolder,
             this.appSettings.UseWorktreeByDefault,
             this.appSettings.CheckoutSubmodulesByDefault,
-            this.appSettings.CheckoutSubmodulesRecursivelyByDefault) { Owner = this };
+            this.appSettings.CheckoutSubmodulesRecursivelyByDefault,
+            worktreeRootFolder) { Owner = this };
         if (this.ShowModal(dialog) != true || dialog.Intent is not { } intent)
         {
             return;

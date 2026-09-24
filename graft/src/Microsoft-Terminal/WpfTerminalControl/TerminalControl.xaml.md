@@ -1,0 +1,27 @@
+# src/Microsoft-Terminal/WpfTerminalControl/TerminalControl.xaml.cs
+
+- TerminalControl · class · L20-L366 — public partial class TerminalControl : UserControl
+- TerminalControl · method · L33-L43 — public TerminalControl()
+- Rows · variable · L55-L55 — public int Rows => this.termContainer.Rows;
+- Columns · variable · L60-L60 — public int Columns => this.termContainer.Columns;
+- AutoResize · variable · L66-L70 — public bool AutoResize
+- Connection · variable · L75-L78 — public ITerminalConnection Connection
+- NewlineOnShiftEnter · variable · L84-L88 — public bool NewlineOnShiftEnter
+- RemapCtrlZForUndo · variable · L94-L98 — public bool RemapCtrlZForUndo
+- TerminalRendererSize · variable · L103-L106 — private Size TerminalRendererSize
+- SetTheme · method · L115-L137 — public void SetTheme(TerminalTheme theme, string fontFamily, short fontSize, Color externalBackground = default)
+- GetSelectedText · method · L143-L146 — public string GetSelectedText()
+- ResizeAsync · method · L155-L164 — public async Task ResizeAsync(uint rows, uint columns, CancellationToken cancellationToken)
+- TriggerResize · method · L171-L185 — public (int rows, int columns) TriggerResize(Size rendersize)
+- OnCreateAutomationPeer · method · L188-L199 — protected override AutomationPeer OnCreateAutomationPeer()
+- OnRenderSizeChanged · method · L202-L229 — protected override void OnRenderSizeChanged(SizeChangedInfo sizeInfo)
+- CalculateMargins · method · L236-L269 — private Thickness CalculateMargins(Size controlSize = default)
+- TerminalControl_GotFocus · method · L271-L275 — private void TerminalControl_GotFocus(object sender, RoutedEventArgs e)
+- Scrollbar_MouseWheel · method · L277-L280 — private void Scrollbar_MouseWheel(object sender, MouseWheelEventArgs e)
+- TermControl_UserScrolled · method · L282-L303 — private void TermControl_UserScrolled(object sender, int delta)
+- TermControl_TerminalScrolled · method · L305-L341 — private void TermControl_TerminalScrolled(object sender, (int viewTop, int viewHeight, int bufferSize) e)
+- Scrollbar_Scroll · method · L343-L347 — private void Scrollbar_Scroll(object sender, System.Windows.Controls.Primitives.ScrollEventArgs e)
+- TermControlAutomationPeer · class · L349-L365 — private class TermControlAutomationPeer : UserControlAutomationPeer
+- TermControlAutomationPeer · method · L351-L354 — public TermControlAutomationPeer(UserControl owner)
+- IsContentElementCore · method · L356-L359 — protected override bool IsContentElementCore()
+- IsControlElementCore · method · L361-L364 — protected override bool IsControlElementCore()

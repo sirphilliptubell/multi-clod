@@ -1,0 +1,26 @@
+# src/MultiClod.App/Costs/SessionCostMonitorService.cs
+
+- SessionCostMonitorService · class · L24-L431 — public sealed class SessionCostMonitorService : IDisposable
+- SessionCostMonitorService · method · L36-L45 — public SessionCostMonitorService()
+- RegisterSession · method · L53-L66 — public void RegisterSession(SessionNodeViewModel node)
+- UnregisterSession · method · L68-L80 — public void UnregisterSession(SessionNodeViewModel node)
+- Dispose · method · L82-L111 — public void Dispose()
+- Enqueue · method · L113-L127 — private void Enqueue(Guid sessionId, string filePath, int generation)
+- EnqueueAllWatchedPaths · method · L129-L146 — private void EnqueueAllWatchedPaths()
+- DrainLoop · method · L148-L160 — private void DrainLoop()
+- QueueItem · class · L162-L162 — private readonly record struct QueueItem(Guid SessionId, string FilePath, int Generation);
+- WatchedSession · class · L168-L430 — private sealed class WatchedSession : IDisposable
+- WatchedSession · method · L185-L193 — public WatchedSession(SessionNodeViewModel node, Action<Guid, string, int> enqueue)
+- Start · method · L195-L204 — public void Start() =>
+- EnqueueAllKnownPaths · method · L206-L225 — public void EnqueueAllKnownPaths()
+- ProcessFileChanged · method · L229-L257 — public void ProcessFileChanged(string filePath, int itemGeneration, Action<string, SessionCostSummary>? subagentUpdated)
+- Dispose · method · L259-L267 — public void Dispose()
+- OnNodePropertyChanged · method · L269-L299 — private void OnNodePropertyChanged(object? sender, PropertyChangedEventArgs e)
+- BeginWaitingForMainLog · method · L301-L317 — private void BeginWaitingForMainLog(int startedForGeneration)
+- OnMainLogWatcherStateChanged · method · L319-L337 — private void OnMainLogWatcherStateChanged(FileWatchState state, int startedForGeneration)
+- BeginWaitingForSubagents · method · L343-L359 — private void BeginWaitingForSubagents(int startedForGeneration)
+- OnSubagentDiscovered · method · L364-L377 — private void OnSubagentDiscovered(string path, int eventGeneration)
+- OnSubagentFileChanged · method · L379-L390 — private void OnSubagentFileChanged(string path, int eventGeneration)
+- ScheduleEnqueue · method · L392-L410 — private void ScheduleEnqueue(string filePath, int eventGeneration)
+- TearDownWatchersLocked · method · L413-L426 — private void TearDownWatchersLocked()
+- DispatchToUi · method · L428-L429 — private static void DispatchToUi(Action action) =>

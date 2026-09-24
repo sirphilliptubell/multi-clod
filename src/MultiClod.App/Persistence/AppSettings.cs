@@ -155,4 +155,20 @@ public sealed record AppSettings
     /// follows it, with no window left showing what was actually attempted.
     /// </summary>
     public bool AutoCloseWorktreeDeletionProgressWindow { get; init; }
+
+    /// <summary>
+    /// When true, every new worktree is created under <see cref="WorktreeRootFolder"/> instead of
+    /// the per-repo ".worktrees" sibling folder - see
+    /// <see cref="Git.GitWorktreeAdapter.ComputeWorktreePath"/>. Defaults to false, matching
+    /// today's behavior.
+    /// </summary>
+    public bool UseWorktreeRootFolder { get; init; }
+
+    /// <summary>
+    /// The single folder every worktree is created under when <see cref="UseWorktreeRootFolder"/>
+    /// is on, e.g. "C:\wt\my-repo.session-name" - see
+    /// <see cref="Git.GitWorktreeAdapter.ComputeWorktreePath"/>. Null/empty while that toggle is
+    /// off.
+    /// </summary>
+    public string? WorktreeRootFolder { get; init; }
 }

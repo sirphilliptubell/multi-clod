@@ -1,0 +1,39 @@
+# src/Microsoft-Terminal/WpfTerminalControl/TerminalContainer.cs
+
+- TerminalContainer · class · L27-L818 — public class TerminalContainer : HwndHost
+- TerminalContainer · method · L68-L78 — public TerminalContainer()
+- AutoResize · variable · L103-L103 — internal bool AutoResize { get; set; } = true;
+- NewlineOnShiftEnter · variable · L111-L111 — internal bool NewlineOnShiftEnter { get; set; }
+- RemapCtrlZForUndo · variable · L120-L120 — internal bool RemapCtrlZForUndo { get; set; }
+- TerminalControlSize · variable · L126-L126 — internal Size TerminalControlSize { get; set; }
+- TerminalRendererSize · variable · L131-L131 — internal Size TerminalRendererSize { get; set; }
+- Rows · variable · L136-L136 — internal int Rows { get; private set; }
+- Columns · variable · L141-L141 — internal int Columns { get; private set; }
+- Hwnd · variable · L146-L146 — internal IntPtr Hwnd => this.hwnd;
+- Connection · variable · L151-L183 — internal ITerminalConnection Connection
+- UserScroll · method · L189-L192 — internal void UserScroll(int viewTop)
+- SetTheme · method · L200-L212 — internal void SetTheme(TerminalTheme theme, string fontFamily, short fontSize)
+- GetSelectedText · method · L218-L226 — internal string GetSelectedText()
+- Resize · method · L232-L250 — internal void Resize(Size renderSize)
+- Resize · method · L257-L287 — internal void Resize(uint rows, uint columns)
+- CalculateRowsAndColumns · method · L294-L299 — internal (int columns, int rows) CalculateRowsAndColumns(Size size)
+- RaiseResizedIfDrawSpaceIncreased · method · L304-L312 — internal void RaiseResizedIfDrawSpaceIncreased()
+- WndProc · method · L321-L330 — protected override IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+- OnCreateAutomationPeer · method · L333-L336 — protected override AutomationPeer OnCreateAutomationPeer()
+- OnDpiChanged · method · L339-L345 — protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+- BuildWindowCore · method · L348-L374 — protected override HandleRef BuildWindowCore(HandleRef hwndParent)
+- DestroyWindowCore · method · L377-L381 — protected override void DestroyWindowCore(HandleRef hwnd)
+- UnpackKeyMessage · method · L383-L389 — private static void UnpackKeyMessage(IntPtr wParam, IntPtr lParam, out ushort vkey, out ushort scanCode, out ushort flags)
+- UnpackCharMessage · method · L391-L395 — private static void UnpackCharMessage(IntPtr wParam, IntPtr lParam, out char character, out ushort scanCode, out ushort flags)
+- TryGetSingleCopiedImageFilePath · method · L397-L417 — private static string TryGetSingleCopiedImageFilePath()
+- TrySaveClipboardImageToTempFile · method · L419-L442 — private static string TrySaveClipboardImageToTempFile()
+- QuoteIfNeeded · method · L444-L447 — private static string QuoteIfNeeded(string path)
+- TerminalContainer_GotFocus · method · L449-L453 — private void TerminalContainer_GotFocus(object sender, RoutedEventArgs e)
+- TerminalContainer_MessageHook · method · L455-L677 — private IntPtr TerminalContainer_MessageHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+- PasteFromClipboard · method · L679-L718 — private void PasteFromClipboard()
+- CopyToClipboard · method · L720-L731 — private void CopyToClipboard(string text)
+- HandleDropFiles · method · L733-L762 — private void HandleDropFiles(IntPtr hDrop)
+- WriteSyntheticInput · method · L772-L785 — private void WriteSyntheticInput(string text)
+- Connection_TerminalOutput · method · L787-L807 — private void Connection_TerminalOutput(object sender, TerminalOutputEventArgs e)
+- OnScroll · method · L809-L812 — private void OnScroll(int viewTop, int viewHeight, int bufferSize)
+- OnWrite · method · L814-L817 — private void OnWrite(string data)

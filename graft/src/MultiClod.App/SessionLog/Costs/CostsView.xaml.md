@@ -1,0 +1,34 @@
+# src/MultiClod.App/SessionLog/Costs/CostsView.xaml.cs
+
+- CostsView · class · L21-L592 — public partial class CostsView : UserControl, IDisposable
+- CostsView · method · L53-L71 — public CostsView()
+- Initialize · method · L78-L90 — public void Initialize(string mainFilePath, string sessionDir)
+- Dispose · method · L92-L97 — public void Dispose()
+- ReinitializePipeline · method · L99-L141 — private void ReinitializePipeline(bool includeAllLines)
+- OnPointsAvailable · method · L145-L172 — private void OnPointsAvailable(IReadOnlyList<CostTimelinePoint> points)
+- OnAgentDiscovered · method · L177-L185 — private void OnAgentDiscovered(CostAgentNode node)
+- WireNode · method · L187-L196 — private void WireNode(CostAgentNode node)
+- ScheduleRedraw · method · L198-L204 — private void ScheduleRedraw()
+- RedrawTick · method · L206-L290 — private void RedrawTick()
+- TopYAxisMin · variable · L295-L295 — private double TopYAxisMin => this.useLogScale ? Math.Log10(LogFloorUsd) : 0;
+- TopYAxisMax · variable · L297-L297 — private double TopYAxisMax => this.useLogScale ? Math.Log10(Math.Max(this.topYMax, LogFloorUsd)) : this.topYMax;
+- CumulativeValue · method · L299-L300 — private double CumulativeValue(decimal cumulativeUsd) =>
+- ShapeForPoint · method · L302-L303 — private MarkerShape ShapeForPoint(CostTimelinePoint point) =>
+- RefreshLegend · method · L305-L326 — private void RefreshLegend(IReadOnlyList<CostAgentNode> allNodes)
+- Flatten · method · L328-L338 — private static IEnumerable<CostAgentNode> Flatten(CostAgentNode root)
+- OnShowAllEventsChanged · method · L340-L348 — private void OnShowAllEventsChanged(object sender, RoutedEventArgs e)
+- OnLogScaleChanged · method · L350-L359 — private void OnLogScaleChanged(object sender, RoutedEventArgs e)
+- OnShowAllClicked · method · L361-L361 — private void OnShowAllClicked(object sender, RoutedEventArgs e) => this.SetAllVisibility(true);
+- OnHideAllClicked · method · L363-L363 — private void OnHideAllClicked(object sender, RoutedEventArgs e) => this.SetAllVisibility(false);
+- SetAllVisibility · method · L365-L376 — private void SetAllVisibility(bool visible)
+- OnFitAllClicked · method · L378-L378 — private void OnFitAllClicked(object sender, RoutedEventArgs e) => this.ApplyXRange(0, this.lastKnownFullMaxColumn);
+- OnMouseWheel · method · L380-L390 — private void OnMouseWheel(object sender, MouseWheelEventArgs e)
+- OnPreviewMouseLeftButtonDown · method · L392-L399 — private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+- OnPreviewMouseMove · method · L401-L423 — private void OnPreviewMouseMove(object sender, MouseEventArgs e)
+- OnPreviewMouseLeftButtonUp · method · L425-L431 — private void OnPreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+- ApplyXRange · method · L433-L469 — private void ApplyXRange(double min, double max)
+- OnPlotMouseMove · method · L471-L518 — private void OnPlotMouseMove(object sender, MouseEventArgs e)
+- OnPlotMouseLeave · method · L520-L530 — private void OnPlotMouseLeave(object sender, MouseEventArgs e)
+- ShowTooltip · method · L532-L547 — private void ShowTooltip(IReadOnlyList<string> lines, Point position)
+- HideTooltip · method · L549-L552 — private void HideTooltip()
+- OnPlotMouseRightButtonUp · method · L554-L591 — private void OnPlotMouseRightButtonUp(object sender, MouseButtonEventArgs e)

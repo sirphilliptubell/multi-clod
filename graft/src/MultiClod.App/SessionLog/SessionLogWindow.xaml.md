@@ -1,0 +1,25 @@
+# src/MultiClod.App/SessionLog/SessionLogWindow.xaml.cs
+
+- SessionLogWindow · class · L20-L323 — public partial class SessionLogWindow : Window
+- ViewMode · enum · L32-L37 — private enum ViewMode
+- SessionLogWindow · method · L39-L65 — public SessionLogWindow(SessionNodeViewModel session, SessionCostMonitorService costMonitor, bool startInCostsView = false)
+- ShowCostsView · method · L70-L73 — public void ShowCostsView()
+- CreateMainSessionSource · method · L78-L83 — private SessionLogSourceViewModel CreateMainSessionSource()
+- ReadSidecarSummary · method · L88-L92 — private static SessionCostSummary ReadSidecarSummary(string jsonlPath)
+- OnSubagentFileCostUpdated · method · L94-L107 — private void OnSubagentFileCostUpdated(string filePath, SessionCostSummary summary)
+- StartWatchingSubagents · method · L109-L117 — private void StartWatchingSubagents()
+- GetSessionDir · method · L119-L123 — private string GetSessionDir()
+- OnListModeClicked · method · L125-L128 — private void OnListModeClicked(object sender, RoutedEventArgs e)
+- OnTreeModeClicked · method · L130-L133 — private void OnTreeModeClicked(object sender, RoutedEventArgs e)
+- OnCostsModeClicked · method · L135-L138 — private void OnCostsModeClicked(object sender, RoutedEventArgs e)
+- SetViewMode · method · L140-L165 — private void SetViewMode(ViewMode mode)
+- NavigateToListEntry · method · L170-L189 — private void NavigateToListEntry(string filePath, int lineOrdinal)
+- OnSubagentDiscovered · method · L191-L205 — private void OnSubagentDiscovered(SessionLogSourceViewModel source)
+- OnSessionPropertyChanged · method · L207-L252 — private void OnSessionPropertyChanged(object? sender, PropertyChangedEventArgs e)
+- OnMainSessionSelected · method · L254-L258 — private void OnMainSessionSelected(object sender, MouseButtonEventArgs e)
+- SelectMainSession · method · L260-L265 — private void SelectMainSession()
+- OnSubagentSelected · method · L267-L277 — private void OnSubagentSelected(object sender, SelectionChangedEventArgs e)
+- OnMainSessionContextMenuOpening · method · L279-L284 — private void OnMainSessionContextMenuOpening(object sender, ContextMenuEventArgs e)
+- OnSubagentsListMouseRightButtonDown · method · L286-L294 — private void OnSubagentsListMouseRightButtonDown(object sender, MouseButtonEventArgs e)
+- OnSubagentsListContextMenuOpening · method · L296-L307 — private void OnSubagentsListContextMenuOpening(object sender, ContextMenuEventArgs e)
+- ExploreToSource · method · L312-L322 — private static void ExploreToSource(SessionLogSourceViewModel source)

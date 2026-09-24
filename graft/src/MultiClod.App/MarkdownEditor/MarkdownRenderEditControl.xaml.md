@@ -1,0 +1,21 @@
+# src/MultiClod.App/MarkdownEditor/MarkdownRenderEditControl.xaml.cs
+
+- MarkdownRenderEditControl · class · L18-L250 — public partial class MarkdownRenderEditControl : UserControl
+- MarkdownRenderEditControl · method · L23-L26 — public MarkdownRenderEditControl()
+- Text · variable · L28-L28 — public string Text => this.RawEditor.Text;
+- IsDirty · variable · L30-L30 — public bool IsDirty { get; private set; }
+- IsEditing · variable · L32-L32 — public bool IsEditing { get; private set; }
+- DocumentDisplayName · variable · L34-L34 — public string DocumentDisplayName { get; set; } = "this document";
+- LeadingToolbarContent · variable · L42-L46 — public object? LeadingToolbarContent
+- SetOriginalText · method · L58-L69 — public void SetOriginalText(string text, bool startInEditMode = false)
+- MarkSaved · method · L76-L81 — public void MarkSaved()
+- ConfirmDiscardIfDirty · method · L89-L114 — public bool ConfirmDiscardIfDirty()
+- RefreshTheme · method · L120-L120 — public void RefreshTheme() => this.RenderMarkdown(this.RawEditor.Text);
+- MarkdownForeground · variable · L129-L130 — private static Brush MarkdownForeground =>
+- RenderMarkdown · method · L141-L147 — private void RenderMarkdown(string rawText)
+- ApplyForegroundToBlocks · method · L153-L190 — private static void ApplyForegroundToBlocks(IEnumerable<Block> blocks, bool insideOwnBackground)
+- ApplyForegroundToInlines · method · L192-L206 — private static void ApplyForegroundToInlines(IEnumerable<Inline> inlines, bool insideOwnBackground)
+- SetEditMode · method · L208-L215 — private void SetEditMode(bool editing)
+- OnEditToggleClick · method · L217-L229 — private void OnEditToggleClick(object sender, RoutedEventArgs e)
+- OnRawEditorTextChanged · method · L231-L239 — private void OnRawEditorTextChanged(object sender, TextChangedEventArgs e)
+- UpdateDirtyState · method · L241-L249 — private void UpdateDirtyState()

@@ -1,0 +1,45 @@
+# src/MultiClod.App/Frontmatter/FrontmatterEditorViewBase.cs
+
+- FrontmatterEditorViewBase · class · L34-L437 — internal abstract class FrontmatterEditorViewBase<TFrontmatter> : UserControl
+- FrontmatterEditorViewBase · method · L48-L52 — protected FrontmatterEditorViewBase(FrontmatterDocumentShape<TFrontmatter> shape, LeafNameValidator leafNameValidator)
+- IsDirty · variable · L54-L54 — public bool IsDirty => this.leftPanelDirty || this.yamlBoxDirty || this.BodyRenderEditControl.IsDirty;
+- LeafNameBox · variable · L60-L60 — protected abstract TextBox LeafNameBox { get; }
+- LeafNameErrorText · variable · L62-L62 — protected abstract TextBlock LeafNameErrorText { get; }
+- FrontmatterYamlTextBox · variable · L64-L64 — protected abstract TextBox FrontmatterYamlTextBox { get; }
+- FrontmatterYamlErrorTextBlock · variable · L66-L66 — protected abstract TextBlock FrontmatterYamlErrorTextBlock { get; }
+- StructuredFieldsHostPanel · variable · L68-L68 — protected abstract Panel StructuredFieldsHostPanel { get; }
+- StructuralFallbackNoticeElement · variable · L70-L70 — protected abstract UIElement StructuralFallbackNoticeElement { get; }
+- SaveButtonControl · variable · L72-L72 — protected abstract Button SaveButtonControl { get; }
+- BodyRenderEditControl · variable · L74-L74 — protected abstract MarkdownRenderEditControl BodyRenderEditControl { get; }
+- DocumentNoun · variable · L79-L79 — protected abstract string DocumentNoun { get; }
+- BodyDisplayName · variable · L82-L82 — protected abstract string BodyDisplayName { get; }
+- PopulateStructuredFieldsFromFrontmatter · method · L85-L85 — protected abstract void PopulateStructuredFieldsFromFrontmatter();
+- SyncFrontmatterFromLeftPanelFields · method · L88-L88 — protected abstract void SyncFrontmatterFromLeftPanelFields();
+- UpdateAllFieldDimming · method · L91-L91 — protected abstract void UpdateAllFieldDimming();
+- Document · variable · L93-L93 — protected FrontmatterDocument<TFrontmatter>? Document => this.document;
+- SuppressFieldEvents · method · L100-L105 — protected void SuppressFieldEvents(Action populateFields)
+- LoadDocument · method · L110-L110 — internal void LoadDocument(string filePath) => this.LoadInternal(FrontmatterDocument<TFrontmatter>.Load(filePath, this.shape));
+- LoadNewDocument · method · L117-L121 — internal void LoadNewDocument(string root)
+- TryNavigateAway · method · L130-L152 — internal bool TryNavigateAway()
+- RefreshTheme · method · L154-L158 — internal void RefreshTheme()
+- LoadInternal · method · L160-L182 — private void LoadInternal(FrontmatterDocument<TFrontmatter> loaded)
+- OnTextFieldChanging · method · L186-L196 — protected void OnTextFieldChanging(object sender, TextChangedEventArgs e)
+- OnToggleFieldCommitted · method · L198-L208 — protected void OnToggleFieldCommitted(object sender, RoutedEventArgs e)
+- OnFieldCommitted · method · L210-L210 — protected void OnFieldCommitted(object sender, SelectionChangedEventArgs e) => this.CommitFieldChange();
+- OnFieldCommitted · method · L215-L215 — protected void OnFieldCommitted(object sender, KeyEventArgs e) => this.CommitFieldChange();
+- CommitFieldChange · method · L217-L227 — private void CommitFieldChange()
+- SyncFrontmatterFromLeftPanel · method · L229-L247 — private void SyncFrontmatterFromLeftPanel()
+- RefreshFrontmatterYamlBoxFromDocument · method · L249-L263 — private void RefreshFrontmatterYamlBoxFromDocument()
+- OnFrontmatterYamlTextChanged · method · L271-L302 — protected void OnFrontmatterYamlTextChanged(object sender, TextChangedEventArgs e)
+- ShowFrontmatterYamlError · method · L304-L308 — private void ShowFrontmatterYamlError(string message)
+- HideFrontmatterYamlError · method · L310-L310 — private void HideFrontmatterYamlError() => this.FrontmatterYamlErrorTextBlock.Visibility = Visibility.Collapsed;
+- OnLeafNameTextChanged · method · L314-L334 — protected void OnLeafNameTextChanged(object sender, TextChangedEventArgs e)
+- ShowLeafNameError · method · L336-L340 — private void ShowLeafNameError(string message)
+- HideLeafNameError · method · L342-L342 — private void HideLeafNameError() => this.LeafNameErrorText.Visibility = Visibility.Collapsed;
+- UpdateFieldDimming · method · L346-L357 — protected void UpdateFieldDimming(Control control)
+- ResolveForeground · method · L359-L360 — protected Brush ResolveForeground(bool isDefault) =>
+- OnBodyRenderEditDirtyChanged · method · L364-L364 — protected void OnBodyRenderEditDirtyChanged(object sender, EventArgs e) => this.UpdateSaveEnabled();
+- UpdateSaveEnabled · method · L366-L378 — private void UpdateSaveEnabled()
+- OnSaveClick · method · L380-L380 — protected void OnSaveClick(object sender, RoutedEventArgs e) => this.Save();
+- OnPreviewKeyDown · method · L382-L389 — protected void OnPreviewKeyDown(object sender, KeyEventArgs e)
+- Save · method · L391-L436 — private void Save()

@@ -1,0 +1,42 @@
+# tests/MultiClod.App.Tests/TerminalSessionTests.cs
+
+- TerminalSessionTests · class · L8-L510 — public sealed class TerminalSessionTests
+- ApplyTitle_SessionIdOnly_SetsObservedClaudeSessionIdOnly · method · L10-L21 — [Test]
+- ApplyTitle_ActivityOnly_StillUpdatesActivityNotSessionId · method · L23-L33 — [Test]
+- ApplyTitle_CombinedMarker_SetsBothSessionIdAndActivityFromOneTitle · method · L35-L48 — [Test]
+- ApplyTitle_RealTitle_StillUpdatesDetectedTitle · method · L50-L60 — [Test]
+- ApplyTitle_SessionIdThenNewOne_UpdatesToLatest · method · L62-L75 — [Test]
+- ApplyTitle_StopWithNoPendingTask_SetsDoneImmediately · method · L77-L88 — [Test]
+- ApplyTitle_StopWithBackgroundTaskRunning_DefersDoneUntilItFinishes · method · L90-L103 — [Test]
+- BackgroundTaskCount_TracksReportedValueAndRaisesPropertyChanged · method · L105-L128 — [Test]
+- ApplyTitle_StopWithNoBackgroundTasks_SetsDoneImmediately · method · L130-L141 — [Test]
+- ApplyTitle_MultipleBackgroundTasks_WaitsForAllToFinish · method · L143-L157 — [Test]
+- ApplyTitle_BackgroundCountIsLevelNotDelta_SoALostSignalSelfCorrects · method · L159-L177 — [Test]
+- ApplyTitle_StopWithoutBackgroundCount_KeepsLastKnownCount · method · L179-L193 — [Test]
+- ApplyTitle_StickyNeedsInputWithBackgroundTask_StaysNeedsInput · method · L195-L212 — [Test]
+- ApplyTitle_PermissionPromptAfterTurnEnded_DoesNotClobberBackgroundSpinner · method · L214-L234 — [Test]
+- ApplyTitle_PermissionPromptDuringTurn_StillShowsNeedsInput · method · L236-L253 — [Test]
+- ApplyTitle_StaleStopFromOlderTurn_DoesNotClobberNewerWorking · method · L255-L275 — [Test]
+- ApplyTitle_StopWithNoPromptId_StillCompletesCurrentTurn · method · L277-L290 — [Test]
+- HandleInterruptDetected_WhileWorking_SetsInterrupted · method · L292-L301 — [Test]
+- HandleInterruptDetected_WhileNeedsInput_IsNoOp · method · L303-L314 — [Test]
+- HandleInterruptDetected_WhileDone_IsNoOp · method · L316-L327 — [Test]
+- HandleInterruptDetected_WithPendingBackgroundTask_DoesNotLaterFlipToDone · method · L329-L345 — [Test]
+- ClearLatchedActivity_WhileInterrupted_ResetsToIdle · method · L347-L357 — [Test]
+- HandleApiErrorDetected_WhileWorking_SetsError · method · L359-L368 — [Test]
+- HandleApiErrorDetected_WhileNeedsInput_StillSetsError · method · L370-L383 — [Test]
+- HandleApiErrorDetected_WithPendingBackgroundTask_DoesNotLaterFlipToDone · method · L385-L399 — [Test]
+- ClearLatchedActivity_WhileError_ResetsToIdle · method · L401-L411 — [Test]
+- ApplyTitle_NewTurnAfterApiError_ClearsError · method · L413-L423 — [Test]
+- ShouldPersistActivity_ReflectsWhetherActivityIsWorking · method · L425-L436 — [Test]
+- ShouldPersistActivity_WhileInterrupted_IsTrue · method · L438-L447 — [Test]
+- ShouldPersistActivity_WhileError_IsTrue · method · L449-L458 — [Test]
+- SessionActivitySounds_CueFor_MapsEveryActivity · method · L460-L473 — [Test]
+- FakeSessionHost · class · L478-L509 — private sealed class FakeSessionHost : ISessionHost
+- Pane · variable · L480-L480 — public ITerminalPane Pane => throw new NotSupportedException();
+- State · variable · L482-L482 — public SessionState State => SessionState.NotStarted;
+- LastExitCode · variable · L484-L484 — public int? LastExitCode => null;
+- LastOutputTail · variable · L486-L486 — public string LastOutputTail => string.Empty;
+- Start · method · L498-L500 — public void Start(TerminalLaunchOptions options)
+- Stop · method · L502-L504 — public void Stop()
+- Dispose · method · L506-L508 — public void Dispose()

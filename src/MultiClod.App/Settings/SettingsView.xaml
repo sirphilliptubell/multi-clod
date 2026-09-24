@@ -139,6 +139,29 @@
             <TextBlock Text="Default state of that window's own checkbox - still overridable per deletion there."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="UseWorktreeRootFolderToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnUseWorktreeRootFolderToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Put all worktrees in one shared folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </StackPanel>
+            <TextBlock Text="When off (default), a new worktree lives in a &quot;.worktrees&quot; folder next to its own repo. When on, every worktree from every repo is created under the folder below instead, named &quot;&lt;repo&gt;.&lt;worktree name&gt;&quot; - e.g. picking &quot;C:\wt&quot; and naming a worktree &quot;stuff&quot; in &quot;my-repo&quot; creates &quot;C:\wt\my-repo.stuff&quot;."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+            <StackPanel x:Name="WorktreeRootFolderRow" Margin="24,0,0,4">
+                <TextBlock Text="Worktree root folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="WorktreeRootFolderBox" Grid.Column="0" IsReadOnly="True" />
+                    <Button Grid.Column="1" Content="Browse..." Click="OnBrowseWorktreeRootFolderClick" Margin="8,0,0,0" />
+                </Grid>
+            </StackPanel>
+            <TextBlock x:Name="WorktreeRootFolderDescription"
+                       Text="The shared folder new worktrees are created under."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="24,4,0,16" />
+
             <TextBlock Text="Aggregate Repositories" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

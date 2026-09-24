@@ -10,13 +10,22 @@ namespace MultiClod.App.Git;
 internal sealed class GitWorktreeAdapter : IGitWorktree
 {
     /// <summary>
-    /// The sibling-folder path a worktree named <paramref name="worktreeName"/> off
-    /// <paramref name="repoRoot"/> will live at - factored out of <see cref="TryCreate"/> so
-    /// SessionProvisioningService can know a Provisioning session's WorkingDirectory up front,
-    /// before `git worktree add` has actually run (or even started).
+    /// The not-yet-existing path a worktree named <paramref name="worktreeName"/> will live at -
+    /// factored out of <see cref="TryCreate"/> so SessionProvisioningService can know a
+    /// Provisioning session's WorkingDirectory up front, before `git worktree add` has actually
+    /// run (or even started). Sibling-folder form (<paramref name="worktreeRootFolder"/> null/
+    /// empty): repoRoot "C:\git\multi-clod" with worktreeName "fix-login" becomes
+    /// "C:\git\multi-clod.worktrees\fix-login". Centralized form (<paramref name="worktreeRootFolder"/>
+    /// set, e.g. "C:\wt"): every repo's worktrees land side by side there instead, disambiguated by
+    /// <paramref name="repositoryName"/> - "C:\wt\multi-clod.fix-login".
     /// </summary>
-    public static string ComputeWorktreePath(string repoRoot, string worktreeName)
+    public static string ComputeWorktreePath(string repoRoot, string worktreeName, string repositoryName, string? worktreeRootFolder)
     {
+        if (!string.IsNullOrEmpty(worktreeRootFolder))
+        {
+            return Path.Combine(worktreeRootFolder, $"{repositoryName}.{worktreeName}");
+        }
+
         var trimmedRoot = repoRoot.TrimEnd('\\', '/');
         var worktreesRoot = trimmedRoot + ".worktrees";
         return Path.Combine(worktreesRoot, worktreeName);
@@ -24,17 +33,16 @@ internal sealed class GitWorktreeAdapter : IGitWorktree
 
     /// <summary>
     /// Creates a new local branch named <paramref name="worktreeName"/> off <paramref name="baseBranch"/>
-    /// (e.g. "origin/main"), checked out into a fresh worktree at a sibling folder of the repo -
-    /// repoRoot "C:\git\multi-clod" with worktreeName "fix-login" becomes
-    /// "C:\git\multi-clod.worktrees\fix-login", keeping every worktree out of the main repo's own
-    /// working tree entirely. On failure, <paramref name="worktreePath"/> is empty and
-    /// <paramref name="error"/> is git's own message (or ours, if the parent folder couldn't be
-    /// created) - shown as-is in AddSessionDialog rather than re-interpreted, since git's own
-    /// wording (e.g. "branch already exists") is already the clearest explanation available.
+    /// (e.g. "origin/main"), checked out into a fresh worktree at the path
+    /// <see cref="ComputeWorktreePath"/> computes for the same arguments. On failure,
+    /// <paramref name="worktreePath"/> is empty and <paramref name="error"/> is git's own message
+    /// (or ours, if the parent folder couldn't be created) - shown as-is in AddSessionDialog
+    /// rather than re-interpreted, since git's own wording (e.g. "branch already exists") is
+    /// already the clearest explanation available.
     /// </summary>
-    public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
+    public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
     {
-        worktreePath = ComputeWorktreePath(repoRoot, worktreeName);
+        worktreePath = ComputeWorktreePath(repoRoot, worktreeName, repositoryName, worktreeRootFolder);
         var worktreesRoot = Path.GetDirectoryName(worktreePath)!;
 
         try

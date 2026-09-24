@@ -1,0 +1,25 @@
+# src/MultiClod.App/Skills/SkillFrontmatter.cs
+
+- SkillFrontmatter · class · L12-L77 — internal sealed class SkillFrontmatter : FrontmatterMapping
+- SkillFrontmatter · method · L29-L32 — internal SkillFrontmatter(YamlMappingNode mapping)
+- CreateEmpty · method · L34-L34 — internal static SkillFrontmatter CreateEmpty() => new(new YamlMappingNode());
+- Name · variable · L36-L36 — internal string? Name => this.GetString(NameKey);
+- Description · variable · L38-L38 — internal string? Description => this.GetString(DescriptionKey);
+- WhenToUse · variable · L40-L40 — internal string? WhenToUse => this.GetString(WhenToUseKey);
+- ArgumentHint · variable · L42-L42 — internal string? ArgumentHint => this.GetString(ArgumentHintKey);
+- DisableModelInvocation · variable · L44-L44 — internal bool DisableModelInvocation => this.GetBool(DisableModelInvocationKey, defaultValue: false);
+- UserInvocable · variable · L46-L46 — internal bool UserInvocable => this.GetBool(UserInvocableKey, defaultValue: true);
+- AllowedTools · variable · L48-L48 — internal IReadOnlyList<string> AllowedTools => this.GetListOrString(AllowedToolsKey);
+- DisallowedTools · variable · L50-L50 — internal IReadOnlyList<string> DisallowedTools => this.GetListOrString(DisallowedToolsKey);
+- Model · variable · L52-L52 — internal string? Model => this.GetString(ModelKey);
+- Effort · variable · L54-L54 — internal string? Effort => this.GetString(EffortKey);
+- SetName · method · L56-L56 — internal void SetName(string? value) => this.SetOrRemoveScalar(NameKey, value);
+- SetDescription · method · L58-L58 — internal void SetDescription(string? value) => this.SetOrRemoveScalar(DescriptionKey, value);
+- SetWhenToUse · method · L60-L60 — internal void SetWhenToUse(string? value) => this.SetOrRemoveScalar(WhenToUseKey, value);
+- SetArgumentHint · method · L62-L62 — internal void SetArgumentHint(string? value) => this.SetOrRemoveScalar(ArgumentHintKey, value);
+- SetDisableModelInvocation · method · L64-L65 — internal void SetDisableModelInvocation(bool value) =>
+- SetUserInvocable · method · L67-L68 — internal void SetUserInvocable(bool value) =>
+- SetAllowedTools · method · L70-L70 — internal void SetAllowedTools(IReadOnlyList<string> values) => this.SetListOrString(AllowedToolsKey, values);
+- SetDisallowedTools · method · L72-L72 — internal void SetDisallowedTools(IReadOnlyList<string> values) => this.SetListOrString(DisallowedToolsKey, values);
+- SetModel · method · L74-L74 — internal void SetModel(string? value) => this.SetOrRemoveScalar(ModelKey, value);
+- SetEffort · method · L76-L76 — internal void SetEffort(string? value) => this.SetOrRemoveScalar(EffortKey, value);

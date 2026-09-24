@@ -1,0 +1,25 @@
+# src/MultiClod.App/TerminalSession.cs
+
+- TerminalSession · class · L15-L314 — public sealed class TerminalSession : INotifyPropertyChanged
+- TerminalSession · method · L55-L64 — public TerminalSession(string workingDirectory, ISessionHost host, SessionActivity initialActivity = SessionActivity.Idle)
+- WorkingDirectory · variable · L68-L68 — public string WorkingDirectory { get; }
+- Host · variable · L70-L70 — public ISessionHost Host { get; }
+- State · variable · L72-L76 — public SessionState State
+- StatusText · variable · L78-L82 — public string StatusText
+- StatusBrush · variable · L84-L88 — public Brush StatusBrush
+- IsHollow · variable · L90-L94 — public bool IsHollow
+- DetectedTitle · variable · L98-L102 — public string? DetectedTitle
+- Activity · variable · L107-L107 — public SessionActivity Activity => this.tracker.Activity;
+- ShouldPersistActivity · variable · L115-L115 — public bool ShouldPersistActivity => this.Activity != SessionActivity.Working;
+- BackgroundTaskCount · variable · L121-L121 — public int BackgroundTaskCount => this.tracker.OutstandingBackgroundTasks;
+- ObservedClaudeSessionId · variable · L127-L131 — public Guid? ObservedClaudeSessionId
+- ClearLatchedActivity · method · L136-L136 — public void ClearLatchedActivity() => this.MutateActivity(t => t.MarkSeen());
+- MutateActivity · method · L143-L158 — private void MutateActivity(Action<SessionActivityTracker> change)
+- OnHostTitleChanged · method · L160-L165 — private void OnHostTitleChanged(object? sender, string title)
+- ApplyTitle · method · L169-L230 — internal void ApplyTitle(string title)
+- OnHostInterruptDetected · method · L232-L237 — private void OnHostInterruptDetected(object? sender, EventArgs e)
+- HandleInterruptDetected · method · L241-L252 — internal void HandleInterruptDetected()
+- OnHostApiErrorDetected · method · L254-L258 — private void OnHostApiErrorDetected(object? sender, EventArgs e)
+- HandleApiErrorDetected · method · L266-L266 — internal void HandleApiErrorDetected() => this.MutateActivity(t => t.OnApiErrorDetected());
+- OnHostStateChanged · method · L268-L302 — private void OnHostStateChanged(object? sender, SessionState state)
+- SetField · method · L304-L313 — private void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

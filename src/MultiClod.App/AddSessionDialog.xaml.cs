@@ -27,6 +27,11 @@ public partial class AddSessionDialog : Window
     private readonly bool checkoutSubmodulesByDefault;
     private readonly bool checkoutSubmodulesRecursivelyByDefault;
 
+    // Null when AppSettings.UseWorktreeRootFolder is off - see MainWindow.OnAddSession, which
+    // collapses the two settings into this single already-resolved value before constructing this
+    // dialog, so it stays agnostic of the toggle/path split.
+    private readonly string? worktreeRootFolder;
+
     // True until the user types into NameBox themselves - see OnNameTextChanged. Keeps the name
     // field in sync with whichever folder is currently chosen (matching the old wizard's
     // auto-name-from-folder behavior) without ever overwriting something the user actually typed.
@@ -65,7 +70,7 @@ public partial class AddSessionDialog : Window
     // assignment doesn't re-filter the list down to just the newly selected item.
     private bool suppressBranchTextChanged;
 
-    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault)
+    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault, string? worktreeRootFolder)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
@@ -73,6 +78,7 @@ public partial class AddSessionDialog : Window
         this.useWorktreeByDefault = useWorktreeByDefault;
         this.checkoutSubmodulesByDefault = checkoutSubmodulesByDefault;
         this.checkoutSubmodulesRecursivelyByDefault = checkoutSubmodulesRecursivelyByDefault;
+        this.worktreeRootFolder = worktreeRootFolder;
         this.SetFolder(defaultFolder);
 
         this.Loaded += (_, _) =>
@@ -344,7 +350,7 @@ public partial class AddSessionDialog : Window
             // Only the submodule-checkout path is backgrounded (see AddSessionIntent's remarks) -
             // a plain worktree creation is normally fast enough that today's synchronous behavior
             // is still the simpler choice, so it stays exactly as it was.
-            if (!this.worktreeModel.TryCreateWorktree(repoRoot, worktreeName, baseBranch, out var workingDirectory, out var error))
+            if (!this.worktreeModel.TryCreateWorktree(repoRoot, worktreeName, baseBranch, this.worktreeRootFolder, out var workingDirectory, out var error))
             {
                 this.ShowError(error);
                 return;
@@ -355,7 +361,8 @@ public partial class AddSessionDialog : Window
             return;
         }
 
-        var deterministicWorktreePath = GitWorktreeAdapter.ComputeWorktreePath(repoRoot, worktreeName);
+        var repositoryName = this.worktreeModel.GetRepositoryName(repoRoot);
+        var deterministicWorktreePath = GitWorktreeAdapter.ComputeWorktreePath(repoRoot, worktreeName, repositoryName, this.worktreeRootFolder);
         this.Intent = new AddSessionIntent(name, deterministicWorktreePath, repoRoot, worktreeName, baseBranch, CheckoutSubmodules: true, checkoutRecursively);
         this.DialogResult = true;
     }
