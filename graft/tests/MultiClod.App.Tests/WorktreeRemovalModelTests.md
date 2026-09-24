@@ -36,6 +36,6 @@
 - RemoveResult · variable · L251-L251 — public bool RemoveResult { get; set; }
 - RemoveError · variable · L253-L253 — public string RemoveError { get; set; } = string.Empty;
 - LastRepoRoot · variable · L255-L255 — public string? LastRepoRoot { get; private set; }
-- TryCreate · method · L257-L262 — public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, out string worktreePath, out string error)
+- TryCreate · method · L257-L262 — public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
 - TryRemove · method · L264-L269 — public bool TryRemove(string repoRoot, string worktreePath, out string error)
 - TryCheckoutSubmodules · method · L271-L275 — public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)

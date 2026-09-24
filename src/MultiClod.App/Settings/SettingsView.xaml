@@ -74,6 +74,14 @@
             <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="ShowWorktreeGlyphToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnShowWorktreeGlyphToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Show worktree glyph in session tree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Shows a faded tree glyph next to a session's cost when its working directory is a git worktree."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}"
                               Click="OnWorktreeToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <TextBlock Text="Start new sessions with a git worktree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />

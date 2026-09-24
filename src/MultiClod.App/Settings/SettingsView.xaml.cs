@@ -51,6 +51,12 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? UseWorktreeByDefaultChanged;
 
     /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it
+    /// and pushes it live into Git\WorktreeGlyphDisplaySettings.Instance.
+    /// </summary>
+    internal event EventHandler<bool>? ShowWorktreeGlyphChanged;
+
+    /// <summary>
     /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
     /// Read by AddSessionDialog as the default state of its own "Check out submodules" checkbox.
     /// </summary>
@@ -157,6 +163,7 @@ public partial class SettingsView : UserControl
         this.suppressChangeEvents = true;
         this.ShiftEnterToggle.IsChecked = settings.UseShiftEnterForNewline;
         this.DefaultRootFolderBox.Text = settings.DefaultRootFolder ?? string.Empty;
+        this.ShowWorktreeGlyphToggle.IsChecked = settings.ShowWorktreeGlyph;
         this.WorktreeToggle.IsChecked = settings.UseWorktreeByDefault;
         this.CheckoutSubmodulesByDefaultToggle.IsChecked = settings.CheckoutSubmodulesByDefault;
         this.CheckoutSubmodulesRecursivelyByDefaultToggle.IsChecked = settings.CheckoutSubmodulesRecursivelyByDefault;
@@ -247,6 +254,16 @@ public partial class SettingsView : UserControl
 
         this.DefaultRootFolderBox.Text = dialog.FolderName;
         this.DefaultRootFolderChanged?.Invoke(this, dialog.FolderName);
+    }
+
+    private void OnShowWorktreeGlyphToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.ShowWorktreeGlyphChanged?.Invoke(this, this.ShowWorktreeGlyphToggle.IsChecked == true);
     }
 
     private void OnWorktreeToggleClick(object sender, RoutedEventArgs e)

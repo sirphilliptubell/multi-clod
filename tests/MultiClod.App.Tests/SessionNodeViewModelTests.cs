@@ -104,6 +104,23 @@ public sealed class SessionNodeViewModelTests
         await Assert.That(node.Activity).IsEqualTo(SessionActivity.Error);
     }
 
+    [Test]
+    public async Task UpdateIsWorktree_DefaultsFalse_ThenReflectsLatestDetection()
+    {
+        // Mirrors MainWindow.RefreshWorktreeGlyph's fire-and-forget detection: a brand-new node
+        // starts out not known to be a worktree, and is flipped once the background git check
+        // reports back.
+        var node = new SessionNodeViewModel(Guid.NewGuid(), Guid.NewGuid(), "test", Path.GetTempPath(), hasBeenStarted: false);
+
+        await Assert.That(node.IsWorktree).IsFalse();
+
+        node.UpdateIsWorktree(true);
+        await Assert.That(node.IsWorktree).IsTrue();
+
+        node.UpdateIsWorktree(false);
+        await Assert.That(node.IsWorktree).IsFalse();
+    }
+
     // Minimal ISessionHost stub - same shape as TerminalSessionTests' own, kept file-local since
     // it's only a few lines and neither test file needs the other's helpers.
     private sealed class FakeSessionHost : ISessionHost

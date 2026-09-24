@@ -10,6 +10,7 @@
         xmlns:context="clr-namespace:MultiClod.App.Context"
         xmlns:settings="clr-namespace:MultiClod.App.Settings"
         xmlns:costs="clr-namespace:MultiClod.App.Costs"
+        xmlns:git="clr-namespace:MultiClod.App.Git"
         xmlns:sys="clr-namespace:System.Windows;assembly=PresentationFramework"
         mc:Ignorable="d"
         Title="Multi-Clod" Height="600" Width="1000"
@@ -472,9 +473,19 @@
                                 on the shared TreeNodeViewModel base - a project row binds
                                 harmlessly.
                             -->
-                            <costs:CostBadge Grid.Row="0" Grid.Column="2" CostText="{Binding CostBadgeText}"
-                                              BreakdownText="{Binding CostBreakdownText}"
-                                              HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <!--
+                                Glyph + badge share this cell (rather than each binding its own
+                                Grid.Column) so they lay out as a single right-aligned unit - the
+                                glyph only ever makes sense immediately to the left of the cost it
+                                annotates, never floating on its own.
+                            -->
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal"
+                                        HorizontalAlignment="Right" Margin="0,0,8,0">
+                                <git:WorktreeGlyph IsWorktree="{Binding IsWorktree}" />
+                                <costs:CostBadge CostText="{Binding CostBadgeText}"
+                                                  BreakdownText="{Binding CostBreakdownText}"
+                                                  VerticalAlignment="Center" />
+                            </StackPanel>
                             <ItemsPresenter x:Name="ItemsHost" Grid.Column="1" Grid.ColumnSpan="2" Grid.Row="1" />
                         </Grid>
                         <ControlTemplate.Triggers>

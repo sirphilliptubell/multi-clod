@@ -1,6 +1,6 @@
 # src/MultiClod.App/Persistence/AppSettings.cs
 
-- AppSettings · class · L13-L158 — public sealed record AppSettings
+- AppSettings · class · L13-L174 — public sealed record AppSettings
 - Theme · variable · L18-L18 — public AppTheme Theme { get; init; } = AppTheme.Dark;
 - UseShiftEnterForNewline · variable · L25-L25 — public bool UseShiftEnterForNewline { get; init; }
 - DefaultRootFolder · variable · L32-L32 — public string? DefaultRootFolder { get; init; }
@@ -18,3 +18,5 @@
 - AggregateRepositoryMinimumSubmoduleCount · variable · L138-L138 — public int AggregateRepositoryMinimumSubmoduleCount { get; init; } = 2;
 - AggregateRepositoryPatterns · variable · L149-L149 — public IReadOnlyList<string> AggregateRepositoryPatterns { get; init; } = ["*"];
 - AutoCloseWorktreeDeletionProgressWindow · variable · L157-L157 — public bool AutoCloseWorktreeDeletionProgressWindow { get; init; }
+- UseWorktreeRootFolder · variable · L165-L165 — public bool UseWorktreeRootFolder { get; init; }
+- WorktreeRootFolder · variable · L173-L173 — public string? WorktreeRootFolder { get; init; }

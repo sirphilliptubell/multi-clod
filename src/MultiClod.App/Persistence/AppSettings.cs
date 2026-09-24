@@ -171,4 +171,12 @@ public sealed record AppSettings
     /// off.
     /// </summary>
     public string? WorktreeRootFolder { get; init; }
+
+    /// <summary>
+    /// Shows a faded tree glyph next to a session's cost badge when its working directory is a
+    /// linked git worktree - see Git\WorktreeGlyphDisplaySettings, the app-wide live-bindable flag
+    /// this is pushed into. Defaults to true, matching ShowCosts, since it's a passive at-a-glance
+    /// indicator rather than something that changes app behavior.
+    /// </summary>
+    public bool ShowWorktreeGlyph { get; init; } = true;
 }

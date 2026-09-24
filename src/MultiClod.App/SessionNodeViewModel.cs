@@ -31,6 +31,7 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
     private string? provisioningLogPath;
     private bool provisioningCheckoutRecursive;
     private bool isDeletingWorktree;
+    private bool isWorktree;
 
     public SessionNodeViewModel(
         Guid id,
@@ -217,6 +218,23 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
             this.RaisePropertyChanged(nameof(this.IsDeletingWorktree));
             this.RaisePropertyChanged(nameof(this.ToolTipText));
         }
+    }
+
+    // Real backing state overriding TreeNodeViewModel's always-false default. In-memory only, like
+    // IsDeletingWorktree - re-detected (via MainWindow.RefreshWorktreeGlyph, backed by
+    // WorktreeRemovalModel.IsWorktree) rather than persisted, since a session's WorkingDirectory
+    // could in principle stop or start being a linked worktree outside the app between runs.
+    public override bool IsWorktree => this.isWorktree;
+
+    internal void UpdateIsWorktree(bool isWorktree)
+    {
+        if (this.isWorktree == isWorktree)
+        {
+            return;
+        }
+
+        this.isWorktree = isWorktree;
+        this.RaisePropertyChanged(nameof(this.IsWorktree));
     }
 
     /// <summary>

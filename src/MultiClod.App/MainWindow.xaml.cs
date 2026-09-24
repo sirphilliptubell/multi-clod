@@ -331,6 +331,7 @@ public partial class MainWindow : Window
         this.SettingsView.DefaultPermissionModeChanged += this.OnDefaultPermissionModeChanged;
         this.SettingsView.ThemeChanged += this.OnThemeChanged;
         this.SettingsView.ShowCostsChanged += this.OnShowCostsChanged;
+        this.SettingsView.ShowWorktreeGlyphChanged += this.OnShowWorktreeGlyphChanged;
         this.SettingsView.DisableMouseCopyChanged += this.OnDisableMouseCopyChanged;
         this.SettingsView.RemapCtrlZForUndoChanged += this.OnRemapCtrlZForUndoChanged;
         this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
@@ -352,6 +353,18 @@ public partial class MainWindow : Window
         // Seeds the live-bindable flag every cost badge across the app reads from - see
         // CostDisplaySettings' remarks. Every later toggle flows through OnShowCostsChanged instead.
         CostDisplaySettings.Instance.ShowCosts = this.appSettings.ShowCosts;
+
+        // Seeds the live-bindable flag the session tree's worktree glyph reads from - see
+        // WorktreeGlyphDisplaySettings' remarks. Every later toggle flows through
+        // OnShowWorktreeGlyphChanged instead.
+        WorktreeGlyphDisplaySettings.Instance.ShowGlyph = this.appSettings.ShowWorktreeGlyph;
+
+        // Eager, same rationale as the cost-registration loop above - every session's worktree
+        // status is known as soon as the tree loads rather than only once first rendered.
+        foreach (var session in this.controller.AllSessionNodes())
+        {
+            this.RefreshWorktreeGlyph(session);
+        }
 
         // Best-effort - see ClaudeSessionHooksInstaller.SettingsFilePath, which LaunchSession
         // checks before appending --settings, so a failed write here just forgoes activity icons.
@@ -1055,6 +1068,16 @@ public partial class MainWindow : Window
         // one flag (via CostVisibilityConverter) - setting it here is the entire live-push, no
         // per-session/per-window loop needed like OnUseShiftEnterForNewlineChanged's.
         CostDisplaySettings.Instance.ShowCosts = showCosts;
+    }
+
+    private void OnShowWorktreeGlyphChanged(object? sender, bool showWorktreeGlyph)
+    {
+        this.PersistSetting(s => s with { ShowWorktreeGlyph = showWorktreeGlyph });
+
+        // Every worktree glyph in the tree is bound to this one flag (via
+        // WorktreeGlyphVisibilityConverter) - setting it here is the entire live-push, same as
+        // OnShowCostsChanged's CostDisplaySettings push.
+        WorktreeGlyphDisplaySettings.Instance.ShowGlyph = showWorktreeGlyph;
     }
 
     // No live push to already-running sessions - like DefaultPermissionModeChanged, this is only
@@ -2539,6 +2562,7 @@ public partial class MainWindow : Window
             var session = this.controller.AddSession(parent, intent.SessionName, intent.WorkingDirectory);
             parent.IsExpanded = true;
             session.IsSelected = true;
+            this.RefreshWorktreeGlyph(session);
             return;
         }
 
@@ -2578,6 +2602,7 @@ public partial class MainWindow : Window
         {
             case ProvisioningOutcome.Succeeded:
                 this.controller.MarkProvisioningSucceeded(session);
+                this.RefreshWorktreeGlyph(session);
                 ProvisioningLogPaths.TryDelete(session.ProvisioningLogPath);
                 if (this.provisioningLogWindows.TryGet(sessionId, out var succeededWindow))
                 {
@@ -2656,6 +2681,7 @@ public partial class MainWindow : Window
 
         var imported = this.controller.ImportSession(parent, result.SummaryOrSessionId, result.WorkingDirectory, result.ParentSessionId);
         this.costMonitor.RegisterSession(imported);
+        this.RefreshWorktreeGlyph(imported);
     }
 
     private void OnRename(TreeNodeViewModel node)
@@ -2912,6 +2938,22 @@ public partial class MainWindow : Window
             this.worktreeChecksInProgress.Remove(sessionId);
             progressWindow?.Close();
         }
+    }
+
+    /// <summary>
+    /// Detects whether <paramref name="session"/>'s working directory is currently a linked git
+    /// worktree, off the UI thread since WorktreeRemovalModel.IsWorktree spawns two git.exe
+    /// processes - see GitRepositoryAdapter.IsLinkedWorktree. Safe to call repeatedly for the same
+    /// session (e.g. right after its worktree finishes provisioning), since it always reflects the
+    /// folder's current on-disk state rather than a one-time decision.
+    /// </summary>
+    private void RefreshWorktreeGlyph(SessionNodeViewModel session)
+    {
+        ThreadPool.QueueUserWorkItem(_ =>
+        {
+            var isWorktree = this.worktreeRemovalModel.IsWorktree(session.WorkingDirectory);
+            this.Dispatcher.Invoke(() => session.UpdateIsWorktree(isWorktree));
+        });
     }
 
     /// <summary>
@@ -3256,6 +3298,7 @@ public partial class MainWindow : Window
         var uncategorized = this.controller.GetOrCreateUncategorized();
         var name = FolderDisplayName.GetName(directory);
         var session = this.controller.AddSession(uncategorized, name, directory);
+        this.RefreshWorktreeGlyph(session);
 
         // Launch unconditionally here rather than relying on selection to trigger it via
         // OnTreeSelectedItemChanged: selecting session below only takes effect once its
