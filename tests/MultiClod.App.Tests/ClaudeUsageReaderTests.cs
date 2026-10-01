@@ -57,5 +57,35 @@ public sealed class ClaudeUsageReaderTests
         await Assert.That(line).IsNull();
     }
 
+    [Test]
+    public async Task TryRead_LineWithId_ReadsMessageId()
+    {
+        const string json = """
+            {"type":"assistant","timestamp":"2026-07-16T20:53:27.143Z",
+             "message":{"id":"msg_01Abc123","model":"claude-sonnet-5",
+               "usage":{"input_tokens":2,"output_tokens":158,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}
+            """;
+
+        var line = ClaudeUsageReader.TryRead(Parse(json));
+
+        await Assert.That(line).IsNotNull();
+        await Assert.That(line!.MessageId).IsEqualTo("msg_01Abc123");
+    }
+
+    [Test]
+    public async Task TryRead_LineWithoutId_MessageIdIsEmpty()
+    {
+        const string json = """
+            {"type":"assistant","timestamp":"2026-07-16T20:53:27.143Z",
+             "message":{"model":"claude-sonnet-5",
+               "usage":{"input_tokens":2,"output_tokens":158,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}
+            """;
+
+        var line = ClaudeUsageReader.TryRead(Parse(json));
+
+        await Assert.That(line).IsNotNull();
+        await Assert.That(line!.MessageId).IsEqualTo(string.Empty);
+    }
+
     private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement.Clone();
 }

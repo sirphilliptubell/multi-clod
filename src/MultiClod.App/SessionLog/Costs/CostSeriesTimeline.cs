@@ -21,6 +21,7 @@ internal sealed class CostSeriesTimeline
     private readonly string filePath;
     private readonly List<CostTimelinePoint> points = new();
     private readonly Dictionary<string, decimal?> costByModel = new(StringComparer.Ordinal);
+    private readonly HashSet<string> seenMessageIds = new(StringComparer.Ordinal);
     private decimal cumulativeUsd;
     private int nextOrdinal;
 
@@ -57,11 +58,20 @@ internal sealed class CostSeriesTimeline
 
         if (parsed.TypeValue == "assistant" && ClaudeUsageReader.TryRead(parsed.Root) is { ModelSlug.Length: > 0 } usageLine)
         {
-            var cost = ClaudeCostCalculator.TryComputeUsd(usageLine.ModelSlug, usageLine.Usage, timestamp);
+            // One API turn with several content blocks (e.g. text + tool_use) is written as
+            // multiple consecutive JSONL lines that each repeat that turn's full message.usage -
+            // without this, every such turn would plot once per content block instead of once per
+            // turn. The duplicate still gets a point (it's a real line in the file) but a zero,
+            // known delta so the graph/legend don't move for it.
+            var isDuplicateMessage = usageLine.MessageId.Length > 0 && !this.seenMessageIds.Add(usageLine.MessageId);
+            var cost = isDuplicateMessage ? 0m : ClaudeCostCalculator.TryComputeUsd(usageLine.ModelSlug, usageLine.Usage, timestamp);
             var delta = cost ?? 0m;
             this.cumulativeUsd += delta;
 
-            StickyNullCostAccumulator.Accumulate(this.costByModel, usageLine.ModelSlug, cost);
+            if (!isDuplicateMessage)
+            {
+                StickyNullCostAccumulator.Accumulate(this.costByModel, usageLine.ModelSlug, cost);
+            }
 
             var point = new CostTimelinePoint(
                 this.agentId, this.filePath, ordinal, bucketKey, timestamp.Value,

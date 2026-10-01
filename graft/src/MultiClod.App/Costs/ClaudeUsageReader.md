@@ -1,6 +1,6 @@
 # src/MultiClod.App/Costs/ClaudeUsageReader.cs
 
-- ClaudeUsageLine · class · L12-L12 — internal sealed record ClaudeUsageLine(string ModelSlug, ClaudeUsage Usage, DateTimeOffset? Timestamp);
-- ClaudeUsageReader · class · L20-L64 — internal static class ClaudeUsageReader
-- TryRead · method · L22-L58 — public static ClaudeUsageLine? TryRead(JsonElement lineRoot)
-- GetLong · method · L60-L63 — private static long GetLong(JsonElement element, string propertyName) =>
+- ClaudeUsageLine · class · L17-L17 — internal sealed record ClaudeUsageLine(string ModelSlug, ClaudeUsage Usage, DateTimeOffset? Timestamp, string MessageId);
+- ClaudeUsageReader · class · L25-L73 — internal static class ClaudeUsageReader
+- TryRead · method · L27-L67 — public static ClaudeUsageLine? TryRead(JsonElement lineRoot)
+- GetLong · method · L69-L72 — private static long GetLong(JsonElement element, string propertyName) =>

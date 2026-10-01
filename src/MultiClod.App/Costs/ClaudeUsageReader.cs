@@ -8,8 +8,13 @@ namespace MultiClod.App.Costs;
 /// line has no message.usage at all (e.g. a user/tool_result line, or an assistant line that
 /// somehow lacks usage) - a present-but-unrecognized model slug still produces a line here; that's
 /// ClaudeCostCalculator's job to reject, not this reader's.
+///
+/// MessageId is message.id - a single API turn with several content blocks (e.g. text + tool_use)
+/// is written as multiple consecutive JSONL lines that each repeat that turn's full message.usage,
+/// so callers that sum cost across lines must dedupe by MessageId or they overcount per-turn usage
+/// once for every content block. Empty when the line has no "id" field.
 /// </summary>
-internal sealed record ClaudeUsageLine(string ModelSlug, ClaudeUsage Usage, DateTimeOffset? Timestamp);
+internal sealed record ClaudeUsageLine(string ModelSlug, ClaudeUsage Usage, DateTimeOffset? Timestamp, string MessageId);
 
 /// <summary>
 /// Reads message.model + message.usage off an already-parsed JSONL line root - the same JsonElement
@@ -34,6 +39,10 @@ internal static class ClaudeUsageReader
             ? modelProperty.GetString() ?? string.Empty
             : string.Empty;
 
+        var messageId = message.TryGetProperty("id", out var idProperty) && idProperty.ValueKind == JsonValueKind.String
+            ? idProperty.GetString() ?? string.Empty
+            : string.Empty;
+
         var inputTokens = GetLong(usage, "input_tokens");
         var outputTokens = GetLong(usage, "output_tokens");
         var cacheReadTokens = GetLong(usage, "cache_read_input_tokens");
@@ -54,7 +63,7 @@ internal static class ClaudeUsageReader
         }
 
         var normalizedUsage = new ClaudeUsage(inputTokens, outputTokens, cacheReadTokens, cache5m, cache1h);
-        return new ClaudeUsageLine(modelSlug, normalizedUsage, TranscriptTimestamp.TryRead(lineRoot));
+        return new ClaudeUsageLine(modelSlug, normalizedUsage, TranscriptTimestamp.TryRead(lineRoot), messageId);
     }
 
     private static long GetLong(JsonElement element, string propertyName) =>

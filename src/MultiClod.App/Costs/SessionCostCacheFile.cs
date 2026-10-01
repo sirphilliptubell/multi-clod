@@ -24,6 +24,13 @@ internal sealed class SessionCostCacheFile
     // full reparse just to re-derive it.
     public string? LastModelSlug { get; set; }
 
+    // message.id of every assistant line already folded into ModelCostsUsd, so a turn whose content
+    // blocks are split across several consecutive-ish JSONL lines (each repeating that turn's full
+    // usage) only gets priced once. Null (rather than an empty set) specifically marks a sidecar
+    // written before this field existed, so SessionCostFileProcessor can tell "never deduped, needs
+    // a full reparse to correct already-doubled totals" apart from "deduped, legitimately empty."
+    public HashSet<string>? SeenMessageIds { get; set; }
+
     // "<id>.jsonl" -> "<id>.mc.json"; "agent-<id>.jsonl" -> "agent-<id>.mc.json" - same rule for
     // both the main log and a subagent log, no special-casing needed.
     public static string SidecarPathFor(string jsonlPath) =>
