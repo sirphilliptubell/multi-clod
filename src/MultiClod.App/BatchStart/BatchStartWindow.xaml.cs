@@ -1,15 +1,21 @@
+using System;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.IO;
+using System.Linq;
 using System.Windows;
 using ClosedXML.Excel;
 using Microsoft.Win32;
+using MultiClod.App.Git;
 using MultiClod.App.Native;
 
 namespace MultiClod.App.BatchStart;
 
 public partial class BatchStartWindow : Window
 {
-    private readonly ObservableCollection<BatchStartParsedRow> rows = new();
+    private readonly ObservableCollection<BatchStartRowViewModel> rows = new();
+    private readonly BatchStartPlanningModel planningModel = new(new GitRepositoryAdapter());
+    private string defaultDirectory = string.Empty;
 
     public BatchStartWindow()
     {
@@ -60,6 +66,26 @@ public partial class BatchStartWindow : Window
         this.LoadWorkbook(dialog.FileName);
     }
 
+    private void OnSetDefaultDirectoryClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose the default working directory",
+            InitialDirectory = Directory.Exists(this.defaultDirectory) ? this.defaultDirectory : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        this.defaultDirectory = dialog.FolderName;
+        this.DefaultDirectoryText.Text = $"Default directory (used for rows with a blank Directory): {this.defaultDirectory}";
+
+        this.planningModel.RevalidateAll(this.rows, this.defaultDirectory);
+        this.RefreshMissingDirectoriesUi();
+    }
+
     private void LoadWorkbook(string filePath)
     {
         try
@@ -75,13 +101,24 @@ public partial class BatchStartWindow : Window
             }
 
             this.HideError();
-            this.rows.Clear();
-            foreach (var row in parsedRows)
+
+            foreach (var existingRow in this.rows)
             {
+                existingRow.PropertyChanged -= this.OnRowPropertyChanged;
+            }
+
+            this.rows.Clear();
+            foreach (var parsedRow in parsedRows)
+            {
+                var row = new BatchStartRowViewModel(parsedRow);
+                row.PropertyChanged += this.OnRowPropertyChanged;
                 this.rows.Add(row);
             }
 
             this.LoadedFileText.Text = $"{Path.GetFileName(filePath)} - {parsedRows.Count} session(s)";
+
+            this.planningModel.RevalidateAll(this.rows, this.defaultDirectory);
+            this.RefreshMissingDirectoriesUi();
         }
         catch (Exception ex)
         {
@@ -90,6 +127,31 @@ public partial class BatchStartWindow : Window
             // surface as a friendly error rather than crash the window.
             this.ShowError($"Could not read \"{Path.GetFileName(filePath)}\": {ex.Message}");
         }
+    }
+
+    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName != nameof(BatchStartRowViewModel.Directory) || sender is not BatchStartRowViewModel row)
+        {
+            return;
+        }
+
+        this.planningModel.RevalidateRow(row, this.defaultDirectory);
+        this.RefreshMissingDirectoriesUi();
+    }
+
+    private void RefreshMissingDirectoriesUi()
+    {
+        var missingCount = this.planningModel.CountMissingDirectories(this.rows);
+        if (missingCount == 0)
+        {
+            this.CreateDirectoriesCheckBox.Visibility = Visibility.Collapsed;
+            this.CreateDirectoriesCheckBox.IsChecked = false;
+            return;
+        }
+
+        this.CreateDirectoriesCheckBox.Visibility = Visibility.Visible;
+        this.CreateDirectoriesCheckBox.Content = $"Create {missingCount} missing director{(missingCount == 1 ? "y" : "ies")}";
     }
 
     private void ShowError(string message)
