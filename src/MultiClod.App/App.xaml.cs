@@ -148,10 +148,10 @@ public partial class App : Application {
 		_ = this.RunPipeServerAsync(this.pipeServerCancellation.Token);
 
 		// Fire-and-forget: never blocks showing the window. A partial/failed install just means
-		// the context menu (or, for DeeplinkInstaller, the multi-clod:// link) doesn't work until
+		// the context menu (or, for UrlProtocolInstaller, the multi-clod:// / multiclod:// links) don't work until
 		// the next successful launch retries it - see FromHereInstaller's own doc comment.
 		_ = Task.Run(FromHereInstaller.Install);
-		_ = Task.Run(DeeplinkInstaller.Install);
+		_ = Task.Run(UrlProtocolInstaller.Install);
 
 		this.updateCoordinator.StartPeriodicChecks(this.Dispatcher);
 
@@ -190,65 +190,36 @@ public partial class App : Application {
 		startupUpdateGate.WaitForCheckToFinish(CrashGraceMs);
 	}
 
-	// Recognizes both the existing "--from-here <dir>" startup form and a single multi-clod://
-	// launch argument (passed unquoted-but-whole by the shell that invoked us via the registry's
-	// "%1" command placeholder - see DeeplinkInstaller).
+	// Recognizes both the existing "--from-here <dir>" startup form and a single launch argument on
+	// any registered URL scheme (passed unquoted-but-whole by the shell that invoked us via the
+	// registry's "%1" command placeholder - see UrlProtocolInstaller). The link is forwarded raw,
+	// not parsed here: MainWindow parses it so a malformed link can be shown to the user instead
+	// of silently degrading to "just come to the foreground".
 	private static ActivationRequest? ParseActivationArgument(string[] args) {
 		if (args.Length == 2 && args[0] == "--from-here") {
 			return ActivationRequest.FromHere(args[1]);
 		}
 
-		if (args.Length == 1 && DeeplinkUri.TryParse(args[0], out var source)) {
-			return ActivationRequest.Deeplink(source);
+		if (args.Length == 1 && UrlProtocols.IsLinkArgument(args[0])) {
+			return ActivationRequest.UrlLink(args[0]);
 		}
 
 		return null;
 	}
 
-	// Wire format: one line, "FH\t<directory>" / "DL\t<url>", or empty for "just come to the
-	// foreground" (request is null). Kept deliberately simple (a single-char kind tag + tab) rather
-	// than e.g. JSON, since this pipe only ever carries this one shape between two copies of this
-	// same app.
+	// Wire format: see ActivationRequestPipeCodec.
 	private static void SendToRunningInstance(ActivationRequest? request) {
 		try {
 			using var client = new NamedPipeClientStream(".", FromHereProtocol.PipeName, PipeDirection.Out);
 			client.Connect(2000);
 
 			using var writer = new StreamWriter(client) { AutoFlush = true };
-			writer.WriteLine(EncodeActivationRequest(request));
+			writer.WriteLine(ActivationRequestPipeCodec.Encode(request));
 		}
 		catch (Exception ex) when (ex is IOException or TimeoutException or UnauthorizedAccessException) {
 			// No UI to report to yet - we haven't shown a window. Matches MultiClod.FromHere's
 			// own silent-failure policy for the same send.
 		}
-	}
-
-	private static string EncodeActivationRequest(ActivationRequest? request) {
-		if (request is not { } value) {
-			return string.Empty;
-		}
-
-		var tag = value.Kind == ActivationRequestKind.FromHere ? FromHereProtocol.FromHereTag : "DL";
-		return $"{tag}\t{value.Payload}";
-	}
-
-	private static ActivationRequest? DecodeActivationRequest(string? line) {
-		if (string.IsNullOrEmpty(line)) {
-			return null;
-		}
-
-		var separatorIndex = line.IndexOf('\t');
-		if (separatorIndex < 0) {
-			return null;
-		}
-
-		var tag = line[..separatorIndex];
-		var payload = line[(separatorIndex + 1)..];
-		return tag switch {
-			FromHereProtocol.FromHereTag => ActivationRequest.FromHere(payload),
-			"DL" => ActivationRequest.Deeplink(payload),
-			_ => null,
-		};
 	}
 
 	private async Task RunPipeServerAsync(CancellationToken cancellationToken) {
@@ -259,7 +230,7 @@ public partial class App : Application {
 
 				using var reader = new StreamReader(server);
 				var line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
-				var request = DecodeActivationRequest(line);
+				var request = ActivationRequestPipeCodec.Decode(line);
 
 				// Marshaled to the UI thread here (NamedPipeServerStream callbacks run on a
 				// background thread, same cross-thread discipline this repo already applies to

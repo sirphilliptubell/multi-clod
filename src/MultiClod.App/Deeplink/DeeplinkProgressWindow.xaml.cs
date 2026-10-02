@@ -10,10 +10,11 @@ namespace MultiClod.App.Deeplink;
 /// </summary>
 public partial class DeeplinkProgressWindow : Window, IProgress<DeeplinkFetchProgress>
 {
-    public DeeplinkProgressWindow(string source)
+    public DeeplinkProgressWindow(string source, string title = "Opening Session Log", string activity = "Downloading session")
     {
         this.InitializeComponent();
-        this.StatusText.Text = $"Downloading session from {source}...";
+        this.Title = title;
+        this.StatusText.Text = $"{activity} from {source}...";
     }
 
     public void Report(DeeplinkFetchProgress progress)

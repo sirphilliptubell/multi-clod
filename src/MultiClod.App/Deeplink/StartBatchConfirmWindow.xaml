@@ -1,0 +1,144 @@
+<Window x:Class="MultiClod.App.Deeplink.StartBatchConfirmWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:sys="clr-namespace:System.Windows;assembly=PresentationFramework"
+        Title="Start Batch" Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource Theme.Brush.WindowBackground}">
+    <!-- Same per-window theme overrides (and ComboBox retemplate) as AddSessionDialog.xaml - see
+         the comment there for why the ComboBox needs a full template. -->
+    <Window.Resources>
+        <SolidColorBrush x:Key="{x:Static sys:SystemColors.HighlightBrushKey}" Color="{DynamicResource Theme.Color.Accent}" />
+        <SolidColorBrush x:Key="{x:Static sys:SystemColors.HighlightTextBrushKey}" Color="White" />
+        <SolidColorBrush x:Key="{x:Static sys:SystemColors.ControlBrushKey}" Color="{DynamicResource Theme.Color.SelectionUnfocusedBackground}" />
+        <SolidColorBrush x:Key="{x:Static sys:SystemColors.ControlTextBrushKey}" Color="{DynamicResource Theme.Color.SelectionUnfocusedForeground}" />
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+            <Setter Property="CaretBrush" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Brush.Border}" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+
+        <Style TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Brush.Border}" />
+            <Setter Property="Padding" Value="10,6" />
+        </Style>
+
+        <Style TargetType="ComboBoxItem">
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Bd" Background="{DynamicResource Theme.Brush.ControlBackground}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Brush.Accent}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+            <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Theme.Brush.Border}" />
+            <Setter Property="Padding" Value="8,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <ToggleButton x:Name="ToggleButton" Focusable="False" ClickMode="Press"
+                                          Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="24" />
+                                                </Grid.ColumnDefinitions>
+                                                <Path Grid.Column="1" Data="M0,0 L4,4 L8,0 Z" Fill="{DynamicResource Theme.Brush.PrimaryForeground}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Grid>
+                                        </Border>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
+                                              Content="{TemplateBinding SelectionBoxItem}"
+                                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Left" VerticalAlignment="Center" />
+                            <!-- Only rendered when IsEditable (see the trigger below) - required for
+                                 typing/searching to work at all: WPF's editable ComboBox looks for a
+                                 part named exactly PART_EditableTextBox in the template and silently
+                                 falls back to non-editable behavior if it's missing. Right margin
+                                 clears the 24px arrow column so typed text can't render under it. -->
+                            <TextBox x:Name="PART_EditableTextBox" Visibility="Hidden"
+                                     Background="Transparent" BorderThickness="0"
+                                     Foreground="{TemplateBinding Foreground}"
+                                     CaretBrush="{TemplateBinding Foreground}"
+                                     Margin="8,6,28,6" Padding="0"
+                                     HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                     IsReadOnly="{TemplateBinding IsReadOnly}" />
+                            <Popup x:Name="Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                                   PopupAnimation="Slide" IsOpen="{TemplateBinding IsDropDownOpen}">
+                                <Border Background="{DynamicResource Theme.Brush.ControlBackground}" BorderBrush="{DynamicResource Theme.Brush.Border}" BorderThickness="1"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" MaxHeight="200">
+                                    <ScrollViewer>
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsEditable" Value="True">
+                                <Setter TargetName="ContentSite" Property="Visibility" Value="Collapsed" />
+                                <Setter TargetName="PART_EditableTextBox" Property="Visibility" Value="Visible" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+    </Window.Resources>
+
+    <StackPanel Background="{DynamicResource Theme.Brush.WindowBackground}" Margin="16">
+        <TextBlock Text="A link wants to start a batch from this workbook:" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,6" />
+        <TextBox x:Name="SourceBox" IsReadOnly="True" TextWrapping="Wrap" />
+
+        <TextBlock x:Name="WarningText" Visibility="Collapsed" TextWrapping="Wrap"
+                   Foreground="{DynamicResource Theme.Brush.AccentCoral}" Margin="0,6,0,0" />
+
+        <TextBlock Text="Start the batch in project" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,14,0,4" />
+        <ComboBox x:Name="ProjectCombo" SelectionChanged="OnProjectSelectionChanged" />
+
+        <TextBox x:Name="NewProjectBox" Visibility="Collapsed" Margin="0,8,0,0" TextChanged="OnNewProjectTextChanged" />
+
+        <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap"
+                   Margin="0,6,0,0" Visibility="Collapsed" />
+
+        <TextBlock Text="Nothing is downloaded until you click Download and Open." TextWrapping="Wrap"
+                   Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" Margin="0,14,0,0" />
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="OkButton" Content="Download and Open" IsDefault="True" Click="OnOkClick" Margin="0,0,6,0" />
+            <Button Content="Cancel" Width="70" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

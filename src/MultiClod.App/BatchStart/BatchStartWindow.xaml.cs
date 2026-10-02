@@ -33,7 +33,8 @@ public partial class BatchStartWindow : Window
         bool checkoutSubmodulesByDefault,
         bool checkoutSubmodulesRecursivelyByDefault,
         IRepositoryInspector repository,
-        IWorktreeManager worktrees)
+        IWorktreeManager worktrees,
+        string? preloadWorkbookPath = null)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
@@ -47,6 +48,13 @@ public partial class BatchStartWindow : Window
         this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked = checkoutSubmodulesRecursivelyByDefault;
         this.WorktreeSubmoduleControls.Visibility = useWorktreesByDefault ? Visibility.Visible : Visibility.Collapsed;
         this.CheckoutSubmodulesRecursivelyPanel.Visibility = checkoutSubmodulesByDefault ? Visibility.Visible : Visibility.Collapsed;
+
+        // Loaded (not the ctor) so the load - and any header error it reports - goes through
+        // exactly the same path, and has a shown window to report into, as the Browse button.
+        if (preloadWorkbookPath is not null)
+        {
+            this.Loaded += async (_, _) => await this.LoadWorkbookAsync(preloadWorkbookPath);
+        }
     }
 
     /// <summary>Set by OnStartSessionsClick right before closing with DialogResult=true.</summary>

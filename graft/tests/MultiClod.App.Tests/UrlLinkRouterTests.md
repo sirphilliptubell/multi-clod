@@ -1,0 +1,24 @@
+# tests/MultiClod.App.Tests/UrlLinkRouterTests.cs
+
+- UrlLinkRouterTests · class · L8-L223 — public sealed class UrlLinkRouterTests
+- Batch · method · L10-L12 — private static string Batch(string uri, string? project = null, string scheme = "multiclod") =>
+- Parse_StartBatch_WorksOnBothSchemes · method · L16-L24 — [Test]
+- Parse_OpenSessionLog_WorksOnBothSchemes · method · L26-L36 — [Test]
+- Parse_ForeignScheme_IsRejectedWithoutExample · method · L38-L45 — [Test]
+- Parse_NotAUri_IsRejected · method · L47-L53 — [Test]
+- Parse_UnknownAction_ListsSupportedActions · method · L57-L65 — [Test]
+- Parse_OpenSessionLog_LocalPath_IsDecoded · method · L69-L77 — [Test]
+- Parse_OpenSessionLog_MissingOrEmptyUrl_RejectedWithExample · method · L79-L89 — [Test]
+- Parse_StartBatch_ProjectIsOptionalAndDecoded · method · L93-L99 — [Test]
+- Parse_StartBatch_UnencodedSourceFromDocsExample_IsAccepted · method · L101-L107 — [Test]
+- Parse_StartBatch_MissingUri_RejectedWithCopyableExample · method · L109-L120 — [Test]
+- Parse_StartBatch_DuplicateUri_IsRejected · method · L122-L130 — [Test]
+- Parse_StartBatch_NonXlsxPath_RejectedWithExample · method · L132-L143 — [Test]
+- Parse_StartBatch_XlsxPathIgnoresQueryAndCase · method · L145-L154 — [Test]
+- Parse_StartBatch_UncPath_IsAcceptedAsLocal · method · L156-L163 — [Test]
+- Parse_StartBatch_LocalPath_IsAcceptedAsLocal · method · L165-L172 — [Test]
+- Parse_StartBatch_FileUrl_IsNormalizedToPath · method · L174-L180 — [Test]
+- Parse_StartBatch_UnsupportedSourceScheme_IsRejected · method · L182-L189 — [Test]
+- Parse_StartBatch_RelativeSource_IsRejected · method · L191-L197 — [Test]
+- SourceKind_DrivesWarning · method · L201-L211 — [Test]
+- Actions_ExamplesRoundTripThroughTheRouter · method · L213-L222 — [Test]

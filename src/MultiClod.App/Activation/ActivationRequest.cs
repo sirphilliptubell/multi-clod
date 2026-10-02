@@ -7,13 +7,14 @@ namespace MultiClod.App.Activation;
 public enum ActivationRequestKind
 {
     FromHere,
-    Deeplink,
+    UrlLink,
 }
 
 /// <summary>
 /// A single activation request carried through <see cref="ActivationRequestQueue"/>: either a
-/// "from-here" working directory (Kind == FromHere, Payload is the directory) or a deeplink source
-/// (Kind == Deeplink, Payload is the raw url/path parsed from a multi-clod:// launch). A null
+/// "from-here" working directory (Kind == FromHere, Payload is the directory) or a clicked link
+/// (Kind == UrlLink, Payload is the raw multi-clod:// or multiclod:// URL, parsed later on the UI
+/// thread by UrlLinkRouter so a malformed link can be reported to the user). A null
 /// ActivationRequest? (not a case of this type) still means "just come to foreground" - see
 /// ActivationRequestQueue's own remarks.
 /// </summary>
@@ -21,5 +22,5 @@ public readonly record struct ActivationRequest(ActivationRequestKind Kind, stri
 {
     public static ActivationRequest FromHere(string directory) => new(ActivationRequestKind.FromHere, directory);
 
-    public static ActivationRequest Deeplink(string source) => new(ActivationRequestKind.Deeplink, source);
+    public static ActivationRequest UrlLink(string url) => new(ActivationRequestKind.UrlLink, url);
 }

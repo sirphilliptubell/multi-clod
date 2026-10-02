@@ -57,6 +57,10 @@ public partial class MainWindow : Window
     private readonly SessionLogWindowRegistry sessionLogWindows = new();
     private readonly DeeplinkImportWindowRegistry deeplinkWindows = new();
 
+    // Serializes link handling: one link's whole confirm/download/dialog flow at a time, held
+    // while any modal dialog is open - see UrlLinkGate. Built in the ctor (it captures this).
+    private readonly UrlLinkGate urlLinkGate;
+
     // Covers Move/Delete/Rename on the tree - see the three call sites below. In-memory only, not
     // persisted, so history is lost on restart same as any other unsaved UI state.
     private readonly UndoManager undoManager = new();
@@ -294,6 +298,11 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         this.InitializeComponent();
+
+        this.urlLinkGate = new UrlLinkGate(
+            () => !this.isModalDialogOpen,
+            this.HandleUrlLinkAsync,
+            ex => this.ShowUrlLinkError($"The link could not be handled: {ex.Message}", exampleUrl: null));
 
         DarkTitleBar.Apply(this);
 
@@ -2742,6 +2751,10 @@ public partial class MainWindow : Window
         finally
         {
             this.isModalDialogOpen = false;
+
+            // Posted rather than called so the closing dialog finishes unwinding first; picks up
+            // any link that arrived while this modal was open.
+            _ = this.Dispatcher.BeginInvoke(this.urlLinkGate.Drain);
         }
     }
 
@@ -2933,18 +2946,31 @@ public partial class MainWindow : Window
 
     private async void OnBatchStart(TreeNodeViewModel parent)
     {
+        await this.RunBatchStartAsync(() => parent, preloadWorkbookPath: null);
+    }
+
+    /// <summary>
+    /// Opens Batch Start and, if the user starts sessions, adds them under whatever
+    /// <paramref name="resolveParent"/> returns. The parent is resolved only AFTER the dialog
+    /// returns true, so a link that chose a not-yet-existing project creates it only when sessions
+    /// actually start - a cancelled window leaves the tree untouched.
+    /// </summary>
+    private async Task RunBatchStartAsync(Func<TreeNodeViewModel> resolveParent, string? preloadWorkbookPath)
+    {
         var dialog = new BatchStartWindow(
             this.appSettings.UseWorktreeByDefault,
             this.appSettings.CheckoutSubmodulesByDefault,
             this.appSettings.CheckoutSubmodulesRecursivelyByDefault,
             GitServices.Repository,
-            GitServices.Worktrees)
+            GitServices.Worktrees,
+            preloadWorkbookPath)
         { Owner = this };
         if (this.ShowModal(dialog) != true || dialog.Plans is not { } plans)
         {
             return;
         }
 
+        var parent = resolveParent();
         var worktreeRootFolder = this.appSettings.UseWorktreeRootFolder ? this.appSettings.WorktreeRootFolder : null;
         parent.IsExpanded = true;
 
@@ -3563,7 +3589,7 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Handles both the pipe-driven hand-off from an already-running instance and this same
-    /// process's own startup arguments (--from-here or a multi-clod:// deeplink) - see
+    /// process's own startup arguments (--from-here or a multi-clod:// / multiclod:// link) - see
     /// App.ActivationRequests. Always runs on the UI thread. A null request (or a plain
     /// double-click's already-consumed args) is still "come to the foreground" for an
     /// already-running instance being handed off to.
@@ -3583,8 +3609,8 @@ public partial class MainWindow : Window
             case { Kind: ActivationRequestKind.FromHere } fromHere:
                 this.HandleFromHereSession(fromHere.Payload);
                 break;
-            case { Kind: ActivationRequestKind.Deeplink } deeplink:
-                this.HandleDeeplinkRequest(deeplink.Payload);
+            case { Kind: ActivationRequestKind.UrlLink } link:
+                this.urlLinkGate.Offer(link.Payload);
                 break;
         }
     }
@@ -3616,11 +3642,36 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Fetches/extracts/classifies a deeplinked session zip and opens it in a read-only
+    /// Routes one clicked link (queued by <see cref="urlLinkGate"/>) to its action. Anything the
+    /// router rejects, and any fetch/parse failure inside an action, ends in the same error dialog.
+    /// </summary>
+    private async Task HandleUrlLinkAsync(string url)
+    {
+        switch (UrlLinkRouter.Parse(url))
+        {
+            case RejectedLink rejected:
+                this.ShowUrlLinkError(rejected.Reason, rejected.ExampleUrl);
+                break;
+            case OpenSessionLogLink openSessionLog:
+                await this.HandleOpenSessionLogLinkAsync(openSessionLog.Source);
+                break;
+            case StartBatchLink startBatch:
+                await this.HandleStartBatchLinkAsync(startBatch);
+                break;
+        }
+    }
+
+    private void ShowUrlLinkError(string reason, string? exampleUrl)
+    {
+        this.ShowModal(new UrlLinkErrorWindow(reason, exampleUrl) { Owner = this });
+    }
+
+    /// <summary>
+    /// Fetches/extracts/classifies a linked session zip and opens it in a read-only
     /// DeeplinkImportWindow - see Deeplink/DeeplinkImportCoordinator. Re-triggering a source that
     /// already has a window open just focuses it instead of re-running the whole pipeline.
     /// </summary>
-    private async void HandleDeeplinkRequest(string source)
+    private async Task HandleOpenSessionLogLinkAsync(string source)
     {
         var key = DeeplinkSourceKey.Normalize(source);
         if (this.deeplinkWindows.TryFocus(key))
@@ -3628,7 +3679,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var progressWindow = new DeeplinkProgressWindow(source) { Owner = this };
+        var progressWindow = new DeeplinkProgressWindow(source, "Opening Session Log", "Downloading session") { Owner = this };
         progressWindow.Show();
 
         try
@@ -3642,14 +3693,87 @@ public partial class MainWindow : Window
             this.deeplinkWindows.Register(key, window);
             window.Show();
         }
-        catch (DeeplinkImportException ex)
+        catch (Exception ex) when (ex is DeeplinkImportException or IOException or UnauthorizedAccessException)
         {
-            progressWindow.ShowError(source, ex.Message);
+            progressWindow.Close();
+            this.ShowUrlLinkError($"Couldn't open the session from {source}:\n{ex.Message}", exampleUrl: null);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+    }
+
+    /// <summary>
+    /// sessions/start/batch: confirm (nothing is fetched before this) -> download the workbook into
+    /// the import area -> open Batch Start under the chosen project with it already loaded. The
+    /// user still reviews the grid and clicks Start Sessions.
+    /// </summary>
+    private async Task HandleStartBatchLinkAsync(StartBatchLink link)
+    {
+        var entries = StartBatchProjectPicker.BuildEntries(
+            this.controller.RootNodes.OfType<ProjectNodeViewModel>().Select(p => p.Name));
+        var initial = StartBatchProjectPicker.Initial(entries, link.ProjectName, this.GetSelectedProjectName());
+
+        var confirm = new StartBatchConfirmWindow(
+            link,
+            entries,
+            initial,
+            candidate => this.controller.ValidateProjectName(candidate, excludingSelf: null))
+        { Owner = this };
+        if (this.ShowModal(confirm) != true || confirm.Choice is not { } choice)
         {
-            progressWindow.ShowError(source, ex.Message);
+            return;
         }
+
+        string workbookPath;
+        var progressWindow = new DeeplinkProgressWindow(link.Source, "Downloading Batch Workbook", "Downloading workbook") { Owner = this };
+        progressWindow.Show();
+        try
+        {
+            var importDirectory = DeeplinkImportStorage.GetImportDirectory(DeeplinkSourceKey.Normalize(link.Source));
+            Directory.CreateDirectory(importDirectory);
+            workbookPath = Path.Combine(importDirectory, "batch-start.xlsx");
+
+            await DeeplinkSourceFetcher.FetchToFileAsync(link.Source, workbookPath, progressWindow, CancellationToken.None);
+            WorkbookDownload.EnsureLooksLikeWorkbook(workbookPath, link.Source);
+            progressWindow.Close();
+        }
+        catch (Exception ex) when (ex is DeeplinkImportException or IOException or UnauthorizedAccessException)
+        {
+            progressWindow.Close();
+            this.ShowUrlLinkError($"Couldn't get the workbook from {link.Source}:\n{ex.Message}", exampleUrl: null);
+            return;
+        }
+
+        await this.RunBatchStartAsync(() => this.ResolveStartBatchProject(choice), workbookPath);
+    }
+
+    private TreeNodeViewModel ResolveStartBatchProject(StartBatchProjectChoice choice)
+    {
+        if (choice.NewProjectName is { } newName)
+        {
+            return this.controller.AddProject(newName);
+        }
+
+        var name = choice.ExistingProjectName!;
+        if (string.Equals(name, ProjectNodeViewModel.UncategorizedName, StringComparison.OrdinalIgnoreCase))
+        {
+            return this.controller.GetOrCreateUncategorized();
+        }
+
+        return this.controller.RootNodes.OfType<ProjectNodeViewModel>()
+            .FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase))
+            ?? this.controller.GetOrCreateUncategorized();
+    }
+
+    // The project that owns whatever is selected in the Sessions tree - the selected project
+    // itself, or a session's/nested node's top-level project - or null when nothing is selected.
+    private string? GetSelectedProjectName()
+    {
+        var node = this.Tree.SelectedItem as TreeNodeViewModel;
+        while (node is not null and not ProjectNodeViewModel)
+        {
+            node = node.Parent;
+        }
+
+        return (node as ProjectNodeViewModel)?.Name;
     }
 
     // Selected bubbles from any selected descendant, so without this guard a session becoming

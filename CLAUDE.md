@@ -25,7 +25,8 @@ tree/list panel - just a canvas of persisted toggles/fields, e.g. default root f
 usage, Claude permission mode, and app theme). Releases are packaged
 with Velopack (`vpk`) and published as GitHub Releases on this repo (via
 `.github/workflows/release.yml`, triggered by pushing a `vX.Y.Z` tag); running instances auto-update
-from there.
+from there. The app also registers `multi-clod://` and `multiclod://` URL protocols (one registry
+and one router, so every link action works on both schemes) - see `docs/url-protocols.md`.
 
 ## Git access
 

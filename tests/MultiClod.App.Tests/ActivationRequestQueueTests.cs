@@ -68,15 +68,15 @@ public sealed class ActivationRequestQueueTests
     }
 
     [Test]
-    public async Task Post_DeeplinkRequest_PassesThrough()
+    public async Task Post_UrlLinkRequest_PassesThrough()
     {
         var queue = new ActivationRequestQueue();
         var received = new List<ActivationRequest?>();
         queue.Attach(received.Add);
 
-        queue.Post(ActivationRequest.Deeplink("https://example.com/session.zip"));
+        queue.Post(ActivationRequest.UrlLink("multiclod://open-session-log?url=x"));
 
         await Assert.That(received).Count().IsEqualTo(1);
-        await Assert.That(received[0]).IsEqualTo(ActivationRequest.Deeplink("https://example.com/session.zip"));
+        await Assert.That(received[0]).IsEqualTo(ActivationRequest.UrlLink("multiclod://open-session-log?url=x"));
     }
 }
