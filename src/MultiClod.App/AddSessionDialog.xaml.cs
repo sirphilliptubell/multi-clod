@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
@@ -50,11 +51,27 @@ public partial class AddSessionDialog : Window
     // app-wide default.
     private bool worktreeDefaultApplied;
 
-    // Set by UpdateWorktreeSection whenever FolderBox points at a real git repo, null otherwise -
+    // Set by UpdateWorktreeSectionAsync whenever FolderBox points at a real git repo, null otherwise -
     // reused by OnAddClick so it doesn't need to re-resolve the same repo root a second time.
     private string? currentRepoRoot;
 
-    private readonly WorktreeSectionModel worktreeModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+    private readonly WorktreeSectionModel worktreeModel;
+
+    // The in-flight (or last completed) UpdateWorktreeSectionAsync. Folder changes start it without
+    // being able to wait (a constructor and a Browse click handler have nothing to await it with),
+    // so OnAddClick awaits it before reading currentRepoRoot/allBranches - otherwise an Add clicked
+    // right after a folder change could act on the previous folder's repo state.
+    private Task worktreeSectionUpdate = Task.CompletedTask;
+
+    // Bumped by every UpdateWorktreeSectionAsync, so one superseded by a newer folder (a second
+    // Browse before the first finished) can tell it is stale after each await and drop its result
+    // instead of overwriting the newer folder's branches.
+    private int worktreeSectionVersion;
+
+    // True from the moment Add is clicked until its (possibly slow) `git worktree add` finishes.
+    // OnClosing refuses to close while set: dismissing the dialog mid-creation would leave a
+    // worktree on disk that no session was ever created for.
+    private bool isAdding;
 
     // Backs BranchCombo's ItemsSource (via a CollectionView, so typing can filter without
     // re-querying git) and lets OnAddClick recognize a fully-typed branch name that was never
@@ -70,11 +87,15 @@ public partial class AddSessionDialog : Window
     // assignment doesn't re-filter the list down to just the newly selected item.
     private bool suppressBranchTextChanged;
 
-    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault, string? worktreeRootFolder)
+    // Internal (not public, unlike the class itself) since WorktreeSectionModel is internal - CS0051
+    // would otherwise reject a public constructor exposing a less-accessible type. MainWindow is
+    // the only caller and lives in this same assembly either way.
+    internal AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault, string? worktreeRootFolder, WorktreeSectionModel worktreeModel)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
 
+        this.worktreeModel = worktreeModel;
         this.useWorktreeByDefault = useWorktreeByDefault;
         this.checkoutSubmodulesByDefault = checkoutSubmodulesByDefault;
         this.checkoutSubmodulesRecursivelyByDefault = checkoutSubmodulesRecursivelyByDefault;
@@ -103,7 +124,7 @@ public partial class AddSessionDialog : Window
             this.suppressNameTextChanged = false;
         }
 
-        this.UpdateWorktreeSection(folder);
+        this.worktreeSectionUpdate = this.UpdateWorktreeSectionAsync(folder);
     }
 
     /// <summary>
@@ -111,13 +132,20 @@ public partial class AddSessionDialog : Window
     /// repo, and (per the explicit git-branches-can-differ-per-folder requirement) refreshes
     /// BranchCombo every time this runs, not just when the checkbox happens to be checked.
     /// </summary>
-    private void UpdateWorktreeSection(string folder)
+    private async Task UpdateWorktreeSectionAsync(string folder)
     {
-        var isGitRepo = this.worktreeModel.TryDetectRepo(folder, out var repoRoot);
-        this.currentRepoRoot = isGitRepo ? repoRoot : null;
-        this.WorktreeSection.Visibility = isGitRepo ? Visibility.Visible : Visibility.Collapsed;
+        var version = ++this.worktreeSectionVersion;
 
-        if (isGitRepo)
+        var repoRoot = await this.worktreeModel.TryDetectRepoAsync(folder);
+        if (version != this.worktreeSectionVersion)
+        {
+            return;
+        }
+
+        this.currentRepoRoot = repoRoot;
+        this.WorktreeSection.Visibility = repoRoot is not null ? Visibility.Visible : Visibility.Collapsed;
+
+        if (repoRoot is not null)
         {
             if (!this.worktreeDefaultApplied)
             {
@@ -127,7 +155,13 @@ public partial class AddSessionDialog : Window
                 this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked = this.checkoutSubmodulesRecursivelyByDefault;
             }
 
-            this.RefreshBranches(repoRoot);
+            var branchOptions = await this.worktreeModel.GetBranchOptionsAsync(repoRoot);
+            if (version != this.worktreeSectionVersion)
+            {
+                return;
+            }
+
+            this.ApplyBranches(branchOptions);
         }
         else
         {
@@ -152,10 +186,8 @@ public partial class AddSessionDialog : Window
         this.SizeToContent = SizeToContent.Height;
     }
 
-    private void RefreshBranches(string repoRoot)
+    private void ApplyBranches(BranchOptions branchOptions)
     {
-        var branchOptions = this.worktreeModel.GetBranchOptions(repoRoot);
-
         this.allBranches.Clear();
         this.allBranches.AddRange(branchOptions.Branches);
 
@@ -291,39 +323,79 @@ public partial class AddSessionDialog : Window
 
     /// <summary>
     /// Validates the form and closes with the collected <see cref="Intent"/> - this dialog no
-    /// longer runs `git worktree add`/`git submodule update` itself (both can now be slow, and
-    /// blocking the whole modal dialog on them was the reason this feature exists). The caller
-    /// (MainWindow.OnAddSession) creates the session immediately with the worktree's deterministic,
-    /// not-yet-existing path and hands the actual git work to SessionProvisioningService.
+    /// longer runs `git worktree add`/`git submodule update` itself for the submodule-checkout case
+    /// (both can now be slow, and blocking the whole modal dialog on them was the reason this
+    /// feature exists). The caller (MainWindow.OnAddSession) creates the session immediately with
+    /// the worktree's deterministic, not-yet-existing path and hands the actual git work to
+    /// SessionProvisioningService. A plain worktree creation (no submodules) is normally fast, so it
+    /// still runs here - now awaited, with Add disabled and closing blocked until it finishes.
     /// </summary>
-    private void OnAddClick(object sender, RoutedEventArgs e)
+    private async void OnAddClick(object sender, RoutedEventArgs e)
     {
+        var addButton = (Button)sender;
+        addButton.IsEnabled = false;
+        this.isAdding = true;
+
+        AddSessionIntent? intent;
+        try
+        {
+            intent = await this.BuildIntentAsync();
+        }
+        finally
+        {
+            // Reset before DialogResult is assigned below: OnClosing refuses to close while isAdding.
+            this.isAdding = false;
+            addButton.IsEnabled = true;
+        }
+
+        if (intent is not null)
+        {
+            this.Intent = intent;
+            this.DialogResult = true;
+        }
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        if (this.isAdding)
+        {
+            e.Cancel = true;
+        }
+
+        base.OnClosing(e);
+    }
+
+    /// <summary>Null when validation failed (the error is already shown) or creating the worktree failed.</summary>
+    private async Task<AddSessionIntent?> BuildIntentAsync()
+    {
+        // Folder changes kick off the repo/branch lookup without waiting for it, so settle it first -
+        // currentRepoRoot and allBranches below must describe the folder that is actually chosen now.
+        await this.worktreeSectionUpdate;
+
         var name = this.NameBox.Text.Trim();
         if (name.Length == 0)
         {
             this.ShowError("Session name cannot be empty.");
-            return;
+            return null;
         }
 
         var folder = this.FolderBox.Text.Trim();
         if (folder.Length == 0 || !Directory.Exists(folder))
         {
             this.ShowError("Choose a valid folder.");
-            return;
+            return null;
         }
 
         if (this.WorktreeCheckBox.IsChecked != true)
         {
-            this.Intent = new AddSessionIntent(name, folder, RepoRoot: null, WorktreeName: null, BaseBranch: null, CheckoutSubmodules: false, CheckoutSubmodulesRecursively: false);
-            this.DialogResult = true;
-            return;
+            return new AddSessionIntent(name, folder, RepoRoot: null, WorktreeName: null, BaseBranch: null, CheckoutSubmodules: false, CheckoutSubmodulesRecursively: false);
         }
 
         var worktreeName = this.WorktreeNameBox.Text.Trim();
         if (worktreeName.Length == 0)
         {
             this.ShowError("Worktree name cannot be empty.");
-            return;
+            return null;
         }
 
         // BranchCombo is editable so a user can search-and-type instead of picking with the
@@ -333,13 +405,13 @@ public partial class AddSessionDialog : Window
         if (!this.allBranches.Contains(baseBranch))
         {
             this.ShowError("Choose a branch to create the worktree from.");
-            return;
+            return null;
         }
 
         if (this.currentRepoRoot is not { } repoRoot)
         {
             this.ShowError("The selected folder is not inside a git repository.");
-            return;
+            return null;
         }
 
         var checkoutSubmodules = this.CheckoutSubmodulesCheckBox.IsChecked == true;
@@ -348,23 +420,21 @@ public partial class AddSessionDialog : Window
         if (!checkoutSubmodules)
         {
             // Only the submodule-checkout path is backgrounded (see AddSessionIntent's remarks) -
-            // a plain worktree creation is normally fast enough that today's synchronous behavior
-            // is still the simpler choice, so it stays exactly as it was.
-            if (!this.worktreeModel.TryCreateWorktree(repoRoot, worktreeName, baseBranch, this.worktreeRootFolder, out var workingDirectory, out var error))
+            // a plain worktree creation is normally fast enough that creating it here is still the
+            // simpler choice.
+            var created = await this.worktreeModel.CreateWorktreeAsync(repoRoot, worktreeName, baseBranch, this.worktreeRootFolder);
+            if (!created.Success)
             {
-                this.ShowError(error);
-                return;
+                this.ShowError(created.Error);
+                return null;
             }
 
-            this.Intent = new AddSessionIntent(name, workingDirectory, RepoRoot: null, WorktreeName: null, BaseBranch: null, CheckoutSubmodules: false, CheckoutSubmodulesRecursively: false);
-            this.DialogResult = true;
-            return;
+            return new AddSessionIntent(name, created.WorktreePath, RepoRoot: null, WorktreeName: null, BaseBranch: null, CheckoutSubmodules: false, CheckoutSubmodulesRecursively: false);
         }
 
-        var repositoryName = this.worktreeModel.GetRepositoryName(repoRoot);
-        var deterministicWorktreePath = GitWorktreeAdapter.ComputeWorktreePath(repoRoot, worktreeName, repositoryName, this.worktreeRootFolder);
-        this.Intent = new AddSessionIntent(name, deterministicWorktreePath, repoRoot, worktreeName, baseBranch, CheckoutSubmodules: true, checkoutRecursively);
-        this.DialogResult = true;
+        var repositoryName = await this.worktreeModel.GetRepositoryNameAsync(repoRoot);
+        var deterministicWorktreePath = this.worktreeModel.ComputeWorktreePath(repoRoot, worktreeName, repositoryName, this.worktreeRootFolder);
+        return new AddSessionIntent(name, deterministicWorktreePath, repoRoot, worktreeName, baseBranch, CheckoutSubmodules: true, checkoutRecursively);
     }
 
     private void ShowError(string message)

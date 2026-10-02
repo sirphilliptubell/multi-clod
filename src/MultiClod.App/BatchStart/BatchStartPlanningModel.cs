@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using MultiClod.App.Git;
+using MultiClod.Git.Operations;
 
 namespace MultiClod.App.BatchStart;
 
@@ -13,14 +16,14 @@ namespace MultiClod.App.BatchStart;
 /// once. Caches repo/branch detection by resolved directory so an N-row batch sharing one default
 /// directory only shells out to git once, not once per row.
 /// </summary>
-internal sealed class BatchStartPlanningModel(IGitRepository repository, IGitWorktree worktree)
+internal sealed class BatchStartPlanningModel(IRepositoryInspector repository, IWorktreeManager worktrees)
 {
-    private readonly WorktreeSectionModel worktreeSectionModel = new(repository, worktree);
+    private readonly WorktreeSectionModel worktreeSectionModel = new(repository, worktrees);
     private readonly Dictionary<string, (bool IsRepo, string? RepoRoot)> repoDetectionCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, BranchOptions> branchOptionsCache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, IReadOnlyList<string>> localBranchesCache = new(StringComparer.OrdinalIgnoreCase);
 
-    internal void RevalidateRow(BatchStartRowViewModel row, string defaultDirectory, bool useWorktrees)
+    internal async Task RevalidateRowAsync(BatchStartRowViewModel row, string defaultDirectory, bool useWorktrees, CancellationToken cancellationToken = default)
     {
         var resolvedDirectory = row.Directory.Length > 0 ? row.Directory : defaultDirectory;
         row.ResolvedDirectory = resolvedDirectory;
@@ -37,8 +40,8 @@ internal sealed class BatchStartPlanningModel(IGitRepository repository, IGitWor
 
         if (!this.repoDetectionCache.TryGetValue(resolvedDirectory, out var cached))
         {
-            var isRepo = repository.TryGetRepoRoot(resolvedDirectory, out var repoRoot);
-            cached = (isRepo, isRepo ? repoRoot : null);
+            var repoRoot = await repository.TryGetRepoRootAsync(resolvedDirectory, cancellationToken);
+            cached = (repoRoot is not null, repoRoot);
             this.repoDetectionCache[resolvedDirectory] = cached;
         }
 
@@ -56,13 +59,13 @@ internal sealed class BatchStartPlanningModel(IGitRepository repository, IGitWor
             return;
         }
 
-        var branchOptions = this.GetBranchOptionsCached(repoRootForBranches);
+        var branchOptions = await this.GetBranchOptionsCachedAsync(repoRootForBranches, cancellationToken);
         row.AvailableBranches = branchOptions.Branches;
         var fromBranch = row.FromBranch.Length > 0 ? row.FromBranch : branchOptions.PreselectedBranch ?? string.Empty;
         row.EffectiveFromBranch = fromBranch;
         row.EffectiveToBranch = row.ToBranch.Length > 0 ? row.ToBranch : fromBranch;
 
-        var localBranches = this.GetLocalBranchesCached(repoRootForBranches);
+        var localBranches = await this.GetLocalBranchesCachedAsync(repoRootForBranches, cancellationToken);
         row.ToBranchExistsLocally = localBranches.Contains(row.EffectiveToBranch, StringComparer.Ordinal);
 
         row.FromBranchError = row.FromBranch.Length > 0 && !branchOptions.Branches.Contains(row.FromBranch)
@@ -70,14 +73,18 @@ internal sealed class BatchStartPlanningModel(IGitRepository repository, IGitWor
             : null;
     }
 
-    internal void RevalidateAll(IEnumerable<BatchStartRowViewModel> rows, string defaultDirectory, bool useWorktrees)
+    internal async Task RevalidateAllAsync(IEnumerable<BatchStartRowViewModel> rows, string defaultDirectory, bool useWorktrees, CancellationToken cancellationToken = default)
     {
         this.repoDetectionCache.Clear();
         this.branchOptionsCache.Clear();
         this.localBranchesCache.Clear();
-        foreach (var row in rows)
+
+        // Snapshotted so rows added/removed while earlier rows are awaiting can't invalidate the
+        // enumeration; sequential (not parallel) so rows sharing a directory hit the caches above
+        // after the first one instead of all racing to populate them.
+        foreach (var row in rows.ToList())
         {
-            this.RevalidateRow(row, defaultDirectory, useWorktrees);
+            await this.RevalidateRowAsync(row, defaultDirectory, useWorktrees, cancellationToken);
         }
     }
 
@@ -94,24 +101,25 @@ internal sealed class BatchStartPlanningModel(IGitRepository repository, IGitWor
     internal IReadOnlyList<string> GetInvalidFromBranchErrors(IEnumerable<BatchStartRowViewModel> rows) =>
         rows.Select(row => row.FromBranchError).OfType<string>().ToList();
 
-    internal IReadOnlyList<string> GetBranchesForRepo(string repoRoot) => this.GetBranchOptionsCached(repoRoot).Branches;
+    internal async Task<IReadOnlyList<string>> GetBranchesForRepoAsync(string repoRoot, CancellationToken cancellationToken = default) =>
+        (await this.GetBranchOptionsCachedAsync(repoRoot, cancellationToken)).Branches;
 
-    private BranchOptions GetBranchOptionsCached(string repoRoot)
+    private async Task<BranchOptions> GetBranchOptionsCachedAsync(string repoRoot, CancellationToken cancellationToken)
     {
         if (!this.branchOptionsCache.TryGetValue(repoRoot, out var options))
         {
-            options = this.worktreeSectionModel.GetBranchOptions(repoRoot);
+            options = await this.worktreeSectionModel.GetBranchOptionsAsync(repoRoot, cancellationToken);
             this.branchOptionsCache[repoRoot] = options;
         }
 
         return options;
     }
 
-    private IReadOnlyList<string> GetLocalBranchesCached(string repoRoot)
+    private async Task<IReadOnlyList<string>> GetLocalBranchesCachedAsync(string repoRoot, CancellationToken cancellationToken)
     {
         if (!this.localBranchesCache.TryGetValue(repoRoot, out var branches))
         {
-            branches = repository.GetLocalBranches(repoRoot);
+            branches = await repository.GetLocalBranchesAsync(repoRoot, cancellationToken);
             this.localBranchesCache[repoRoot] = branches;
         }
 

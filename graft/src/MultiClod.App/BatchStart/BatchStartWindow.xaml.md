@@ -1,23 +1,24 @@
 # src/MultiClod.App/BatchStart/BatchStartWindow.xaml.cs
 
-- BatchStartWindow · class · L15-L304 — public partial class BatchStartWindow : Window
-- BatchStartWindow · method · L21-L33 — public BatchStartWindow(bool useWorktreesByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault)
-- Plans · variable · L36-L36 — internal IReadOnlyList<BatchStartSessionPlan>? Plans { get; private set; }
-- CheckoutSubmodules · variable · L38-L38 — internal bool CheckoutSubmodules => this.CheckoutSubmodulesCheckBox.IsChecked == true;
-- CheckoutSubmodulesRecursively · variable · L40-L40 — internal bool CheckoutSubmodulesRecursively => this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked == true;
-- UseWorktrees · variable · L42-L42 — private bool UseWorktrees => this.UseWorktreesCheckBox.IsChecked == true;
-- OnSaveTemplateClick · method · L44-L67 — private void OnSaveTemplateClick(object sender, RoutedEventArgs e)
-- OnBrowseClick · method · L69-L83 — private void OnBrowseClick(object sender, RoutedEventArgs e)
-- OnSetDefaultDirectoryClick · method · L85-L102 — private void OnSetDefaultDirectoryClick(object sender, RoutedEventArgs e)
-- OnUseWorktreesCheckedChanged · method · L104-L108 — private void OnUseWorktreesCheckedChanged(object sender, RoutedEventArgs e)
-- OnCheckoutSubmodulesCheckedChanged · method · L110-L115 — private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
-- OnCreateDirectoriesCheckedChanged · method · L117-L120 — private void OnCreateDirectoriesCheckedChanged(object sender, RoutedEventArgs e)
-- OnStartSessionsClick · method · L122-L173 — private void OnStartSessionsClick(object sender, RoutedEventArgs e)
-- LoadWorkbook · method · L175-L215 — private void LoadWorkbook(string filePath)
-- OnRowPropertyChanged · method · L217-L231 — private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
-- RevalidateAllRows · method · L233-L237 — private void RevalidateAllRows()
-- RefreshMissingDirectoriesUi · method · L239-L254 — private void RefreshMissingDirectoriesUi()
-- RefreshStartButtonState · method · L256-L264 — private void RefreshStartButtonState()
-- GetBlockingErrors · method · L272-L292 — private List<string> GetBlockingErrors()
-- ShowError · method · L294-L298 — private void ShowError(string message)
-- HideError · method · L300-L303 — private void HideError()
+- BatchStartWindow · class · L17-L352 — public partial class BatchStartWindow : Window
+- BatchStartWindow · method · L31-L50 — public BatchStartWindow(
+- Plans · variable · L53-L53 — internal IReadOnlyList<BatchStartSessionPlan>? Plans { get; private set; }
+- CheckoutSubmodules · variable · L55-L55 — internal bool CheckoutSubmodules => this.CheckoutSubmodulesCheckBox.IsChecked == true;
+- CheckoutSubmodulesRecursively · variable · L57-L57 — internal bool CheckoutSubmodulesRecursively => this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked == true;
+- UseWorktrees · variable · L59-L59 — private bool UseWorktrees => this.UseWorktreesCheckBox.IsChecked == true;
+- OnSaveTemplateClick · method · L61-L84 — private void OnSaveTemplateClick(object sender, RoutedEventArgs e)
+- OnBrowseClick · method · L86-L100 — private async void OnBrowseClick(object sender, RoutedEventArgs e)
+- OnSetDefaultDirectoryClick · method · L102-L119 — private async void OnSetDefaultDirectoryClick(object sender, RoutedEventArgs e)
+- OnUseWorktreesCheckedChanged · method · L121-L125 — private async void OnUseWorktreesCheckedChanged(object sender, RoutedEventArgs e)
+- OnCheckoutSubmodulesCheckedChanged · method · L127-L132 — private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
+- OnCreateDirectoriesCheckedChanged · method · L134-L137 — private void OnCreateDirectoriesCheckedChanged(object sender, RoutedEventArgs e)
+- OnStartSessionsClick · method · L139-L197 — private void OnStartSessionsClick(object sender, RoutedEventArgs e)
+- LoadWorkbookAsync · method · L199-L239 — private async Task LoadWorkbookAsync(string filePath)
+- OnRowPropertyChanged · method · L241-L257 — private async void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+- RevalidateAllRowsAsync · method · L259-L260 — private Task RevalidateAllRowsAsync() =>
+- RunRevalidationAsync · method · L262-L285 — private async Task RunRevalidationAsync(Func<Task> revalidate)
+- RefreshMissingDirectoriesUi · method · L287-L302 — private void RefreshMissingDirectoriesUi()
+- RefreshStartButtonState · method · L304-L312 — private void RefreshStartButtonState()
+- GetBlockingErrors · method · L320-L340 — private List<string> GetBlockingErrors()
+- ShowError · method · L342-L346 — private void ShowError(string message)
+- HideError · method · L348-L351 — private void HideError()

@@ -53,7 +53,7 @@ public sealed class BranchCommandTests
         var result = await new GitListRemoteBranches(runner.Object).ListAsync("C:\\repo", CancellationToken.None);
 
         await Assert.That(result[0]).IsEqualTo(new GitRemoteBranch("refs/remotes/origin/HEAD", "origin"));
-        await Assert.That(result).HasCount(2);
+        await Assert.That(result).Count().IsEqualTo(2);
     }
 
     [Test]
@@ -63,7 +63,7 @@ public sealed class BranchCommandTests
 
         var result = await new GitListRemoteBranches(runner.Object).ListAsync("C:\\repo", CancellationToken.None);
 
-        await Assert.That(result).HasCount(1);
+        await Assert.That(result).Count().IsEqualTo(1);
     }
 
     [Test]

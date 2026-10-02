@@ -37,6 +37,7 @@ using MultiClod.App.Theming;
 using MultiClod.App.Validation;
 using MultiClod.App.Undo;
 using MultiClod.App.Updates;
+using MultiClod.Git.Operations;
 using MultiClod.Terminal.Abstractions;
 using MultiClod.Terminal.Wpf;
 
@@ -76,7 +77,7 @@ public partial class MainWindow : Window
     private static GitServices GitServices => ((App)Application.Current).GitServices;
 
     // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
-    private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+    private readonly WorktreeRemovalModel worktreeRemovalModel = new(GitServices.Repository, GitServices.WorkingTreeStatus, GitServices.Worktrees);
 
     // Sessions with a worktree-deletion check (CheckWorktreeForDeletionAsync) currently running in
     // the background, keyed by SessionNodeViewModel.Id - null until that check's first progress
@@ -250,6 +251,14 @@ public partial class MainWindow : Window
     // Same as above, for sessionContextRoot/sessionSkillNodes together (they always rebuild as a
     // pair - see RebuildSessionContextSkills).
     private string? sessionContextSkillsScopedWorkingDirectory;
+
+    // The git repo root resolved for the foreground session's working directory (null when that
+    // directory isn't in a repo), and the directory it was resolved for. Resolving it is an
+    // asynchronous git call, but right-click menus build synchronously and the session-scoped
+    // lists would otherwise each ask git again - so the answer from the last foreground-tab
+    // refresh (RefreshSessionSubPanelForActiveTab, which always re-asks) is remembered here.
+    private string? sessionRepoRoot;
+    private string? sessionRepoRootWorkingDirectory;
 
     // Same as above, for sessionOutputStyleNodes - see RebuildSessionOutputStyles.
     private string? sessionOutputStylesScopedWorkingDirectory;
@@ -1328,7 +1337,7 @@ public partial class MainWindow : Window
     // rescan-on-next-launch-only convention, so a save is the only other refresh trigger. Also
     // re-checks the affected session's SessionPanelAvailability so its rail icon un-greys
     // immediately if this was that session's first skill.
-    private void OnSkillEditorDocumentSaved(object? sender, string filePath)
+    private async void OnSkillEditorDocumentSaved(object? sender, string filePath)
     {
         switch (this.activeMarkdownEditorSource)
         {
@@ -1338,7 +1347,7 @@ public partial class MainWindow : Window
             case MarkdownEditorSource.SessionSkill:
                 if (this.TabStrip.SelectedItem is SessionNodeViewModel session)
                 {
-                    this.RebuildSessionContextSkills(session.WorkingDirectory);
+                    await this.RebuildSessionContextSkillsAsync(session.WorkingDirectory);
                     this.RefreshSessionSubPanelForActiveTab();
                 }
 
@@ -1350,7 +1359,7 @@ public partial class MainWindow : Window
     // the saved/newly-created output style belongs to, and re-checks the affected session's
     // SessionPanelAvailability so its rail icon un-greys immediately if this was that session's
     // first output style.
-    private void OnOutputStyleEditorDocumentSaved(object? sender, string filePath)
+    private async void OnOutputStyleEditorDocumentSaved(object? sender, string filePath)
     {
         switch (this.activeMarkdownEditorSource)
         {
@@ -1360,7 +1369,7 @@ public partial class MainWindow : Window
             case MarkdownEditorSource.SessionOutputStyle:
                 if (this.TabStrip.SelectedItem is SessionNodeViewModel outputStyleSession)
                 {
-                    this.RebuildSessionOutputStyles(outputStyleSession.WorkingDirectory);
+                    await this.RebuildSessionOutputStylesAsync(outputStyleSession.WorkingDirectory);
                     this.RefreshSessionSubPanelForActiveTab();
                 }
 
@@ -1619,7 +1628,11 @@ public partial class MainWindow : Window
     // whether there's anything at all to show - the one place collapse state changes automatically.
     // A manual expand via SetSessionSubPanelCollapsed(false) (clicking an icon while collapsed, or
     // re-expanding) only holds until the next call to this method.
-    private void RefreshSessionSubPanelForActiveTab()
+    //
+    // async void: every caller is an event boundary that has nothing to await it with, and the
+    // repo-root lookup is asynchronous git. A newer tab switch can land while a lookup is still
+    // running, so each result is only applied if its session is still the foreground one.
+    private async void RefreshSessionSubPanelForActiveTab()
     {
         if (this.TabStrip.SelectedItem is not SessionNodeViewModel session)
         {
@@ -1627,14 +1640,57 @@ public partial class MainWindow : Window
             return;
         }
 
-        var availability = SessionPanelAvailability.Compute(session.WorkingDirectory);
+        var workingDirectory = session.WorkingDirectory;
+        var availability = await SessionPanelAvailability.ComputeAsync(GitServices.Repository, workingDirectory);
+        if (!this.IsForegroundSession(workingDirectory))
+        {
+            return;
+        }
+
+        this.RememberSessionRepoRoot(workingDirectory, availability.RepoRoot);
         this.ApplySessionSubPanelIconAvailability(availability);
         this.SetSessionSubPanelCollapsed(!availability.HasMemories && !availability.HasContextSkills && !availability.HasOutputStyles);
 
         if (this.currentSessionSubSection is { } section)
         {
-            this.EnsureSessionSubSectionLoaded(section, session.WorkingDirectory);
+            await this.EnsureSessionSubSectionLoadedAsync(section, workingDirectory);
         }
+    }
+
+    private bool IsForegroundSession(string workingDirectory) =>
+        this.TabStrip.SelectedItem is SessionNodeViewModel session
+        && string.Equals(session.WorkingDirectory, workingDirectory, StringComparison.OrdinalIgnoreCase);
+
+    private void RememberSessionRepoRoot(string workingDirectory, string? repoRoot)
+    {
+        this.sessionRepoRootWorkingDirectory = workingDirectory;
+        this.sessionRepoRoot = repoRoot;
+    }
+
+    // Synchronous read of the remembered root, for callers that can't await (right-click menus).
+    private bool TryGetRememberedSessionRepoRoot(string workingDirectory, out string repoRoot)
+    {
+        if (this.sessionRepoRoot is { } remembered
+            && string.Equals(this.sessionRepoRootWorkingDirectory, workingDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            repoRoot = remembered;
+            return true;
+        }
+
+        repoRoot = string.Empty;
+        return false;
+    }
+
+    private async Task<string?> GetSessionRepoRootAsync(string workingDirectory)
+    {
+        if (string.Equals(this.sessionRepoRootWorkingDirectory, workingDirectory, StringComparison.OrdinalIgnoreCase))
+        {
+            return this.sessionRepoRoot;
+        }
+
+        var repoRoot = await GitServices.Repository.TryGetRepoRootAsync(workingDirectory, CancellationToken.None);
+        this.RememberSessionRepoRoot(workingDirectory, repoRoot);
+        return repoRoot;
     }
 
     private void ApplySessionSubPanelIconAvailability(SessionPanelAvailability availability)
@@ -1681,7 +1737,7 @@ public partial class MainWindow : Window
             : Visibility.Collapsed;
     }
 
-    private void SetSessionSubSection(SessionSubSection? section)
+    private async void SetSessionSubSection(SessionSubSection? section)
     {
         // Clicking the already-active icon toggles it off.
         if (section == this.currentSessionSubSection)
@@ -1723,11 +1779,11 @@ public partial class MainWindow : Window
 
         if (this.TabStrip.SelectedItem is SessionNodeViewModel session)
         {
-            this.EnsureSessionSubSectionLoaded(section.Value, session.WorkingDirectory);
+            await this.EnsureSessionSubSectionLoadedAsync(section.Value, session.WorkingDirectory);
         }
     }
 
-    private void EnsureSessionSubSectionLoaded(SessionSubSection section, string workingDirectory)
+    private async Task EnsureSessionSubSectionLoadedAsync(SessionSubSection section, string workingDirectory)
     {
         var alreadyBuiltForThisSession = section switch
         {
@@ -1744,6 +1800,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        // The scoped-working-directory marker is only recorded once a rebuild actually applied: the
+        // two git-backed sections resolve the repo root first, so recording it up front would let a
+        // concurrent call see "already built" for data that hasn't landed yet. A rebuild that finds
+        // another session has come to the foreground meanwhile applies nothing, and neither does
+        // anything below - the newer session's own refresh does that work.
         switch (section)
         {
             case SessionSubSection.Memories:
@@ -1751,12 +1812,20 @@ public partial class MainWindow : Window
                 this.RebuildSessionMemories(workingDirectory);
                 break;
             case SessionSubSection.ContextSkills:
+                if (!await this.RebuildSessionContextSkillsAsync(workingDirectory))
+                {
+                    return;
+                }
+
                 this.sessionContextSkillsScopedWorkingDirectory = workingDirectory;
-                this.RebuildSessionContextSkills(workingDirectory);
                 break;
             default:
+                if (!await this.RebuildSessionOutputStylesAsync(workingDirectory))
+                {
+                    return;
+                }
+
                 this.sessionOutputStylesScopedWorkingDirectory = workingDirectory;
-                this.RebuildSessionOutputStyles(workingDirectory);
                 break;
         }
 
@@ -1782,9 +1851,17 @@ public partial class MainWindow : Window
         this.MemoriesEmptyText.Visibility = this.sessionMemoryNodes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void RebuildSessionContextSkills(string workingDirectory)
+    // Returns false (applying nothing) when the session stopped being the foreground one while the
+    // repo root was being resolved.
+    private async Task<bool> RebuildSessionContextSkillsAsync(string workingDirectory)
     {
-        if (!SessionScopedPaths.TryGetRepoRoot(workingDirectory, out var repoRoot))
+        var resolvedRepoRoot = await this.GetSessionRepoRootAsync(workingDirectory);
+        if (!this.IsForegroundSession(workingDirectory))
+        {
+            return false;
+        }
+
+        if (resolvedRepoRoot is not { } repoRoot)
         {
             // Not a repo at all - showing a permanently-missing CLAUDE.md would misleadingly imply
             // this could still work here, so the tree/skills pair is hidden entirely rather than
@@ -1793,7 +1870,7 @@ public partial class MainWindow : Window
             this.sessionSkillNodes = null;
             this.SessionContextPanel.Visibility = Visibility.Collapsed;
             this.SessionContextSkillsEmptyText.Visibility = Visibility.Visible;
-            return;
+            return true;
         }
 
         this.sessionContextRoot = ContextTreeBuilder.BuildRoot(Path.Combine(repoRoot, "CLAUDE.md"));
@@ -1805,18 +1882,26 @@ public partial class MainWindow : Window
 
         this.SessionContextPanel.Visibility = Visibility.Visible;
         this.SessionContextSkillsEmptyText.Visibility = Visibility.Collapsed;
+        return true;
     }
 
-    private void RebuildSessionOutputStyles(string workingDirectory)
+    // Same contract as RebuildSessionContextSkillsAsync: false when nothing was applied.
+    private async Task<bool> RebuildSessionOutputStylesAsync(string workingDirectory)
     {
-        if (!SessionScopedPaths.TryGetRepoRoot(workingDirectory, out var repoRoot))
+        var resolvedRepoRoot = await this.GetSessionRepoRootAsync(workingDirectory);
+        if (!this.IsForegroundSession(workingDirectory))
+        {
+            return false;
+        }
+
+        if (resolvedRepoRoot is not { } repoRoot)
         {
             // Mirrors RebuildSessionContextSkills's own not-a-repo handling - the list stays
             // hidden entirely rather than resolved against workingDirectory itself.
             this.sessionOutputStyleNodes = null;
             this.SessionOutputStylesList.Visibility = Visibility.Collapsed;
             this.SessionOutputStylesEmptyText.Visibility = Visibility.Visible;
-            return;
+            return true;
         }
 
         var outputStyles = new OutputStyleDiscoveryService(Path.Combine(repoRoot, ".claude", "output-styles")).ScanPersonalOutputStyles();
@@ -1824,6 +1909,7 @@ public partial class MainWindow : Window
         this.SessionOutputStylesList.ItemsSource = this.sessionOutputStyleNodes;
         this.SessionOutputStylesList.Visibility = this.sessionOutputStyleNodes.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         this.SessionOutputStylesEmptyText.Visibility = this.sessionOutputStyleNodes.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        return true;
     }
 
     // Rebuilds just the session-scoped CLAUDE.md tree after saving an edit through MarkdownEditor -
@@ -1832,7 +1918,7 @@ public partial class MainWindow : Window
     private void RebuildSessionContextTreeOnly()
     {
         if (this.sessionContextSkillsScopedWorkingDirectory is not { } workingDirectory
-            || !SessionScopedPaths.TryGetRepoRoot(workingDirectory, out var repoRoot))
+            || !this.TryGetRememberedSessionRepoRoot(workingDirectory, out var repoRoot))
         {
             return;
         }
@@ -2079,7 +2165,7 @@ public partial class MainWindow : Window
     {
         this.SessionSkillsGroupHeaderContextMenu.Items.Clear();
 
-        if (this.TabStrip.SelectedItem is SessionNodeViewModel session && SessionScopedPaths.TryGetRepoRoot(session.WorkingDirectory, out var repoRoot))
+        if (this.TabStrip.SelectedItem is SessionNodeViewModel session && this.TryGetRememberedSessionRepoRoot(session.WorkingDirectory, out var repoRoot))
         {
             this.SessionSkillsGroupHeaderContextMenu.Items.Add(CreateMenuItem("Add new", () => this.OnAddNewProjectSkill(repoRoot)));
         }
@@ -2157,7 +2243,7 @@ public partial class MainWindow : Window
     {
         this.SessionOutputStylesGroupHeaderContextMenu.Items.Clear();
 
-        if (this.TabStrip.SelectedItem is SessionNodeViewModel session && SessionScopedPaths.TryGetRepoRoot(session.WorkingDirectory, out var repoRoot))
+        if (this.TabStrip.SelectedItem is SessionNodeViewModel session && this.TryGetRememberedSessionRepoRoot(session.WorkingDirectory, out var repoRoot))
         {
             this.SessionOutputStylesGroupHeaderContextMenu.Items.Add(CreateMenuItem("Add new", () => this.OnAddNewProjectOutputStyle(repoRoot)));
         }
@@ -2696,7 +2782,8 @@ public partial class MainWindow : Window
             this.appSettings.UseWorktreeByDefault,
             this.appSettings.CheckoutSubmodulesByDefault,
             this.appSettings.CheckoutSubmodulesRecursivelyByDefault,
-            worktreeRootFolder) { Owner = this };
+            worktreeRootFolder,
+            new WorktreeSectionModel(GitServices.Repository, GitServices.Worktrees)) { Owner = this };
         if (this.ShowModal(dialog) != true || dialog.Intent is not { } intent)
         {
             return;
@@ -2844,12 +2931,14 @@ public partial class MainWindow : Window
         this.RefreshWorktreeGlyph(imported);
     }
 
-    private void OnBatchStart(TreeNodeViewModel parent)
+    private async void OnBatchStart(TreeNodeViewModel parent)
     {
         var dialog = new BatchStartWindow(
             this.appSettings.UseWorktreeByDefault,
             this.appSettings.CheckoutSubmodulesByDefault,
-            this.appSettings.CheckoutSubmodulesRecursivelyByDefault)
+            this.appSettings.CheckoutSubmodulesRecursivelyByDefault,
+            GitServices.Repository,
+            GitServices.Worktrees)
         { Owner = this };
         if (this.ShowModal(dialog) != true || dialog.Plans is not { } plans)
         {
@@ -2857,7 +2946,6 @@ public partial class MainWindow : Window
         }
 
         var worktreeRootFolder = this.appSettings.UseWorktreeRootFolder ? this.appSettings.WorktreeRootFolder : null;
-        var repository = new GitRepositoryAdapter();
         parent.IsExpanded = true;
 
         foreach (var plan in plans)
@@ -2875,9 +2963,9 @@ public partial class MainWindow : Window
             // SessionProvisioningService so the UI thread never blocks on git, same as
             // AddSessionDialog's own submodule-checkout path already does.
             var repoRoot = plan.RepoRoot!;
-            var repositoryName = repository.GetRepositoryName(repoRoot);
+            var repositoryName = await GitServices.Repository.GetRepositoryNameAsync(repoRoot, CancellationToken.None);
             var worktreeFolderName = plan.EffectiveToBranch.Slugify();
-            var workingDirectory = GitWorktreeAdapter.ComputeWorktreePath(repoRoot, worktreeFolderName, repositoryName, worktreeRootFolder);
+            var workingDirectory = GitServices.Worktrees.ComputeWorktreePath(repoRoot, worktreeFolderName, repositoryName, worktreeRootFolder);
 
             var logPath = ProvisioningLogPaths.CreateLogPath();
             var provisioningSession = this.controller.AddProvisioningSession(parent, plan.SessionName, workingDirectory, logPath, dialog.CheckoutSubmodulesRecursively);
@@ -2993,7 +3081,9 @@ public partial class MainWindow : Window
                         worktreeCheck.IsAggregateRepository,
                         otherRunningSessionPaths,
                         this.appSettings.DeleteWorktreesOnSessionDelete,
-                        this.appSettings.RequireCleanWorktreesBeforeDeletion)
+                        this.appSettings.RequireCleanWorktreesBeforeDeletion,
+                        await GitServices.TortoiseLocator.IsInstalledAsync(CancellationToken.None),
+                        GitServices.TortoiseDiff)
                     {
                         Owner = this,
                     };
@@ -3073,9 +3163,9 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Runs WorktreeRemovalModel.TryRemove on a background thread so a slow `git worktree remove`
-    /// (large worktree, slow disk) can't freeze this window - see GitProcess.Run's own remarks and
-    /// CheckWorktreeForDeletionAsync's identical reasoning for the pre-delete check. Opens
+    /// Awaits WorktreeRemovalModel.RemoveAsync so a slow `git worktree remove` (large worktree, slow
+    /// disk) can't freeze this window - the git process runs out-of-process and nothing blocks on
+    /// it, same as CheckWorktreeForDeletionAsync's pre-delete check. Opens
     /// WorktreeDeletionProgressWindow immediately (there's no per-item progress to wait for here,
     /// unlike the submodule-by-submodule check) and leaves it open afterward unless its own "Close
     /// automatically when finished" checkbox is checked.
@@ -3088,14 +3178,10 @@ public partial class MainWindow : Window
 
         try
         {
-            var (succeeded, error) = await Task.Run(() =>
-            {
-                var ok = this.worktreeRemovalModel.TryRemove(worktreePath, out var removeError);
-                return (ok, removeError);
-            });
+            var result = await this.worktreeRemovalModel.RemoveAsync(worktreePath);
 
-            window.ReportFinished(succeeded);
-            return succeeded ? null : error;
+            window.ReportFinished(result.Success);
+            return result.Success ? null : result.Error;
         }
         finally
         {
@@ -3104,8 +3190,8 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Runs WorktreeRemovalModel.Check on a background thread so a repo with many (or a slow/hung)
-    /// submodule can't freeze this window - see GitProcess.Run's own remarks. Opens
+    /// Awaits WorktreeRemovalModel.CheckAsync so a repo with many (or a slow/hung) submodule can't
+    /// freeze this window - the git processes run out-of-process and nothing blocks on them. Opens
     /// WorktreeCheckProgressWindow lazily, only once the check reports progress for a real
     /// submodule, so a worktree with none never shows it at all; the window's own Cancel button
     /// cancels the token passed to it, which surfaces here as an OperationCanceledException for
@@ -3127,8 +3213,8 @@ public partial class MainWindow : Window
         this.worktreeChecksInProgress[sessionId] = null;
 
         // Progress<T>, constructed here on the UI thread, captures WPF's SynchronizationContext -
-        // so Report's callback always runs back on this thread even though WorktreeRemovalModel.
-        // Check (below) reports from the background Task.Run thread.
+        // so Report's callback always runs back on this thread, whichever thread
+        // WorktreeRemovalModel.CheckAsync (below) happens to report from.
         var progress = new Progress<WorktreeCheckProgress>(p =>
         {
             if (progressWindow is null)
@@ -3143,9 +3229,7 @@ public partial class MainWindow : Window
 
         try
         {
-            return await Task.Run(
-                () => this.worktreeRemovalModel.Check(workingDirectory, aggregateRepositorySettings, progress, cancellationTokenSource.Token),
-                cancellationTokenSource.Token);
+            return await this.worktreeRemovalModel.CheckAsync(workingDirectory, aggregateRepositorySettings, progress, cancellationTokenSource.Token);
         }
         finally
         {
@@ -3156,18 +3240,16 @@ public partial class MainWindow : Window
 
     /// <summary>
     /// Detects whether <paramref name="session"/>'s working directory is currently a linked git
-    /// worktree, off the UI thread since WorktreeRemovalModel.IsWorktree spawns two git.exe
-    /// processes - see GitRepositoryAdapter.IsLinkedWorktree. Safe to call repeatedly for the same
-    /// session (e.g. right after its worktree finishes provisioning), since it always reflects the
-    /// folder's current on-disk state rather than a one-time decision.
+    /// worktree - asynchronously, since WorktreeRemovalModel.IsWorktreeAsync runs two git
+    /// processes. Safe to call repeatedly for the same session (e.g. right after its worktree
+    /// finishes provisioning), since it always reflects the folder's current on-disk state rather
+    /// than a one-time decision. async void: fire-and-forget by design, every caller just wants the
+    /// glyph to catch up whenever the answer arrives.
     /// </summary>
-    private void RefreshWorktreeGlyph(SessionNodeViewModel session)
+    private async void RefreshWorktreeGlyph(SessionNodeViewModel session)
     {
-        ThreadPool.QueueUserWorkItem(_ =>
-        {
-            var isWorktree = this.worktreeRemovalModel.IsWorktree(session.WorkingDirectory);
-            this.Dispatcher.Invoke(() => session.UpdateIsWorktree(isWorktree));
-        });
+        var isWorktree = await this.worktreeRemovalModel.IsWorktreeAsync(session.WorkingDirectory);
+        session.UpdateIsWorktree(isWorktree);
     }
 
     /// <summary>

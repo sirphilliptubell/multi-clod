@@ -65,7 +65,7 @@ public sealed class WorktreeCommandTests
 
         await new GitWorktreeAdd(runner.Object).AddAsync("C:\\repo", "C:\\wt\\x", o => o.OnOutputLine = lines.Add, CancellationToken.None);
 
-        await Assert.That(lines).HasCount(2);
+        await Assert.That(lines).Count().IsEqualTo(2);
         await Assert.That(runner.Single.OnOutputLine).IsNotNull();
     }
 

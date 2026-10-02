@@ -1,0 +1,39 @@
+# tests/MultiClod.App.Tests/GitFakes.cs
+
+- FakeRepositoryInspector · class · L13-L63 — internal sealed class FakeRepositoryInspector : IRepositoryInspector
+- RepoFolders · variable · L17-L17 — public HashSet<string> RepoFolders { get; } = new(StringComparer.OrdinalIgnoreCase);
+- IsRepo · variable · L19-L19 — public bool IsRepo { get; set; }
+- LocalBranches · variable · L21-L21 — public IReadOnlyList<string> LocalBranches { get; set; } = [];
+- RemoteBranches · variable · L23-L23 — public IReadOnlyList<string> RemoteBranches { get; set; } = [];
+- DefaultRemoteBranch · variable · L25-L25 — public string? DefaultRemoteBranch { get; set; }
+- CurrentBranch · variable · L27-L27 — public string? CurrentBranch { get; set; }
+- LinkedWorktree · variable · L29-L29 — public bool LinkedWorktree { get; set; }
+- MainRepoRoot · variable · L31-L31 — public string? MainRepoRoot { get; set; }
+- RepositoryName · variable · L33-L33 — public string RepositoryName { get; set; } = string.Empty;
+- TopLevelSubmoduleCount · variable · L35-L35 — public int TopLevelSubmoduleCount { get; set; }
+- TryGetRepoRootAsync · method · L37-L38 — public Task<string?> TryGetRepoRootAsync(string folder, CancellationToken cancellationToken) =>
+- GetLocalBranchesAsync · method · L40-L41 — public Task<IReadOnlyList<string>> GetLocalBranchesAsync(string repoRoot, CancellationToken cancellationToken) =>
+- GetRemoteBranchesAsync · method · L43-L44 — public Task<IReadOnlyList<string>> GetRemoteBranchesAsync(string repoRoot, CancellationToken cancellationToken) =>
+- GetDefaultRemoteBranchAsync · method · L46-L47 — public Task<string?> GetDefaultRemoteBranchAsync(string repoRoot, CancellationToken cancellationToken) =>
+- GetCurrentBranchAsync · method · L49-L50 — public Task<string?> GetCurrentBranchAsync(string repoRoot, CancellationToken cancellationToken) =>
+- IsLinkedWorktreeAsync · method · L52-L53 — public Task<bool> IsLinkedWorktreeAsync(string folder, CancellationToken cancellationToken) =>
+- GetMainRepoRootAsync · method · L55-L56 — public Task<string?> GetMainRepoRootAsync(string folder, CancellationToken cancellationToken) =>
+- GetRepositoryNameAsync · method · L58-L59 — public Task<string> GetRepositoryNameAsync(string folder, CancellationToken cancellationToken) =>
+- GetTopLevelSubmoduleCountAsync · method · L61-L62 — public Task<int> GetTopLevelSubmoduleCountAsync(string folder, CancellationToken cancellationToken) =>
+- FakeWorkingTreeStatusProvider · class · L65-L71 — internal sealed class FakeWorkingTreeStatusProvider : IWorkingTreeStatusProvider
+- Status · variable · L67-L67 — public WorkingTreeStatus Status { get; set; }
+- GetStatusAsync · method · L69-L70 — public Task<WorkingTreeStatus> GetStatusAsync(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken) =>
+- FakeWorktreeManager · class · L73-L129 — internal sealed class FakeWorktreeManager : IWorktreeManager
+- CreateResult · variable · L75-L75 — public bool CreateResult { get; set; }
+- WorktreePath · variable · L77-L77 — public string WorktreePath { get; set; } = string.Empty;
+- Error · variable · L79-L79 — public string Error { get; set; } = string.Empty;
+- RemoveResult · variable · L81-L81 — public bool RemoveResult { get; set; }
+- RemoveError · variable · L83-L83 — public string RemoveError { get; set; } = string.Empty;
+- CheckoutSubmodulesResult · variable · L85-L85 — public bool CheckoutSubmodulesResult { get; set; }
+- ReceivedRepositoryName · variable · L87-L87 — public string? ReceivedRepositoryName { get; private set; }
+- ReceivedWorktreeRootFolder · variable · L89-L89 — public string? ReceivedWorktreeRootFolder { get; private set; }
+- LastRepoRoot · variable · L91-L91 — public string? LastRepoRoot { get; private set; }
+- ComputeWorktreePath · method · L95-L103 — public string ComputeWorktreePath(string repoRoot, string worktreeName, string repositoryName, string? worktreeRootFolder)
+- CreateAsync · method · L105-L119 — public Task<WorktreeCreateResult> CreateAsync(
+- RemoveAsync · method · L121-L125 — public Task<GitOperationResult> RemoveAsync(string repoRoot, string worktreePath, CancellationToken cancellationToken)
+- CheckoutSubmodulesAsync · method · L127-L128 — public Task<GitOperationResult> CheckoutSubmodulesAsync(string worktreePath, bool recursive, Action<string>? onOutputLine, CancellationToken cancellationToken) =>

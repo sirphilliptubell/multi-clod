@@ -35,16 +35,16 @@
 
 ## 6. Migrate App: worktree creation and removal
 
-- [ ] 6.1 Add `Moq` to `App.Tests`; port `GitWorktreeAdapter` consumers (`AddSessionDialog`, `AddSessionIntent`, `BatchStart*`, `SessionTreeController`, `WorktreeRemovalModel`) to `IWorktreeManager`, converting the call chains to async; verify `App.Tests` pass and a manual Add Session with worktree + Remove Worktree works in a throwaway instance.
-- [ ] 6.2 Port `WorktreeDeletionDialog` to `ITortoiseGitLocator`/`ITortoiseGitDiff` (evaluate installed state once up front, diff click async at the event boundary) and delete `TortoiseGitService`; verify Diff buttons still show only when TortoiseGit is installed and open the diff in a throwaway instance.
-- [ ] 6.3 Delete `GitWorktreeAdapter`, `IGitWorktree`; verify nothing references them and the solution builds.
+- [x] 6.1 Add `Moq` to `App.Tests`; port `GitWorktreeAdapter` consumers (`AddSessionDialog`, `AddSessionIntent`, `BatchStart*`, `SessionTreeController`, `WorktreeRemovalModel`) to `IWorktreeManager`, converting the call chains to async; verify `App.Tests` pass and a manual Add Session with worktree + Remove Worktree works in a throwaway instance.
+- [x] 6.2 Port `WorktreeDeletionDialog` to `ITortoiseGitLocator`/`ITortoiseGitDiff` (evaluate installed state once up front, diff click async at the event boundary) and delete `TortoiseGitService`; verify Diff buttons still show only when TortoiseGit is installed and open the diff in a throwaway instance.
+- [x] 6.3 Delete `GitWorktreeAdapter`, `IGitWorktree`; verify nothing references them and the solution builds.
 
 ## 7. Migrate App: inspection and status
 
-- [ ] 7.1 Port `IGitRepository` consumers (`WorktreeSectionModel`, `MainWindow`, `AppSettings`, `SessionScopedPaths`, `WorktreeCheckProgressWindow`) to `IRepositoryInspector` / `IWorkingTreeStatusProvider`; replace hand-rolled fakes in `App.Tests` with Moq of those interfaces; verify `App.Tests` pass, including worktree-section and removal-model tests.
-- [ ] 7.2 Delete `GitRepositoryAdapter`, `IGitRepository`, `GitProcess` and the moved record types from `MultiClod.App/Git`; verify `Grep` finds no `"git"` process start or `GitProcess` reference left outside `MultiClod.Git` (including no `TortoiseGitService`) and the solution builds with no warnings from the change.
+- [x] 7.1 Port `IGitRepository` consumers (`WorktreeSectionModel`, `MainWindow`, `AppSettings`, `SessionScopedPaths`, `WorktreeCheckProgressWindow`) to `IRepositoryInspector` / `IWorkingTreeStatusProvider`; replace the three duplicated hand-rolled fakes in `App.Tests` with one shared set of stateful async fakes of those interfaces (`GitFakes.cs`; Moq stays for `SessionProvisioningService`, whose collaborators are single-call commands); verify `App.Tests` pass, including worktree-section and removal-model tests.
+- [x] 7.2 Delete `GitRepositoryAdapter`, `IGitRepository`, `GitProcess` and the moved record types from `MultiClod.App/Git`; verify `Grep` finds no `"git"` process start or `GitProcess` reference left outside `MultiClod.Git` (including no `TortoiseGitService`) and the solution builds with no warnings from the change.
 
 ## 8. Docs and integration check
 
-- [ ] 8.1 Update `CLAUDE.md` (project description of the library, "all git goes through `MultiClod.Git`", how to mock `ICliRunner`) and `README.md` if it lists projects; add a short `src/MultiClod.Git/README.md` with the Commands/Operations split and registration snippet mirroring the reference's README; verify the documented registration snippet compiles as shown (it is the one App uses).
+- [x] 8.1 Update `CLAUDE.md` (project description of the library, "all git goes through `MultiClod.Git`", how to mock `ICliRunner`) and `README.md` if it lists projects; add a short `src/MultiClod.Git/README.md` with the Commands/Operations split and registration snippet mirroring the reference's README; verify the documented registration snippet compiles as shown (it is the one App uses).
 - [ ] 8.2 End-to-end check in a throwaway Debug instance (`MULTICLOD_DATA_DIR`, launched detached): add a session with a new worktree and submodules, watch the live log, delete the session with worktree removal, cancel a worktree status check mid-walk; verify behavior matches `aggregate-repo-provisioning` and the delete flow as before, then run `openspec validate add-multiclod-git-library --strict`.

@@ -65,7 +65,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="CliWrap" Version="3.10.2" />
     <!-- Builds the git-only service provider (Git\GitServices.cs) the MultiClod.Git library registers
          itself into. Deliberately not an app-wide container: every other object is still hand-wired. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />

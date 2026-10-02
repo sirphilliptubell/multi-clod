@@ -5,6 +5,8 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using MultiClod.App.Git;
 using MultiClod.App.Native;
+using MultiClod.Git.Operations;
+using MultiClod.Git.Tortoise;
 
 namespace MultiClod.App;
 
@@ -18,7 +20,7 @@ namespace MultiClod.App;
 public partial class WorktreeDeletionDialog : Window
 {
     private readonly string worktreePath;
-    private readonly TortoiseGitService tortoiseGitService = new();
+    private readonly ITortoiseGitDiff tortoiseGitDiff;
     private bool isClean;
 
     /// <summary>
@@ -26,8 +28,9 @@ public partial class WorktreeDeletionDialog : Window
     /// exposed as a real property, rather than toggling each button's Visibility imperatively like
     /// ApplyStatus does elsewhere, because DirtySubmodulesList's Diff buttons are generated per-row
     /// from its DataTemplate and so have no code-behind name to reach into; XAML binds to this via
-    /// RelativeSource instead. Evaluated once here rather than per-click, since a TortoiseGit
-    /// install/uninstall mid-dialog is not a case worth handling.
+    /// RelativeSource instead. Resolved once by the caller (a constructor can't await the locator)
+    /// rather than per-click, since a TortoiseGit install/uninstall mid-dialog is not a case worth
+    /// handling.
     /// </summary>
     internal bool TortoiseGitInstalled { get; }
 
@@ -50,9 +53,6 @@ public partial class WorktreeDeletionDialog : Window
     /// </summary>
     public event EventHandler? RefreshRequested;
 
-    // Internal (not public, unlike the class itself) since its WorkingTreeStatus parameter is
-    // internal - CS0051 would otherwise reject a public constructor exposing a less-accessible
-    // type. MainWindow is the only caller and lives in this same assembly either way.
     internal WorktreeDeletionDialog(
         string worktreePath,
         WorkingTreeStatus status,
@@ -60,9 +60,12 @@ public partial class WorktreeDeletionDialog : Window
         bool isAggregateRepository,
         IReadOnlyList<string> otherRunningSessionPaths,
         bool deleteWorktreeDefault,
-        bool requireCleanDefault)
+        bool requireCleanDefault,
+        bool tortoiseGitInstalled,
+        ITortoiseGitDiff tortoiseGitDiff)
     {
-        this.TortoiseGitInstalled = this.tortoiseGitService.IsInstalled();
+        this.TortoiseGitInstalled = tortoiseGitInstalled;
+        this.tortoiseGitDiff = tortoiseGitDiff;
 
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
@@ -165,13 +168,16 @@ public partial class WorktreeDeletionDialog : Window
         }
     }
 
-    private void OnDiffClick(object sender, RoutedEventArgs e) => this.tortoiseGitService.OpenDiff(this.worktreePath);
+    // async void: a click handler is the event boundary. DiffAsync returns as soon as the viewer is
+    // launched (it never waits for TortoiseGit to close), so this doesn't hold the dialog up.
+    private async void OnDiffClick(object sender, RoutedEventArgs e) =>
+        await this.tortoiseGitDiff.DiffAsync(this.worktreePath, null, default);
 
-    private void OnRowDiffClick(object sender, RoutedEventArgs e)
+    private async void OnRowDiffClick(object sender, RoutedEventArgs e)
     {
         if (((Button)sender).Tag is string relativePath)
         {
-            this.tortoiseGitService.OpenDiff(System.IO.Path.Combine(this.worktreePath, relativePath));
+            await this.tortoiseGitDiff.DiffAsync(System.IO.Path.Combine(this.worktreePath, relativePath), null, default);
         }
     }
 

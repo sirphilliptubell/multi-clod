@@ -3,7 +3,7 @@ namespace MultiClod.App.Provisioning;
 /// <summary>
 /// What AddSessionDialog collected from the user, before any git command has run - see its class
 /// remarks. WorkingDirectory is always populated: either the plain folder the user chose (no
-/// worktree), or the worktree's deterministic not-yet-existing path (GitWorktreeAdapter.
+/// worktree), or the worktree's deterministic not-yet-existing path (IWorktreeManager.
 /// ComputeWorktreePath) when a worktree was requested, so callers never need to branch on which
 /// case they're in just to know where the session will live.
 /// </summary>

@@ -1,19 +1,19 @@
 using System;
 using System.Threading;
 using System.Windows;
-using MultiClod.App.Git;
 using MultiClod.App.Native;
+using MultiClod.Git.Operations;
 
 namespace MultiClod.App;
 
 /// <summary>
 /// Modeless window OnDelete opens - lazily, only once a worktree turns out to actually have
-/// submodules to walk - while WorktreeRemovalModel.Check runs on a background thread, so a slow or
-/// hung submodule status check can't freeze MainWindow the way it used to (see GitProcess.Run's own
-/// remarks). Report itself is internal (not a public IProgress&lt;WorktreeCheckProgress&gt;
-/// implementation, unlike DeeplinkProgressWindow's own IProgress sink) since WorktreeCheckProgress
-/// is internal - MainWindow always calls it directly rather than through the interface, so this
-/// mirrors WorktreeDeletionDialog's constructor for the same underlying CS0051 reason.
+/// submodules to walk - while WorktreeRemovalModel.CheckAsync runs, so a slow or hung submodule
+/// status check can't freeze MainWindow the way it used to (the check is asynchronous, and Cancel
+/// kills whichever git process is currently running). Report is not a public
+/// IProgress&lt;WorktreeCheckProgress&gt; implementation, unlike DeeplinkProgressWindow's own
+/// IProgress sink - MainWindow always calls it directly, from a System.Progress&lt;T&gt; it built
+/// on the UI thread.
 /// </summary>
 public partial class WorktreeCheckProgressWindow : Window
 {

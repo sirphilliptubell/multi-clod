@@ -108,7 +108,7 @@ public sealed record AppSettings
     /// <summary>
     /// Pre-checks AddSessionDialog's "Check out submodules" option once a worktree is being
     /// created for a brand-new session - the user can still uncheck it per-session. See
-    /// Git\IGitWorktree.TryCheckoutSubmodules for what checking it actually does. Defaults to
+    /// MultiClod.Git's IGitSubmoduleUpdate for what checking it actually does. Defaults to
     /// true, unlike <see cref="UseWorktreeByDefault"/> - once a user has opted into a worktree at
     /// all, a submodule-containing repo's submodules being missing on disk is a surprise, not a
     /// convenience.
@@ -160,7 +160,7 @@ public sealed record AppSettings
     /// <summary>
     /// When true, every new worktree is created under <see cref="WorktreeRootFolder"/> instead of
     /// the per-repo ".worktrees" sibling folder - see
-    /// <see cref="Git.GitWorktreeAdapter.ComputeWorktreePath"/>. Defaults to false, matching
+    /// <c>IWorktreeManager.ComputeWorktreePath</c>. Defaults to false, matching
     /// today's behavior.
     /// </summary>
     public bool UseWorktreeRootFolder { get; init; }
@@ -168,7 +168,7 @@ public sealed record AppSettings
     /// <summary>
     /// The single folder every worktree is created under when <see cref="UseWorktreeRootFolder"/>
     /// is on, e.g. "C:\wt\my-repo.session-name" - see
-    /// <see cref="Git.GitWorktreeAdapter.ComputeWorktreePath"/>. Null/empty while that toggle is
+    /// <c>IWorktreeManager.ComputeWorktreePath</c>. Null/empty while that toggle is
     /// off.
     /// </summary>
     public string? WorktreeRootFolder { get; init; }

@@ -1,27 +1,36 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using MultiClod.Git.Operations;
 
 namespace MultiClod.App.Git;
 
 /// <summary>
 /// The decision logic behind AddSessionDialog's "Create a git worktree" section - repo detection,
 /// branch-list assembly (dedup/pinning/sorting), and worktree creation - pulled out of the Window
-/// itself so it can be unit-tested against fake <see cref="IGitRepository"/>/<see cref="IGitWorktree"/>
-/// implementations instead of a real checkout. Mirrors the AppUpdateCoordinator/IUpdateManager
-/// seam already used for Velopack.
+/// itself so it can be unit-tested against fake <see cref="IRepositoryInspector"/>/
+/// <see cref="IWorktreeManager"/> implementations instead of a real checkout. Mirrors the
+/// AppUpdateCoordinator/IUpdateManager seam already used for Velopack.
 /// </summary>
-internal sealed class WorktreeSectionModel(IGitRepository repository, IGitWorktree worktree)
+internal sealed class WorktreeSectionModel(IRepositoryInspector repository, IWorktreeManager worktrees)
 {
-    public bool TryDetectRepo(string folder, out string repoRoot) => repository.TryGetRepoRoot(folder, out repoRoot);
+    /// <summary>The repository root containing <paramref name="folder"/>, or null when it isn't inside one.</summary>
+    public Task<string?> TryDetectRepoAsync(string folder, CancellationToken cancellationToken = default) =>
+        repository.TryGetRepoRootAsync(folder, cancellationToken);
 
     /// <summary>
     /// The repo's name for the centralized worktree-root-folder naming scheme (see
-    /// GitWorktreeAdapter.ComputeWorktreePath) - exposed so AddSessionDialog's deferred
-    /// (submodule-checkout) path can compute the same deterministic path TryCreateWorktree would,
-    /// without a second IGitRepository reference of its own.
+    /// <see cref="ComputeWorktreePath"/>) - exposed so AddSessionDialog's deferred
+    /// (submodule-checkout) path can compute the same deterministic path
+    /// <see cref="CreateWorktreeAsync"/> would, without a second repository reference of its own.
     /// </summary>
-    public string GetRepositoryName(string repoRoot) => repository.GetRepositoryName(repoRoot);
+    public Task<string> GetRepositoryNameAsync(string repoRoot, CancellationToken cancellationToken = default) =>
+        repository.GetRepositoryNameAsync(repoRoot, cancellationToken);
+
+    public string ComputeWorktreePath(string repoRoot, string worktreeName, string repositoryName, string? worktreeRootFolder) =>
+        worktrees.ComputeWorktreePath(repoRoot, worktreeName, repositoryName, worktreeRootFolder);
 
     /// <summary>
     /// Local branches, plus remote branches that don't already have a same-named local branch
@@ -30,15 +39,16 @@ internal sealed class WorktreeSectionModel(IGitRepository repository, IGitWorktr
     /// with the repo's default branch pinned to the top (preferring its local form when both
     /// exist) and everything else alphabetical.
     /// </summary>
-    public BranchOptions GetBranchOptions(string repoRoot)
+    public async Task<BranchOptions> GetBranchOptionsAsync(string repoRoot, CancellationToken cancellationToken = default)
     {
-        var localBranches = repository.GetLocalBranches(repoRoot);
-        var remoteOnlyBranches = repository.GetRemoteBranches(repoRoot)
+        var localBranches = await repository.GetLocalBranchesAsync(repoRoot, cancellationToken);
+        var remoteBranches = await repository.GetRemoteBranchesAsync(repoRoot, cancellationToken);
+        var remoteOnlyBranches = remoteBranches
             .Where(remoteBranch => !localBranches.Contains(RemoteBranchShortName(remoteBranch)));
 
         var branches = localBranches.Concat(remoteOnlyBranches).ToList();
 
-        var defaultBranch = repository.GetDefaultRemoteBranch(repoRoot);
+        var defaultBranch = await repository.GetDefaultRemoteBranchAsync(repoRoot, cancellationToken);
         var defaultLocalBranch = defaultBranch is not null ? RemoteBranchShortName(defaultBranch) : null;
 
         // Prefers the local form of the default branch when both exist (it's the one actually
@@ -62,17 +72,22 @@ internal sealed class WorktreeSectionModel(IGitRepository repository, IGitWorktr
         // Pre-fills whichever branch the folder is already on - the most likely branch a user
         // adding a session from here wants to base a new worktree on. Null when HEAD is detached
         // or somehow isn't in the branch list, leaving the field blank.
-        var currentBranch = repository.GetCurrentBranch(repoRoot);
+        var currentBranch = await repository.GetCurrentBranchAsync(repoRoot, cancellationToken);
         var preselectedBranch = currentBranch is not null && ordered.Contains(currentBranch) ? currentBranch : null;
 
         return new BranchOptions(ordered, preselectedBranch);
     }
 
-    public bool TryCreateWorktree(string repoRoot, string worktreeName, string baseBranch, string? worktreeRootFolder, out string worktreePath, out string error) =>
-        worktree.TryCreate(repoRoot, worktreeName, baseBranch, repository.GetRepositoryName(repoRoot), worktreeRootFolder, out worktreePath, out error);
-
-    public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error) =>
-        worktree.TryCheckoutSubmodules(worktreePath, recursive, out error);
+    public async Task<WorktreeCreateResult> CreateWorktreeAsync(
+        string repoRoot,
+        string worktreeName,
+        string baseBranch,
+        string? worktreeRootFolder,
+        CancellationToken cancellationToken = default)
+    {
+        var repositoryName = await repository.GetRepositoryNameAsync(repoRoot, cancellationToken);
+        return await worktrees.CreateAsync(repoRoot, worktreeName, baseBranch, repositoryName, worktreeRootFolder, null, cancellationToken);
+    }
 
     private static string RemoteBranchShortName(string remoteBranch)
     {

@@ -1,19 +1,21 @@
 # src/MultiClod.App/AddSessionDialog.xaml.cs
 
-- AddSessionDialog · class · L24-L375 — public partial class AddSessionDialog : Window
-- AddSessionDialog · method · L73-L89 — public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault, string? worktreeRootFolder)
-- Intent · variable · L93-L93 — public AddSessionIntent? Intent { get; private set; }
-- SetFolder · method · L95-L107 — private void SetFolder(string folder)
-- UpdateWorktreeSection · method · L114-L140 — private void UpdateWorktreeSection(string folder)
-- ResizeToContent · method · L149-L153 — private void ResizeToContent()
-- RefreshBranches · method · L155-L183 — private void RefreshBranches(string repoRoot)
-- FilterBranch · method · L185-L189 — private bool FilterBranch(object item)
-- OnBranchComboTextChanged · method · L196-L210 — private void OnBranchComboTextChanged(object sender, TextChangedEventArgs e)
-- OnNameTextChanged · method · L212-L221 — private void OnNameTextChanged(object sender, TextChangedEventArgs e)
-- UpdateWorktreeNameFromSessionName · method · L228-L238 — private void UpdateWorktreeNameFromSessionName()
-- OnWorktreeNameTextChanged · method · L240-L248 — private void OnWorktreeNameTextChanged(object sender, TextChangedEventArgs e)
-- OnBrowseFolderClick · method · L250-L266 — private void OnBrowseFolderClick(object sender, RoutedEventArgs e)
-- OnWorktreeCheckedChanged · method · L268-L282 — private void OnWorktreeCheckedChanged(object sender, RoutedEventArgs e)
-- OnCheckoutSubmodulesCheckedChanged · method · L284-L290 — private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
-- OnAddClick · method · L299-L368 — private void OnAddClick(object sender, RoutedEventArgs e)
-- ShowError · method · L370-L374 — private void ShowError(string message)
+- AddSessionDialog · class · L25-L445 — public partial class AddSessionDialog : Window
+- AddSessionDialog · method · L93-L110 — internal AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault, string? worktreeRootFolder, WorktreeSectionModel worktreeModel)
+- Intent · variable · L114-L114 — public AddSessionIntent? Intent { get; private set; }
+- SetFolder · method · L116-L128 — private void SetFolder(string folder)
+- UpdateWorktreeSectionAsync · method · L135-L174 — private async Task UpdateWorktreeSectionAsync(string folder)
+- ResizeToContent · method · L183-L187 — private void ResizeToContent()
+- ApplyBranches · method · L189-L215 — private void ApplyBranches(BranchOptions branchOptions)
+- FilterBranch · method · L217-L221 — private bool FilterBranch(object item)
+- OnBranchComboTextChanged · method · L228-L242 — private void OnBranchComboTextChanged(object sender, TextChangedEventArgs e)
+- OnNameTextChanged · method · L244-L253 — private void OnNameTextChanged(object sender, TextChangedEventArgs e)
+- UpdateWorktreeNameFromSessionName · method · L260-L270 — private void UpdateWorktreeNameFromSessionName()
+- OnWorktreeNameTextChanged · method · L272-L280 — private void OnWorktreeNameTextChanged(object sender, TextChangedEventArgs e)
+- OnBrowseFolderClick · method · L282-L298 — private void OnBrowseFolderClick(object sender, RoutedEventArgs e)
+- OnWorktreeCheckedChanged · method · L300-L314 — private void OnWorktreeCheckedChanged(object sender, RoutedEventArgs e)
+- OnCheckoutSubmodulesCheckedChanged · method · L316-L322 — private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
+- OnAddClick · method · L333-L356 — private async void OnAddClick(object sender, RoutedEventArgs e)
+- OnClosing · method · L358-L366 — protected override void OnClosing(CancelEventArgs e)
+- BuildIntentAsync · method · L369-L438 — private async Task<AddSessionIntent?> BuildIntentAsync()
+- ShowError · method · L440-L444 — private void ShowError(string message)

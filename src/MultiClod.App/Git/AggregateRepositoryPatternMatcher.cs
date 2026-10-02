@@ -5,7 +5,7 @@ using Microsoft.Extensions.FileSystemGlobbing;
 namespace MultiClod.App.Git;
 
 /// <summary>
-/// Matches a repo's name (see <see cref="IGitRepository.GetRepositoryName"/>) against
+/// Matches a repo's name (see <c>IRepositoryInspector.GetRepositoryNameAsync</c>) against
 /// AppSettings.AggregateRepositoryPatterns - one "*"-wildcard pattern per entry (e.g. "agg-*"),
 /// case-insensitive, any pattern matching is enough. Built on Microsoft.Extensions.FileSystemGlobbing
 /// (the same engine behind dotnet publish/MSBuild's own Include globbing) purely for its

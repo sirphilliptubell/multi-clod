@@ -103,7 +103,7 @@ public sealed class SessionTreeController
     /// <summary>
     /// Adds a session for a worktree that hasn't been created yet - workingDirectory is the
     /// deterministic path SessionProvisioningService is about to `git worktree add` into (see
-    /// GitWorktreeAdapter.ComputeWorktreePath), not yet an existing folder. Added to the tree, and
+    /// IWorktreeManager.ComputeWorktreePath), not yet an existing folder. Added to the tree, and
     /// persisted, immediately - before any git command runs - so it's visible (greyed out, via
     /// IsProvisioning) for the whole checkout, not just once it succeeds.
     /// </summary>

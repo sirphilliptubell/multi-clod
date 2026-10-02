@@ -121,8 +121,10 @@ interfaces**, never concrete types or the provider.
 constants, failure throw; per operation - mocks of the command interfaces, covering the scenarios in
 `specs/git-library/spec.md` including cancellation and progress totals; runner error mapping is tested by injecting
 a seam for the CliWrap call where practical, otherwise covered by the narrow default-runner tests that need no git
-(missing executable name, missing directory). `App.Tests` gains `Moq` to replace the hand-rolled fakes of
-`IGitRepository`/`IGitWorktree`.
+(missing executable name, missing directory). `App.Tests` gains `Moq` for `SessionProvisioningService`
+(single-call command collaborators); the model tests (`WorktreeSectionModel`, `WorktreeRemovalModel`,
+`BatchStartPlanningModel`) instead share one set of stateful, property-configured async fakes of the Operation
+interfaces, since the same hand-rolled state was duplicated across three suites and Moq setups would not simplify it.
 
 **D8. Migration order keeps the build green.**
 Create the library and its tests first (additive); then port consumers one seam at a time, deleting each old type

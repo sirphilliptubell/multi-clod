@@ -119,7 +119,7 @@ public sealed class StatusAndSubmoduleCommandTests
 
         var result = await new GitSubmoduleStatus(runner.Object).StatusAsync("C:\\repo", null, CancellationToken.None);
 
-        await Assert.That(result).HasCount(1);
+        await Assert.That(result).Count().IsEqualTo(1);
     }
 
     [Test]

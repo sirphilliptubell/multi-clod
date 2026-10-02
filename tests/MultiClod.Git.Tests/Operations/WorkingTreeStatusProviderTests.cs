@@ -224,7 +224,7 @@ public sealed class WorkingTreeStatusProviderTests
         await Assert.That(async () => await this.Create().GetStatusAsync(Folder, progress, cts.Token)).Throws<OperationCanceledException>();
 
         // Cancelled during the first submodule's report: the second is never started.
-        await Assert.That(progress.Reports).HasCount(1);
+        await Assert.That(progress.Reports).Count().IsEqualTo(1);
     }
 
     [Test]

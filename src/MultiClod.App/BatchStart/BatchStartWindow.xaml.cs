@@ -4,24 +4,41 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using ClosedXML.Excel;
 using Microsoft.Win32;
-using MultiClod.App.Git;
 using MultiClod.App.Native;
+using MultiClod.Git.Operations;
 
 namespace MultiClod.App.BatchStart;
 
 public partial class BatchStartWindow : Window
 {
     private readonly ObservableCollection<BatchStartRowViewModel> rows = new();
-    private readonly BatchStartPlanningModel planningModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+    private readonly BatchStartPlanningModel planningModel;
     private string defaultDirectory = string.Empty;
 
-    public BatchStartWindow(bool useWorktreesByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault)
+    // Revalidation is asynchronous now (git runs off the UI thread), so two edits - or an edit
+    // during a full revalidation - can overlap. Every revalidation goes through this gate so they
+    // run strictly one at a time, in the order they were requested (the planning model's caches
+    // are not safe for concurrent use either), and pendingRevalidations keeps Start Sessions
+    // disabled until the grid reflects the latest edits.
+    private readonly SemaphoreSlim revalidationGate = new(1, 1);
+    private int pendingRevalidations;
+
+    public BatchStartWindow(
+        bool useWorktreesByDefault,
+        bool checkoutSubmodulesByDefault,
+        bool checkoutSubmodulesRecursivelyByDefault,
+        IRepositoryInspector repository,
+        IWorktreeManager worktrees)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
+
+        this.planningModel = new BatchStartPlanningModel(repository, worktrees);
 
         this.RowsGrid.ItemsSource = this.rows;
 
@@ -66,7 +83,7 @@ public partial class BatchStartWindow : Window
         }
     }
 
-    private void OnBrowseClick(object sender, RoutedEventArgs e)
+    private async void OnBrowseClick(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog
         {
@@ -79,10 +96,10 @@ public partial class BatchStartWindow : Window
             return;
         }
 
-        this.LoadWorkbook(dialog.FileName);
+        await this.LoadWorkbookAsync(dialog.FileName);
     }
 
-    private void OnSetDefaultDirectoryClick(object sender, RoutedEventArgs e)
+    private async void OnSetDefaultDirectoryClick(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFolderDialog
         {
@@ -98,13 +115,13 @@ public partial class BatchStartWindow : Window
         this.defaultDirectory = dialog.FolderName;
         this.DefaultDirectoryText.Text = $"Default directory (used for rows with a blank Directory): {this.defaultDirectory}";
 
-        this.RevalidateAllRows();
+        await this.RevalidateAllRowsAsync();
     }
 
-    private void OnUseWorktreesCheckedChanged(object sender, RoutedEventArgs e)
+    private async void OnUseWorktreesCheckedChanged(object sender, RoutedEventArgs e)
     {
         this.WorktreeSubmoduleControls.Visibility = this.UseWorktrees ? Visibility.Visible : Visibility.Collapsed;
-        this.RevalidateAllRows();
+        await this.RevalidateAllRowsAsync();
     }
 
     private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
@@ -121,6 +138,13 @@ public partial class BatchStartWindow : Window
 
     private void OnStartSessionsClick(object sender, RoutedEventArgs e)
     {
+        // The button is disabled while revalidating, but IsDefault/keyboard paths shouldn't be able
+        // to start sessions from a grid that hasn't caught up with the latest edits.
+        if (this.pendingRevalidations > 0)
+        {
+            return;
+        }
+
         var errors = this.GetBlockingErrors();
         if (errors.Count > 0)
         {
@@ -172,7 +196,7 @@ public partial class BatchStartWindow : Window
         this.DialogResult = true;
     }
 
-    private void LoadWorkbook(string filePath)
+    private async Task LoadWorkbookAsync(string filePath)
     {
         try
         {
@@ -203,7 +227,7 @@ public partial class BatchStartWindow : Window
 
             this.LoadedFileText.Text = $"{Path.GetFileName(filePath)} - {parsedRows.Count} session(s)";
 
-            this.RevalidateAllRows();
+            await this.RevalidateAllRowsAsync();
         }
         catch (Exception ex)
         {
@@ -214,7 +238,7 @@ public partial class BatchStartWindow : Window
         }
     }
 
-    private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private async void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (sender is not BatchStartRowViewModel row)
         {
@@ -223,16 +247,40 @@ public partial class BatchStartWindow : Window
 
         if (e.PropertyName is nameof(BatchStartRowViewModel.Directory) or nameof(BatchStartRowViewModel.FromBranch) or nameof(BatchStartRowViewModel.ToBranch))
         {
-            this.planningModel.RevalidateRow(row, this.defaultDirectory, this.UseWorktrees);
-            this.RefreshMissingDirectoriesUi();
+            // The default directory and worktree toggle are read when the revalidation actually
+            // runs (inside the lambda), not when it was requested, so a queued one never uses
+            // values the user has since changed.
+            await this.RunRevalidationAsync(() => this.planningModel.RevalidateRowAsync(row, this.defaultDirectory, this.UseWorktrees));
         }
 
         this.RefreshStartButtonState();
     }
 
-    private void RevalidateAllRows()
+    private Task RevalidateAllRowsAsync() =>
+        this.RunRevalidationAsync(() => this.planningModel.RevalidateAllAsync(this.rows, this.defaultDirectory, this.UseWorktrees));
+
+    private async Task RunRevalidationAsync(Func<Task> revalidate)
     {
-        this.planningModel.RevalidateAll(this.rows, this.defaultDirectory, this.UseWorktrees);
+        this.pendingRevalidations++;
+        this.RefreshStartButtonState();
+
+        try
+        {
+            await this.revalidationGate.WaitAsync();
+            try
+            {
+                await revalidate();
+            }
+            finally
+            {
+                this.revalidationGate.Release();
+            }
+        }
+        finally
+        {
+            this.pendingRevalidations--;
+        }
+
         this.RefreshMissingDirectoriesUi();
     }
 
@@ -255,7 +303,7 @@ public partial class BatchStartWindow : Window
 
     private void RefreshStartButtonState()
     {
-        var canStart = this.rows.Count > 0 && this.GetBlockingErrors().Count == 0;
+        var canStart = this.rows.Count > 0 && this.pendingRevalidations == 0 && this.GetBlockingErrors().Count == 0;
         this.StartSessionsButton.IsEnabled = canStart;
         if (canStart)
         {

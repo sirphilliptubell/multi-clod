@@ -27,6 +27,18 @@ with Velopack (`vpk`) and published as GitHub Releases on this repo (via
 `.github/workflows/release.yml`, triggered by pushing a `vX.Y.Z` tag); running instances auto-update
 from there.
 
+## Git access
+
+All git goes through `src\MultiClod.Git` (see its `README.md`): atomic `Commands` (one per git invocation shape,
+`Action<Options>? configure` for optional flags, throw on failure), composite `Operations` (report expected outcomes as
+data), and a `Tortoise` namespace. Don't start `git` directly from `MultiClod.App` - add a command/operation to the
+library instead. The one seam to mock in tests is `ICliRunner`; App-side consumers (`WorktreeSectionModel`,
+`WorktreeRemovalModel`, `BatchStartPlanningModel`, `SessionProvisioningService`, ...) take the library's Operation/
+Command interfaces and get them from `MultiClod.App.Git.GitServices` (exposed as `App.GitServices`), a git-only
+service provider - there is no app-wide DI container. The library is async-only, so App call sites await it; where a
+UI action can overlap with an in-flight lookup (Add Session's folder change, Batch Start's row revalidation, the
+session sub-panel's repo root) the code guards against stale results rather than blocking.
+
 ## Debug vs Release processes
 
 Debug and Release builds both produce `MultiClod.App.exe`/`MultiClod.App.dll` (same assembly
