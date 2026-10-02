@@ -57,7 +57,7 @@ internal sealed class ClaudeSettingsFile
         }
         catch (SettingsFormatException ex)
         {
-            throw new SettingsFormatException($"'{this.Path}' {ex.Message}", ex);
+            throw new SettingsFormatException($"'{this.Path}': {ex.Message}", ex);
         }
     }
 

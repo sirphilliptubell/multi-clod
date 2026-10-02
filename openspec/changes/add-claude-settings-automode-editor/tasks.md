@@ -8,8 +8,8 @@
 
 ## 2. Auto mode model
 
-- [ ] 2.1 Add `AutoModeSettings` / `AutoModeList` snapshot types and a parser that splits each list into `IncludesDefaults` and `Entries` (non-string nodes as read-only rows) and reports a typed error for wrong-typed `autoMode` or lists; verify with `AutoModeSettingsParserTests` for each shape in the spec's "unreadable or unexpected settings" scenarios
-- [ ] 2.2 Add `AutoModeSettingsModel` with `Reload`, `AddEntry`, `EditEntry`, `RemoveEntry`, `SetIncludeDefaults`, `SetClassifyAllShell`, each re-reading the file, validating shape inside the edit, writing through `ClaudeSettingsFile`, and returning the fresh snapshot or an error; trim and reject blank text, and reject duplicates within a list; verify with `AutoModeSettingsModelTests` covering every scenario under "Edit list entries", "Built-in defaults toggle", "Classify all shell toggle", and "Targeted, non-destructive writes" (including an external edit between two actions and first-edit-creates-structure)
+- [x] 2.1 Add `AutoModeSettings` / `AutoModeList` snapshot types and a parser that splits each list into `IncludesDefaults` and `Entries` (non-string nodes as read-only rows) and reports a typed error for wrong-typed `autoMode` or lists; verify with `AutoModeSettingsParserTests` for each shape in the spec's "unreadable or unexpected settings" scenarios
+- [x] 2.2 Add `AutoModeSettingsModel` with `Reload`, `AddEntry`, `EditEntry`, `RemoveEntry`, `SetIncludeDefaults`, `SetClassifyAllShell`, each re-reading the file, validating shape inside the edit, writing through `ClaudeSettingsFile`, and returning the fresh snapshot or an error; trim and reject blank text, and reject duplicates within a list; verify with `AutoModeSettingsModelTests` covering every scenario under "Edit list entries", "Built-in defaults toggle", "Classify all shell toggle", and "Targeted, non-destructive writes" (including an external edit between two actions and first-edit-creates-structure)
 
 ## 3. Claude Settings page
 
