@@ -41451,8 +41451,8 @@
       "signature": null,
       "exported": true,
       "origin": "generic",
-      "body_hash": "31af6eb077b1e15004cec8f8d34d16ca1ffea8163da807dc6a60d0d77a00f63f",
-      "chars": 3432,
+      "body_hash": "c35d255d6393a397a4275a3f375abb2135522c4cf92692f39317d987808a5158",
+      "chars": 3450,
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -41466,7 +41466,7 @@
       "signature": "public sealed class BranchCommandTests",
       "exported": true,
       "origin": "generic",
-      "body_hash": "229429f1c892eb7927447b6e86287746335d92ced9932f5e27f3acbc187abb3f",
+      "body_hash": "00b294653112a10b1529fc2927f00e8a8c7e244dbbc8ef442c9340874cfa2b1b",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -41536,7 +41536,7 @@
       "signature": "[Test]",
       "exported": true,
       "origin": "generic",
-      "body_hash": "db61b90fb48a5f1858aed29014d2ab6277c811be39b80294f346098a4cf13f39",
+      "body_hash": "ea807bb2a3eb3eb3563df70d209056a28b8aa37015c736b9e33ffb67384068a4",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -41550,7 +41550,7 @@
       "signature": "[Test]",
       "exported": true,
       "origin": "generic",
-      "body_hash": "85d54ede8dc1983b5b639a5484609ce17da6f88e8d0871f3574bdc656ef6dbcb",
+      "body_hash": "e577b3cd1bf6a67d83c2522c80a96b0d7c489eb5fa18dabbc86b4d58bdeb26ad",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -41804,8 +41804,8 @@
       "signature": null,
       "exported": true,
       "origin": "generic",
-      "body_hash": "a73b46fd159eb917cff2544062030ad1b99134c918693aced11c9687a95ac798",
-      "chars": 6951,
+      "body_hash": "63f7ad7f3bba5d5d493fb92b3c346093a7756b29002c08ddefc9802177daee62",
+      "chars": 6960,
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -41847,7 +41847,7 @@
       "signature": "public sealed class StatusAndSubmoduleCommandTests",
       "exported": true,
       "origin": "generic",
-      "body_hash": "1afeae461d5327da26f87929dd364d195698de7c1480beed160b85dd5f7199fa",
+      "body_hash": "a2d3a65bc64d6ae5d15f05765bfabf4e6a3fd30dffc7f5baf1d3282341e3ba98",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -41945,7 +41945,7 @@
       "signature": "[Test]",
       "exported": true,
       "origin": "generic",
-      "body_hash": "e8a4559f27514b18513ec92e4613e559baa605a0ced601bf48e8ae0a8328bde6",
+      "body_hash": "d36025d2c5d435fc2802210ea4b867adc96f24678db46dc71c5fb1be831278ea",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -42029,8 +42029,8 @@
       "signature": null,
       "exported": true,
       "origin": "generic",
-      "body_hash": "5f56f19a874b20c429a90adb9ba84dddb2b246cbe14fa4b2c440a973e69d4594",
-      "chars": 3689,
+      "body_hash": "b08043c941e42dae0dd2fd9c19212e213f216b5f2f12452a11be5324c1234d05",
+      "chars": 3698,
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -42114,7 +42114,7 @@
       "signature": "[Test]",
       "exported": true,
       "origin": "generic",
-      "body_hash": "05709ae61afcf38d675de6f81cf6c5212bf0af8d199caaba3a5aed06fec99cdf",
+      "body_hash": "3dba4fa8c06d58bf954eb3be01fa2c6493b3f2959d7fc480dfdc9ca600964848",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -42156,7 +42156,7 @@
       "signature": "public sealed class WorktreeCommandTests",
       "exported": true,
       "origin": "generic",
-      "body_hash": "96fc3f4d7f1f00ce29ec89ad4645fae93654e6b05fab210e7e470ce9170e2bae",
+      "body_hash": "1afcb9281a1996292269769c37aab091a0dfb6c62cff227a90aaaf1265c5c75a",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -42634,8 +42634,8 @@
       "signature": null,
       "exported": true,
       "origin": "generic",
-      "body_hash": "d0469512483c2b22ffc5d77ed8274c148f5b66937b0a1f69b4a555f797ded9ca",
-      "chars": 10661,
+      "body_hash": "396b2ef2031ae6ddca5d4db7e53f55760d1d6be99698039740eb124f849c8e7d",
+      "chars": 10670,
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -42663,7 +42663,7 @@
       "signature": "[Test]",
       "exported": true,
       "origin": "generic",
-      "body_hash": "280c904c5b009d8ecc3c20d334b4733080b9eaeee3291c25251bc34930477cc4",
+      "body_hash": "77e656c444b851013172d92cf96fdaf2afab33287de5fd832bc92574c071d0b4",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -42915,7 +42915,7 @@
       "signature": "public sealed class WorkingTreeStatusProviderTests",
       "exported": true,
       "origin": "generic",
-      "body_hash": "e363aed656311051cf28a3081c351251dec6419c0cfe1b155fd938e70db6567d",
+      "body_hash": "4a458e615820c64c42ca9d98061ba02d2aa97ef563f9f0e556ccb019f6a92e02",
       "summary_state": "pending",
       "summary": null,
       "crux": null

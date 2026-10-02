@@ -1,0 +1,22 @@
+# src/MultiClod.Git/Commands/RevParseCommands.cs
+
+- IGitShowToplevel · interface · L4-L8 — public interface IGitShowToplevel
+- ShowToplevelAsync · method · L7-L7 — Task<string> ShowToplevelAsync(string workingDirectory, CancellationToken cancellationToken);
+- GitShowToplevel · class · L10-L17 — internal sealed class GitShowToplevel(ICliRunner runner) : IGitShowToplevel
+- ShowToplevelAsync · method · L12-L16 — public async Task<string> ShowToplevelAsync(string workingDirectory, CancellationToken cancellationToken)
+- IGitRevParseGitDir · interface · L20-L24 — public interface IGitRevParseGitDir
+- GitDirAsync · method · L23-L23 — Task<string> GitDirAsync(string workingDirectory, CancellationToken cancellationToken);
+- GitRevParseGitDir · class · L26-L33 — internal sealed class GitRevParseGitDir(ICliRunner runner) : IGitRevParseGitDir
+- GitDirAsync · method · L28-L32 — public async Task<string> GitDirAsync(string workingDirectory, CancellationToken cancellationToken)
+- IGitRevParseCommonDir · interface · L36-L40 — public interface IGitRevParseCommonDir
+- CommonDirAsync · method · L39-L39 — Task<string> CommonDirAsync(string workingDirectory, CancellationToken cancellationToken);
+- GitRevParseCommonDir · class · L42-L49 — internal sealed class GitRevParseCommonDir(ICliRunner runner) : IGitRevParseCommonDir
+- CommonDirAsync · method · L44-L48 — public async Task<string> CommonDirAsync(string workingDirectory, CancellationToken cancellationToken)
+- IGitRevParseHead · interface · L52-L56 — public interface IGitRevParseHead
+- HeadAsync · method · L55-L55 — Task<string> HeadAsync(string workingDirectory, CancellationToken cancellationToken);
+- GitRevParseHead · class · L58-L65 — internal sealed class GitRevParseHead(ICliRunner runner) : IGitRevParseHead
+- HeadAsync · method · L60-L64 — public async Task<string> HeadAsync(string workingDirectory, CancellationToken cancellationToken)
+- IGitSymbolicRef · interface · L68-L75 — public interface IGitSymbolicRef
+- ResolveAsync · method · L74-L74 — Task<string> ResolveAsync(string workingDirectory, string reference, CancellationToken cancellationToken);
+- GitSymbolicRef · class · L77-L84 — internal sealed class GitSymbolicRef(ICliRunner runner) : IGitSymbolicRef
+- ResolveAsync · method · L79-L83 — public async Task<string> ResolveAsync(string workingDirectory, string reference, CancellationToken cancellationToken)

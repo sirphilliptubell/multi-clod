@@ -1,6 +1,6 @@
 # tests/MultiClod.App.Tests/WorktreeRemovalModelTests.cs
 
-- WorktreeRemovalModelTests · class · L10-L277 — public sealed class WorktreeRemovalModelTests
+- WorktreeRemovalModelTests · class · L10-L211 — public sealed class WorktreeRemovalModelTests
 - IsWorktree_DelegatesToRepository · method · L12-L19 — [Test]
 - GetStatus_ReportsDirtySubmodules · method · L21-L39 — [Test]
 - IsClean_NonAggregateRepository_UsesRawIsDirty · method · L41-L55 — [Test]
@@ -13,29 +13,6 @@
 - IsAggregateRepository_NameDoesNotMatchPattern_False · method · L138-L147 — [Test]
 - IsAggregateRepository_MeetsCountAndPattern_True · method · L149-L158 — [Test]
 - IsAggregateRepository_ZeroMinimumSubmoduleCount_MatchesOnPatternAlone · method · L160-L169 — [Test]
-- TryRemove_ResolvesMainRepoRootBeforeCallingWorktree · method · L171-L183 — [Test]
-- TryRemove_Failure_PassesThroughError · method · L185-L196 — [Test]
-- TryRemove_NoMainRepoRoot_FailsWithoutCallingWorktree · method · L198-L210 — [Test]
-- FakeGitRepository · class · L212-L247 — private sealed class FakeGitRepository : IGitRepository
-- LinkedWorktree · variable · L214-L214 — public bool LinkedWorktree { get; set; }
-- MainRepoRoot · variable · L216-L216 — public string? MainRepoRoot { get; set; }
-- Status · variable · L218-L218 — public WorkingTreeStatus Status { get; set; }
-- RepositoryName · variable · L220-L220 — public string RepositoryName { get; set; } = string.Empty;
-- TopLevelSubmoduleCount · variable · L222-L222 — public int TopLevelSubmoduleCount { get; set; }
-- TryGetRepoRoot · method · L224-L228 — public bool TryGetRepoRoot(string folder, out string repoRoot)
-- GetLocalBranches · method · L230-L230 — public IReadOnlyList<string> GetLocalBranches(string repoRoot) => [];
-- GetRemoteBranches · method · L232-L232 — public IReadOnlyList<string> GetRemoteBranches(string repoRoot) => [];
-- GetDefaultRemoteBranch · method · L234-L234 — public string? GetDefaultRemoteBranch(string repoRoot) => null;
-- GetCurrentBranch · method · L236-L236 — public string? GetCurrentBranch(string repoRoot) => null;
-- IsLinkedWorktree · method · L238-L238 — public bool IsLinkedWorktree(string folder) => this.LinkedWorktree;
-- GetMainRepoRoot · method · L240-L240 — public string? GetMainRepoRoot(string folder) => this.MainRepoRoot;
-- GetWorkingTreeStatus · method · L242-L242 — public WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken) => this.Status;
-- GetRepositoryName · method · L244-L244 — public string GetRepositoryName(string folder) => this.RepositoryName;
-- GetTopLevelSubmoduleCount · method · L246-L246 — public int GetTopLevelSubmoduleCount(string folder) => this.TopLevelSubmoduleCount;
-- FakeGitWorktree · class · L249-L276 — private sealed class FakeGitWorktree : IGitWorktree
-- RemoveResult · variable · L251-L251 — public bool RemoveResult { get; set; }
-- RemoveError · variable · L253-L253 — public string RemoveError { get; set; } = string.Empty;
-- LastRepoRoot · variable · L255-L255 — public string? LastRepoRoot { get; private set; }
-- TryCreate · method · L257-L262 — public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
-- TryRemove · method · L264-L269 — public bool TryRemove(string repoRoot, string worktreePath, out string error)
-- TryCheckoutSubmodules · method · L271-L275 — public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)
+- Remove_ResolvesMainRepoRootBeforeCallingWorktree · method · L171-L183 — [Test]
+- Remove_Failure_PassesThroughError · method · L185-L196 — [Test]
+- Remove_NoMainRepoRoot_FailsWithoutCallingWorktree · method · L198-L210 — [Test]

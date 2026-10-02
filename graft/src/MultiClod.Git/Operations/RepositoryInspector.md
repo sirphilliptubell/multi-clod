@@ -1,0 +1,23 @@
+# src/MultiClod.Git/Operations/RepositoryInspector.cs
+
+- IRepositoryInspector · interface · L10-L56 — public interface IRepositoryInspector
+- TryGetRepoRootAsync · method · L13-L13 — Task<string?> TryGetRepoRootAsync(string folder, CancellationToken cancellationToken);
+- GetLocalBranchesAsync · method · L16-L16 — Task<IReadOnlyList<string>> GetLocalBranchesAsync(string repoRoot, CancellationToken cancellationToken);
+- GetRemoteBranchesAsync · method · L23-L23 — Task<IReadOnlyList<string>> GetRemoteBranchesAsync(string repoRoot, CancellationToken cancellationToken);
+- GetDefaultRemoteBranchAsync · method · L30-L30 — Task<string?> GetDefaultRemoteBranchAsync(string repoRoot, CancellationToken cancellationToken);
+- GetCurrentBranchAsync · method · L33-L33 — Task<string?> GetCurrentBranchAsync(string repoRoot, CancellationToken cancellationToken);
+- IsLinkedWorktreeAsync · method · L36-L36 — Task<bool> IsLinkedWorktreeAsync(string folder, CancellationToken cancellationToken);
+- GetMainRepoRootAsync · method · L43-L43 — Task<string?> GetMainRepoRootAsync(string folder, CancellationToken cancellationToken);
+- GetRepositoryNameAsync · method · L49-L49 — Task<string> GetRepositoryNameAsync(string folder, CancellationToken cancellationToken);
+- GetTopLevelSubmoduleCountAsync · method · L55-L55 — Task<int> GetTopLevelSubmoduleCountAsync(string folder, CancellationToken cancellationToken);
+- RepositoryInspector · class · L58-L204 — internal sealed class RepositoryInspector(
+- TryGetRepoRootAsync · method · L68-L79 — public async Task<string?> TryGetRepoRootAsync(string folder, CancellationToken cancellationToken)
+- GetLocalBranchesAsync · method · L81-L84 — public async Task<IReadOnlyList<string>> GetLocalBranchesAsync(string repoRoot, CancellationToken cancellationToken)
+- GetRemoteBranchesAsync · method · L86-L98 — public async Task<IReadOnlyList<string>> GetRemoteBranchesAsync(string repoRoot, CancellationToken cancellationToken)
+- GetDefaultRemoteBranchAsync · method · L100-L103 — public Task<string?> GetDefaultRemoteBranchAsync(string repoRoot, CancellationToken cancellationToken)
+- GetCurrentBranchAsync · method · L105-L108 — public Task<string?> GetCurrentBranchAsync(string repoRoot, CancellationToken cancellationToken)
+- IsLinkedWorktreeAsync · method · L115-L132 — public async Task<bool> IsLinkedWorktreeAsync(string folder, CancellationToken cancellationToken)
+- GetMainRepoRootAsync · method · L138-L159 — public async Task<string?> GetMainRepoRootAsync(string folder, CancellationToken cancellationToken)
+- GetRepositoryNameAsync · method · L161-L170 — public async Task<string> GetRepositoryNameAsync(string folder, CancellationToken cancellationToken)
+- GetTopLevelSubmoduleCountAsync · method · L172-L176 — public async Task<int> GetTopLevelSubmoduleCountAsync(string folder, CancellationToken cancellationToken)
+- TryParseRepositoryNameFromRemoteUrl · method · L180-L203 — private static bool TryParseRepositoryNameFromRemoteUrl(string remoteUrl, out string repositoryName)

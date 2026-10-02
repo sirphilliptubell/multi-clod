@@ -1,42 +1,13 @@
 # tests/MultiClod.App.Tests/WorktreeSectionModelTests.cs
 
-- WorktreeSectionModelTests · class · L10-L264 — public sealed class WorktreeSectionModelTests
-- GetBranchOptions_PinsLocalFormOfDefaultBranch · method · L12-L27 — [Test]
-- GetBranchOptions_PinsRemoteFormWhenNoLocalBranchExists · method · L29-L43 — [Test]
-- GetBranchOptions_DoesNotDuplicateARemoteBranchAlreadyTrackedLocally · method · L45-L59 — [Test]
-- GetBranchOptions_SortsRemainingBranchesCaseInsensitively · method · L61-L75 — [Test]
-- GetBranchOptions_PreselectsCurrentBranchWhenPresent · method · L77-L91 — [Test]
-- GetBranchOptions_NoPreselectionWhenHeadIsDetached · method · L93-L107 — [Test]
-- TryDetectRepo_NotARepo_ReturnsFalse · method · L109-L118 — [Test]
-- TryCreateWorktree_Success_PassesThroughWorktreePath · method · L120-L131 — [Test]
-- TryCreateWorktree_Failure_PassesThroughError · method · L133-L144 — [Test]
-- TryCreateWorktree_PassesRepositoryNameAndRootFolderThrough · method · L146-L159 — [Test]
-- TryCheckoutSubmodules_Success_PassesThrough · method · L161-L171 — [Test]
-- TryCheckoutSubmodules_Failure_PassesThroughError · method · L173-L183 — [Test]
-- FakeGitRepository · class · L185-L227 — private sealed class FakeGitRepository : IGitRepository
-- IsRepo · variable · L187-L187 — public bool IsRepo { get; set; } = true;
-- LocalBranches · variable · L189-L189 — public IReadOnlyList<string> LocalBranches { get; set; } = [];
-- RemoteBranches · variable · L191-L191 — public IReadOnlyList<string> RemoteBranches { get; set; } = [];
-- DefaultRemoteBranch · variable · L193-L193 — public string? DefaultRemoteBranch { get; set; }
-- CurrentBranch · variable · L195-L195 — public string? CurrentBranch { get; set; }
-- RepositoryName · variable · L197-L197 — public string RepositoryName { get; set; } = string.Empty;
-- TryGetRepoRoot · method · L199-L203 — public bool TryGetRepoRoot(string folder, out string repoRoot)
-- GetLocalBranches · method · L205-L205 — public IReadOnlyList<string> GetLocalBranches(string repoRoot) => this.LocalBranches;
-- GetRemoteBranches · method · L207-L207 — public IReadOnlyList<string> GetRemoteBranches(string repoRoot) => this.RemoteBranches;
-- GetDefaultRemoteBranch · method · L209-L209 — public string? GetDefaultRemoteBranch(string repoRoot) => this.DefaultRemoteBranch;
-- GetCurrentBranch · method · L211-L211 — public string? GetCurrentBranch(string repoRoot) => this.CurrentBranch;
-- IsLinkedWorktree · method · L213-L213 — public bool IsLinkedWorktree(string folder) => false;
-- GetMainRepoRoot · method · L215-L215 — public string? GetMainRepoRoot(string folder) => null;
-- GetWorkingTreeStatus · method · L217-L222 — public WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken) => new(
-- GetRepositoryName · method · L224-L224 — public string GetRepositoryName(string folder) => this.RepositoryName;
-- GetTopLevelSubmoduleCount · method · L226-L226 — public int GetTopLevelSubmoduleCount(string folder) => 0;
-- FakeGitWorktree · class · L229-L263 — private sealed class FakeGitWorktree : IGitWorktree
-- CreateResult · variable · L231-L231 — public bool CreateResult { get; set; }
-- WorktreePath · variable · L233-L233 — public string WorktreePath { get; set; } = string.Empty;
-- Error · variable · L235-L235 — public string Error { get; set; } = string.Empty;
-- CheckoutSubmodulesResult · variable · L237-L237 — public bool CheckoutSubmodulesResult { get; set; }
-- ReceivedRepositoryName · variable · L239-L239 — public string? ReceivedRepositoryName { get; private set; }
-- ReceivedWorktreeRootFolder · variable · L241-L241 — public string? ReceivedWorktreeRootFolder { get; private set; }
-- TryCreate · method · L243-L250 — public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
-- TryRemove · method · L252-L256 — public bool TryRemove(string repoRoot, string worktreePath, out string error)
-- TryCheckoutSubmodules · method · L258-L262 — public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)
+- WorktreeSectionModelTests · class · L9-L158 — public sealed class WorktreeSectionModelTests
+- GetBranchOptions_PinsLocalFormOfDefaultBranch · method · L11-L26 — [Test]
+- GetBranchOptions_PinsRemoteFormWhenNoLocalBranchExists · method · L28-L42 — [Test]
+- GetBranchOptions_DoesNotDuplicateARemoteBranchAlreadyTrackedLocally · method · L44-L58 — [Test]
+- GetBranchOptions_SortsRemainingBranchesCaseInsensitively · method · L60-L74 — [Test]
+- GetBranchOptions_PreselectsCurrentBranchWhenPresent · method · L76-L90 — [Test]
+- GetBranchOptions_NoPreselectionWhenHeadIsDetached · method · L92-L106 — [Test]
+- TryDetectRepo_NotARepo_ReturnsNull · method · L108-L116 — [Test]
+- CreateWorktree_Success_PassesThroughWorktreePath · method · L118-L129 — [Test]
+- CreateWorktree_Failure_PassesThroughError · method · L131-L142 — [Test]
+- CreateWorktree_PassesRepositoryNameAndRootFolderThrough · method · L144-L157 — [Test]

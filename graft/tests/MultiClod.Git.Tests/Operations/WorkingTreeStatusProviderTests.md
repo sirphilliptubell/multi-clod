@@ -1,0 +1,23 @@
+# tests/MultiClod.Git.Tests/Operations/WorkingTreeStatusProviderTests.cs
+
+- WorkingTreeStatusProviderTests · class · L11-L252 — public sealed class WorkingTreeStatusProviderTests
+- WorkingTreeStatusProviderTests · method · L26-L49 — public WorkingTreeStatusProviderTests()
+- Create · method · L51-L52 — private WorkingTreeStatusProvider Create() =>
+- WithSubmodules · method · L54-L71 — private void WithSubmodules(params GitSubmoduleStatusEntry[] entries)
+- Sub · method · L73-L74 — private static GitSubmoduleStatusEntry Sub(string path, string commit, GitSubmoduleState state = GitSubmoduleState.UpToDate) =>
+- SubFolder · method · L76-L76 — private static string SubFolder(string path) => Path.Combine(Folder, path);
+- CleanPushedRepoWithoutSubmodules_IsNotDirtyOrUnpushed · method · L78-L91 — [Test]
+- FolderWithChanges_IsDirty · method · L93-L105 — [Test]
+- OnlySubmodulePointerChanged_IsDirtyButNotDirtyIgnoringSubmoduleRefs · method · L107-L118 — [Test]
+- DirtyInitializedSubmodule_IsListed · method · L120-L132 — [Test]
+- SubmoduleCommitOnNoRemoteBranch_IsUnpushedEvenWithoutAnUpstream · method · L134-L146 — [Test]
+- HeadOnNoRemoteBranch_HasUnpushedCommits · method · L148-L156 — [Test]
+- HeadUnresolvable_IsNotReportedUnpushed · method · L158-L169 — [Test]
+- UninitializedSubmodules_AreSkippedAndExcludedFromProgressTotal · method · L171-L189 — [Test]
+- UninitializedSubmodule_IsNeverCheckedForChanges · method · L191-L202 — [Test]
+- SubmoduleListingFails_IsTreatedAsNoSubmodules · method · L204-L215 — [Test]
+- CancelledBetweenSubmodules_StopsWalking · method · L217-L228 — [Test]
+- CancellationDuringACommand_Propagates · method · L230-L239 — [Test]
+- RecordingProgress · class · L242-L251 — private sealed class RecordingProgress(Action<WorktreeCheckProgress>? onReport = null) : IProgress<WorktreeCheckProgress>
+- Reports · variable · L244-L244 — public List<WorktreeCheckProgress> Reports { get; } = [];
+- Report · method · L246-L250 — public void Report(WorktreeCheckProgress value)

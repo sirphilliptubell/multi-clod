@@ -1,0 +1,27 @@
+# tests/MultiClod.Git.Tests/Operations/RepositoryInspectorTests.cs
+
+- RepositoryInspectorTests · class · L11-L282 — public sealed class RepositoryInspectorTests
+- Create · method · L22-L30 — private RepositoryInspector Create() => new(
+- Failed · method · L32-L33 — private static GitCommandFailedException Failed(int exitCode = 128, string stderr = "fatal") =>
+- TryGetRepoRoot_ConvertsForwardSlashesToBackslashes · method · L37-L45 — [Test]
+- TryGetRepoRoot_NotARepository_ReturnsNull · method · L47-L53 — [Test]
+- TryGetRepoRoot_FolderVanished_ReturnsNull · method · L55-L62 — [Test]
+- TryGetRepoRoot_GitMissing_ReturnsNull · method · L64-L71 — [Test]
+- TryGetRepoRoot_BlankFolder_ReturnsNullWithoutRunningGit · method · L73-L81 — [Test]
+- TryGetRepoRoot_Cancellation_Propagates · method · L83-L89 — [Test]
+- TryGetRepoRoot_UnexpectedFailure_Propagates · method · L91-L97 — [Test]
+- GetLocalBranches_ReturnsCommandResult_AndEmptyOnFailure · method · L101-L112 — [Test]
+- GetRemoteBranches_ExcludesHeadAliasByFullName · method · L114-L128 — [Test]
+- GetRemoteBranches_NotARepository_ReturnsEmpty · method · L130-L136 — [Test]
+- GetDefaultRemoteBranch_ResolvesOriginHead_NullWhenUnset · method · L138-L149 — [Test]
+- GetCurrentBranch_ResolvesHead_NullWhenDetached · method · L151-L162 — [Test]
+- IsLinkedWorktree_ComparesGitDirAgainstCommonDir · method · L166-L177 — [Test]
+- IsLinkedWorktree_EitherCommandFails_ReturnsFalse · method · L179-L186 — [Test]
+- GetMainRepoRoot_FromLinkedWorktree_ReturnsMainRootNotWorktree · method · L190-L196 — [Test]
+- GetMainRepoRoot_RelativeCommonDir_IsResolvedAgainstFolder · method · L198-L204 — [Test]
+- GetMainRepoRoot_NotARepository_ReturnsNull · method · L206-L212 — [Test]
+- GetRepositoryName_ParsesOriginUrl · method · L216-L228 — [Test]
+- GetRepositoryName_NoOriginRemote_FallsBackToFolderName · method · L230-L236 — [Test]
+- GetRepositoryName_UnparsableUrl_FallsBackToFolderName · method · L238-L247 — [Test]
+- GetTopLevelSubmoduleCount_CountsEveryEntryIncludingUninitialized_NonRecursive · method · L251-L271 — [Test]
+- GetTopLevelSubmoduleCount_NotARepository_ReturnsZero · method · L273-L281 — [Test]
