@@ -2214,6 +2214,20 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (!SessionTreeKeyRouting.IsTreeOwnedKey(e.Key, Keyboard.Modifiers))
+        {
+            // Character keys are handed off from OnTreePreviewTextInput instead, since KeyDown
+            // never carries the actual typed character - this covers everything else the tree
+            // doesn't own (Tab, plain Delete, etc.).
+            if (SessionTreeKeyRouting.TryGetHandoffTarget(node) is { } session)
+            {
+                this.HandOffKeyToTerminal(session, e.Key);
+                e.Handled = true;
+            }
+
+            return;
+        }
+
         if (e.Key == Key.F2)
         {
             this.OnRename(node);
@@ -2224,6 +2238,68 @@ public partial class MainWindow : Window
             this.OnDelete(node);
             e.Handled = true;
         }
+
+        // Remaining tree-owned keys (navigation) are deliberately left unhandled here so
+        // TreeView's own default handling moves the selection, same as before this method existed.
+    }
+
+    // Ordinary character keys surface as TextInput, not as a KeyDown carrying the typed character
+    // - see SessionTreeKeyRouting.IsTreeOwnedKey's remarks. Tree-owned keys (F2, Delete, arrows,
+    // etc.) are never printable, so no IsTreeOwnedKey check is needed here.
+    private void OnTreePreviewTextInput(object sender, TextCompositionEventArgs e)
+    {
+        if (string.IsNullOrEmpty(e.Text))
+        {
+            return;
+        }
+
+        if (SessionTreeKeyRouting.TryGetHandoffTarget(this.Tree.SelectedItem as TreeNodeViewModel) is not { } session)
+        {
+            return;
+        }
+
+        this.HandOffTextToTerminal(session, e.Text);
+        e.Handled = true;
+    }
+
+    // Deferred to ContextIdle, same as OnTreePreviewMouseDown/ActivateTab's own Pane.Focus() calls:
+    // Tree still has WPF focus while this handler runs, so focusing the pane synchronously would
+    // just lose to Tree's own focus handling once this dispatch unwinds. The native resend has to
+    // wait for that same deferral, since the terminal only owns real Win32 focus - and therefore
+    // only appears from TryGetFocusedTerminalHwnd - once it actually lands.
+    private void HandOffTextToTerminal(TerminalSession session, string text)
+    {
+        var mainWindowHwnd = new WindowInteropHelper(this).Handle;
+
+        this.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            session.Host.Pane.Focus();
+
+            if (TerminalHandoffMessaging.TryGetFocusedTerminalHwnd(mainWindowHwnd, out var terminalHwnd))
+            {
+                foreach (var character in text)
+                {
+                    TerminalHandoffMessaging.SendChar(terminalHwnd, character);
+                }
+            }
+        }));
+    }
+
+    // Non-character counterpart to HandOffTextToTerminal - see its remarks for the deferral.
+    private void HandOffKeyToTerminal(TerminalSession session, Key key)
+    {
+        var mainWindowHwnd = new WindowInteropHelper(this).Handle;
+        var vkey = KeyInterop.VirtualKeyFromKey(key);
+
+        this.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+        {
+            session.Host.Pane.Focus();
+
+            if (TerminalHandoffMessaging.TryGetFocusedTerminalHwnd(mainWindowHwnd, out var terminalHwnd))
+            {
+                TerminalHandoffMessaging.SendKey(terminalHwnd, vkey);
+            }
+        }));
     }
 
     // Fallback for when the Tree still has WPF keyboard focus - ShiftDeleteHook is the path that

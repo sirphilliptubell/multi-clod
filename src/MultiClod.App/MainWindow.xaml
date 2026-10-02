@@ -714,6 +714,7 @@
                       AllowDrop="True"
                       SelectedItemChanged="OnTreeSelectedItemChanged"
                       KeyDown="OnTreeKeyDown"
+                      PreviewTextInput="OnTreePreviewTextInput"
                       PreviewMouseDown="OnTreePreviewMouseDown"
                       MouseRightButtonDown="OnTreeMouseRightButtonDown"
                       ContextMenuOpening="OnTreeContextMenuOpening"
