@@ -1010,6 +1010,11 @@ public partial class MainWindow : Window
         this.SetRailSection(RailSection.Settings);
     }
 
+    private void OnClaudeSettingsRailIconClick(object sender, MouseButtonEventArgs e)
+    {
+        this.SetRailSection(RailSection.ClaudeSettings);
+    }
+
     private void SetRailSection(RailSection section)
     {
         if (this.currentRailSection == section)
@@ -1029,17 +1034,19 @@ public partial class MainWindow : Window
         this.SessionsAccentBar.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.ContextAccentBar.Visibility = section == RailSection.Context ? Visibility.Visible : Visibility.Collapsed;
         this.SettingsAccentBar.Visibility = section == RailSection.Settings ? Visibility.Visible : Visibility.Collapsed;
+        this.ClaudeSettingsAccentBar.Visibility = section == RailSection.ClaudeSettings ? Visibility.Visible : Visibility.Collapsed;
         this.Tree.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.SessionSubPanelHost.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.ContextPanel.Visibility = section == RailSection.Context ? Visibility.Visible : Visibility.Collapsed;
         this.TabStripHost.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.UpdateSessionSubPanelSplitterVisibility();
 
-        // All three cleared unconditionally here - the branches below re-show whichever one
+        // All of these cleared unconditionally here - the branches below re-show whichever one
         // actually applies (RefreshContextPanelCanvas may re-show MarkdownEditor or SkillEditor;
-        // the Settings branch always shows SettingsView). None is otherwise toggled anywhere else.
+        // the Settings branches always show their own view). None is otherwise toggled anywhere else.
         this.HideActiveDocumentEditors();
         this.SettingsView.Visibility = Visibility.Collapsed;
+        this.ClaudeSettingsView.Visibility = Visibility.Collapsed;
 
         if (section == RailSection.Context)
         {
@@ -1058,6 +1065,17 @@ public partial class MainWindow : Window
             this.PlaceholderText.Visibility = Visibility.Collapsed;
             this.ErrorText.Visibility = Visibility.Collapsed;
             this.SettingsView.Visibility = Visibility.Visible;
+        }
+        else if (section == RailSection.ClaudeSettings)
+        {
+            this.HideActiveSessionPane();
+            this.PlaceholderText.Visibility = Visibility.Collapsed;
+            this.ErrorText.Visibility = Visibility.Collapsed;
+
+            // Claude Code and the user both write this file, so re-read it every time the page is
+            // shown rather than trusting whatever was loaded last.
+            this.ClaudeSettingsView.Reload();
+            this.ClaudeSettingsView.Visibility = Visibility.Visible;
         }
         else
         {

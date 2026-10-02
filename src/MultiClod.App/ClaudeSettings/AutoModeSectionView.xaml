@@ -1,0 +1,80 @@
+<UserControl x:Class="MultiClod.App.ClaudeSettings.AutoModeSectionView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MultiClod.App.ClaudeSettings">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/MultiClod.App;component/MarkdownEditor/ToggleSwitchStyle.xaml" />
+                <ResourceDictionary Source="/MultiClod.App;component/Styles/FormControlStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <Style x:Key="BodyText" TargetType="TextBlock">
+                <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.SecondaryForeground}" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel>
+        <TextBlock Text="Auto mode classifier" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="16" FontWeight="Bold" Margin="0,0,0,8" />
+
+        <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8">
+            In auto mode, Claude doesn't ask before every action. A classifier reviews each action instead, and
+            decides whether to allow it or block it. The lists below tell that classifier what your setup trusts
+            and what it must never do. They live under <Run FontFamily="Consolas">autoMode</Run> in your user-level settings file.
+        </TextBlock>
+        <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,8">
+            Every entry is a plain-language sentence, written the way you'd explain it to a new teammate. They are
+            not patterns or regular expressions. Claude only reads these from your user settings (or managed
+            settings), never from a project's own <Run FontFamily="Consolas">.claude/settings.json</Run>, so a repository can't change them.
+        </TextBlock>
+
+        <Border BorderBrush="{DynamicResource Theme.Brush.Border}" BorderThickness="1" Padding="12,10" Margin="0,4,0,24"
+                Background="{DynamicResource Theme.Brush.SurfaceAlt}">
+            <StackPanel>
+                <TextBlock Text="How the rules are applied, in order" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontWeight="SemiBold" Margin="0,0,0,6" />
+                <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,3">
+                    <Run FontWeight="SemiBold" Text="1. Hard deny" /> - blocked unconditionally. Nothing you say and no Allow entry can override it.
+                </TextBlock>
+                <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,3">
+                    <Run FontWeight="SemiBold" Text="2. Soft deny" /> - blocked, unless you explicitly asked for that action in your message or an Allow entry covers it.
+                </TextBlock>
+                <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,3">
+                    <Run FontWeight="SemiBold" Text="3. Allow" /> - exceptions that let an action through even though a Soft deny rule would block it.
+                </TextBlock>
+                <TextBlock Style="{StaticResource BodyText}" Margin="0,0,0,3">
+                    <Run FontWeight="SemiBold" Text="4. Your explicit instructions" /> - override any remaining soft block.
+                </TextBlock>
+                <TextBlock Style="{StaticResource BodyText}" Margin="0,3,0,0">
+                    <Run FontWeight="SemiBold" Text="Environment" /> isn't a rule. It is background the classifier uses to judge everything above.
+                </TextBlock>
+            </StackPanel>
+        </Border>
+
+        <local:AutoModeListEditor x:Name="EnvironmentEditor" Kind="Environment" Title="Environment"
+            Description="What you trust and how your setup works: source control hosts and repositories, cloud buckets, domains, internal services. Example: &quot;Trusted cloud buckets: s3://acme-builds, gs://acme-datasets&quot;." />
+
+        <local:AutoModeListEditor x:Name="AllowEditor" Kind="Allow" Title="Allow"
+            Description="Exceptions to Soft deny: actions the classifier should permit even though they would normally be blocked. Example: &quot;Pushing to feature branches in the acme-internal organization is fine.&quot;" />
+
+        <local:AutoModeListEditor x:Name="SoftDenyEditor" Kind="SoftDeny" Title="Soft deny"
+            Description="Actions to block unless you explicitly ask for them or an Allow entry covers them, such as force-pushing or deploying. Example: &quot;Don't run database migrations against shared environments.&quot;" />
+
+        <local:AutoModeListEditor x:Name="HardDenyEditor" Kind="HardDeny" Title="Hard deny"
+            Description="Boundaries that are never crossed, regardless of what you ask and regardless of Allow entries. Example: &quot;Never send repository contents to third-party APIs.&quot;" />
+
+        <StackPanel Orientation="Horizontal" Margin="0,0,0,2">
+            <ToggleButton x:Name="ClassifyAllShellToggle" Style="{StaticResource ToggleSwitchStyle}" Checked="OnClassifyAllShellChanged" Unchecked="OnClassifyAllShellChanged"
+                          VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock Text="Classify every shell command" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontWeight="SemiBold" VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock Style="{StaticResource BodyText}" Margin="52,0,0,0">
+            Normally your shell allow rules let matching Bash and PowerShell commands run without the classifier looking at them.
+            When this is on, those allow rules are suspended and every shell command goes through the classifier. Stored as
+            <Run FontFamily="Consolas">autoMode.classifyAllShell</Run>.
+        </TextBlock>
+    </StackPanel>
+</UserControl>

@@ -13,15 +13,15 @@
 
 ## 3. Claude Settings page
 
-- [ ] 3.1 Add `ClaudeSettingsView` (header with the file path, rewrite note and Reload button, error banner, and a vertical stack of sections) and `AutoModeSectionView` with one editor per list (entry rows with inline edit and remove, add box, "Include built-in defaults" toggle, replacement warning), the `classifyAllShell` toggle, and the explanatory text and precedence overview from the spec; verify the app builds and, run against a scratch `MULTICLOD_DATA_DIR` and `CLAUDE_CONFIG_DIR`, every list and toggle round-trips to a temp `settings.json`
-- [ ] 3.2 Disable the controls and show the error banner for load errors (invalid JSON, wrong types) and revert the displayed value after a failed write; verify manually with a comment-containing file and a read-only file that the file bytes are unchanged and the banner names the file
+- [x] 3.1 Add `ClaudeSettingsView` (header with the file path, rewrite note and Reload button, error banner, and a vertical stack of sections) and `AutoModeSectionView` with one editor per list (entry rows with inline edit and remove, add box, "Include built-in defaults" toggle, replacement warning), the `classifyAllShell` toggle, and the explanatory text and precedence overview from the spec; verify the app builds and, run against a scratch `MULTICLOD_DATA_DIR` and `CLAUDE_CONFIG_DIR`, every list and toggle round-trips to a temp `settings.json`
+- [x] 3.2 Disable the controls and show the error banner for load errors (invalid JSON, wrong types) and revert the displayed value after a failed write; verify manually with a comment-containing file and a read-only file that the file bytes are unchanged and the banner names the file
 
 ## 4. Rail integration
 
-- [ ] 4.1 Add `RailSection.ClaudeSettings`, the `ClaudeSettingsRailIcon` below the Settings icon (sunburst top-left overlapping the gear bottom-right, tooltip "Claude Settings", own accent bar), the canvas host for `ClaudeSettingsView`, and a `SetRailSection` branch that hides the other panels and reloads the page on show; verify clicking between Sessions, Context/Skills, Settings and Claude Settings shows exactly one accent bar and one canvas, and that leaving and returning reloads externally edited values
-- [ ] 4.2 Update the rail description in `CLAUDE.md` to include the Claude Settings entry and what it edits; verify the paragraph lists the entry and mentions that it edits only the user-level file
+- [x] 4.1 Add `RailSection.ClaudeSettings`, the `ClaudeSettingsRailIcon` below the Settings icon (sunburst top-left overlapping the gear bottom-right, tooltip "Claude Settings", own accent bar), the canvas host for `ClaudeSettingsView`, and a `SetRailSection` branch that hides the other panels and reloads the page on show; verify clicking between Sessions, Context/Skills, Settings and Claude Settings shows exactly one accent bar and one canvas, and that leaving and returning reloads externally edited values
+- [x] 4.2 Update the rail description in `CLAUDE.md` to include the Claude Settings entry and what it edits; verify the paragraph lists the entry and mentions that it edits only the user-level file
 
 ## 5. Final checks
 
-- [ ] 5.1 Run the full `MultiClod.App.Tests` suite and a Debug build; verify no regressions and no new warnings
+- [x] 5.1 Run the full `MultiClod.App.Tests` suite and a Debug build; verify no regressions and no new warnings
 - [ ] 5.2 Manually exercise the page against a copy of a real `settings.json` (with hooks, permissions, plugins, and the existing `autoMode.environment`) in a throwaway instance; verify the diff of the file shows only the intended `autoMode` change

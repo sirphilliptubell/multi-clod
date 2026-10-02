@@ -22,7 +22,14 @@ and body markdown on the right; see https://code.claude.com/docs/en/skills.md an
 https://code.claude.com/docs/en/output-styles.md for the frontmatter fields/behavior those editors
 are modeling), and Settings (no
 tree/list panel - just a canvas of persisted toggles/fields, e.g. default root folder, git worktree
-usage, Claude permission mode, and app theme). Releases are packaged
+usage, Claude permission mode, and app theme), and Claude Settings (the icon just below Settings -
+no tree/list panel either; a canvas, `ClaudeSettings\ClaudeSettingsView`, that edits the *user-level*
+Claude Code `settings.json` (honoring `CLAUDE_CONFIG_DIR`) as a stack of sections, currently just the
+`autoMode` classifier lists/toggle. That file is owned by Claude Code and holds many keys this app
+doesn't know, so it's only ever changed one key path at a time through `ClaudeSettings\Json\
+JsonKeyPathEditor` (re-reading the file before each edit, atomic write, refusing to write when the
+file isn't plain valid JSON) - never deserialized into a typed record and rewritten; see
+`openspec/specs/claude-settings-editor`). Releases are packaged
 with Velopack (`vpk`) and published as GitHub Releases on this repo (via
 `.github/workflows/release.yml`, triggered by pushing a `vX.Y.Z` tag); running instances auto-update
 from there. The app also registers `multi-clod://` and `multiclod://` URL protocols (one registry

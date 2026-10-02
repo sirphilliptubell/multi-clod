@@ -1,0 +1,51 @@
+<UserControl x:Class="MultiClod.App.ClaudeSettings.ClaudeSettingsView"
+             x:ClassModifier="internal"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MultiClod.App.ClaudeSettings">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/MultiClod.App;component/Styles/FormControlStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="24,24,24,12">
+            <TextBlock Text="Claude Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" />
+            <Grid Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Editing your user-level Claude Code settings file:" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" />
+                    <TextBlock x:Name="FilePathText" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Changes are saved immediately. Only the setting you change is touched; everything else in the file is kept, but the file is rewritten as indented JSON, so comments can't be preserved." />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Reload" VerticalAlignment="Top" Margin="12,0,0,0" Click="OnReloadClick"
+                        ToolTip="Re-read the file from disk" />
+            </Grid>
+        </StackPanel>
+
+        <Border x:Name="ErrorBanner" Grid.Row="1" Visibility="Collapsed" Margin="24,0,24,12" Padding="12,8"
+                BorderBrush="{DynamicResource Theme.Brush.Error}" BorderThickness="1" Background="{DynamicResource Theme.Brush.SurfaceAlt}">
+            <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" />
+        </Border>
+
+        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <!-- One StackPanel child per section, so further Claude settings sections slot in below Auto mode. -->
+            <StackPanel Margin="24,0,24,24" MaxWidth="640" HorizontalAlignment="Left">
+                <local:AutoModeSectionView x:Name="AutoModeSection" />
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

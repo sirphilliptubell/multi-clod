@@ -10,4 +10,5 @@ internal enum RailSection
     Sessions,
     Context,
     Settings,
+    ClaudeSettings,
 }

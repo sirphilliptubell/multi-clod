@@ -9,6 +9,7 @@
         xmlns:ose="clr-namespace:MultiClod.App.OutputStyles.OutputStyleEditor"
         xmlns:context="clr-namespace:MultiClod.App.Context"
         xmlns:settings="clr-namespace:MultiClod.App.Settings"
+        xmlns:claudeSettings="clr-namespace:MultiClod.App.ClaudeSettings"
         xmlns:costs="clr-namespace:MultiClod.App.Costs"
         xmlns:git="clr-namespace:MultiClod.App.Git"
         xmlns:sys="clr-namespace:System.Windows;assembly=PresentationFramework"
@@ -699,6 +700,42 @@
                         </Rectangle>
                     </Border>
                 </Grid>
+
+                <Grid x:Name="ClaudeSettingsRailIcon" Width="48" Height="48"
+                      MouseLeftButtonDown="OnClaudeSettingsRailIconClick" ToolTip="Claude Settings">
+                    <Border x:Name="ClaudeSettingsAccentBar" Width="3" HorizontalAlignment="Left" Background="{DynamicResource Theme.Brush.Accent}" Visibility="Collapsed" />
+                    <Border Width="32" Height="32" Background="{DynamicResource Theme.Brush.RailTileBackground}" CornerRadius="4">
+                        <!-- The Sessions sunburst (top-left) overlapped by the Settings gear (bottom-right). The
+                             gear sits on a tile-colored disc so it stays legible where it crosses the petals. -->
+                        <Canvas Width="26" Height="26">
+                            <Viewbox Width="18" Height="18" Canvas.Left="0" Canvas.Top="0">
+                                <Canvas Width="24" Height="24">
+                                    <Canvas.Resources>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Width" Value="3" />
+                                            <Setter Property="Height" Value="11" />
+                                            <Setter Property="Fill" Value="{DynamicResource Theme.Brush.AccentCoral}" />
+                                            <Setter Property="Canvas.Left" Value="10.5" />
+                                            <Setter Property="Canvas.Top" Value="1" />
+                                        </Style>
+                                    </Canvas.Resources>
+                                    <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="0" CenterX="1.5" CenterY="11" /></Ellipse.RenderTransform></Ellipse>
+                                    <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="60" CenterX="1.5" CenterY="11" /></Ellipse.RenderTransform></Ellipse>
+                                    <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="120" CenterX="1.5" CenterY="11" /></Ellipse.RenderTransform></Ellipse>
+                                    <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="180" CenterX="1.5" CenterY="11" /></Ellipse.RenderTransform></Ellipse>
+                                    <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="240" CenterX="1.5" CenterY="11" /></Ellipse.RenderTransform></Ellipse>
+                                    <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="300" CenterX="1.5" CenterY="11" /></Ellipse.RenderTransform></Ellipse>
+                                </Canvas>
+                            </Viewbox>
+                            <Ellipse Width="17" Height="17" Canvas.Left="9" Canvas.Top="9" Fill="{DynamicResource Theme.Brush.RailTileBackground}" />
+                            <Rectangle Width="14" Height="14" Canvas.Left="10.5" Canvas.Top="10.5" Fill="{DynamicResource Theme.Brush.PrimaryForeground}">
+                                <Rectangle.OpacityMask>
+                                    <ImageBrush ImageSource="/Assets/settings.png" />
+                                </Rectangle.OpacityMask>
+                            </Rectangle>
+                        </Canvas>
+                    </Border>
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -1220,6 +1257,9 @@
 
                 <!-- App preferences - see Settings\SettingsView. -->
                 <settings:SettingsView x:Name="SettingsView" Visibility="Collapsed" />
+
+                <!-- User-level Claude Code settings.json editor - see ClaudeSettings\ClaudeSettingsView. -->
+                <claudeSettings:ClaudeSettingsView x:Name="ClaudeSettingsView" Visibility="Collapsed" />
             </Grid>
         </Grid>
     </Grid>
