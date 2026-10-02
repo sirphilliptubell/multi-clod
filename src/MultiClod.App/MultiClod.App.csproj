@@ -78,6 +78,9 @@
     <!-- Real YAML parsing for SKILL.md frontmatter (Skills\SkillFrontmatterYaml.cs) - preserves
          key order and list/nested values, unlike the hand-rolled scanner it replaces. -->
     <PackageReference Include="YamlDotNet" Version="18.1.0" />
+    <!-- Reads/writes the Batch Start .xlsx template (BatchStart\BatchStartRowParser.cs,
+         BatchStartTemplateWriter.cs) - MIT licensed. -->
+    <PackageReference Include="ClosedXML" Version="0.104.2" />
   </ItemGroup>
 
   <ItemGroup>

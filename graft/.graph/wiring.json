@@ -8618,8 +8618,8 @@
       "signature": null,
       "exported": true,
       "origin": "generic",
-      "body_hash": "7f38a675f751a0b6517509c59f28fce6cfd516c745890e4f1ceeb1e1c826d28c",
-      "chars": 163178,
+      "body_hash": "38d122963adf072c9c2d841df3e867e014c5ef7c49015550d0fd1c820ea5f636",
+      "chars": 163190,
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -9095,7 +9095,7 @@
       "signature": "public partial class MainWindow : Window",
       "exported": true,
       "origin": "generic",
-      "body_hash": "5d4abc9fbc5e8f79575abd1fce09cdbe30fcb646e3f8ed8c87c08b3d4c990309",
+      "body_hash": "d5e5906d337b0327c0245ea4f9689d5bf42ea61267266ac0dd28934d94526228",
       "summary_state": "pending",
       "summary": null,
       "crux": null
@@ -10285,7 +10285,7 @@
       "signature": "private void OnTreeContextMenuOpening(object sender, ContextMenuEventArgs e)",
       "exported": true,
       "origin": "generic",
-      "body_hash": "1aed8b8b84eb265f7b593f91f0bbd227dc9f82682ca00f988fbd75d1b0b1a609",
+      "body_hash": "4f5e7dee7ad54c5d0a456750dc889ee47d644ddf7cd20213c0b37742fb9e9fc3",
       "summary_state": "pending",
       "summary": null,
       "crux": null

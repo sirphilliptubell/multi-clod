@@ -14,6 +14,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using MultiClod.App.Activation;
+using MultiClod.App.BatchStart;
 using MultiClod.App.Context;
 using MultiClod.App.Costs;
 using MultiClod.App.Deeplink;
@@ -2486,8 +2487,9 @@ public partial class MainWindow : Window
                 break;
 
             case ProjectNodeViewModel project:
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session", () => this.OnAddSession(project)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session", () => this.OnImportSession(project)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session...", () => this.OnAddSession(project)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session...", () => this.OnImportSession(project)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Batch Start...", () => this.OnBatchStart(project)));
                 if (!project.IsUncategorized)
                 {
                     this.TreeContextMenu.Items.Add(new Separator());
@@ -2498,8 +2500,9 @@ public partial class MainWindow : Window
                 break;
 
             case SessionNodeViewModel session:
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session", () => this.OnAddSession(session)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session", () => this.OnImportSession(session)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session...", () => this.OnAddSession(session)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session...", () => this.OnImportSession(session)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Batch Start...", () => this.OnBatchStart(session)));
                 this.TreeContextMenu.Items.Add(new Separator());
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenFolder(session.WorkingDirectory)));
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Rename", () => this.OnRename(session), inputGestureText: "F2"));
@@ -2730,6 +2733,12 @@ public partial class MainWindow : Window
         var imported = this.controller.ImportSession(parent, result.SummaryOrSessionId, result.WorkingDirectory, result.ParentSessionId);
         this.costMonitor.RegisterSession(imported);
         this.RefreshWorktreeGlyph(imported);
+    }
+
+    private void OnBatchStart(TreeNodeViewModel parent)
+    {
+        var dialog = new BatchStartWindow { Owner = this };
+        this.ShowModal(dialog);
     }
 
     private void OnRename(TreeNodeViewModel node)
