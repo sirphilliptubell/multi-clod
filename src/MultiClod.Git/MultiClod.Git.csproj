@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net8.0-windows (inherited from Directory.Build.props) rather than plain net8.0: the
+         Tortoise namespace reads the Windows registry and shell-executes TortoiseGitProc.exe.
+         Deliberately no UseWPF - this library has no UI. -->
+    <RootNamespace>MultiClod.Git</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CliWrap" Version="3.10.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="8.0.2" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="8.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MultiClod.Git.Tests" />
+    <!-- Lets Moq (Castle DynamicProxy) generate proxies for the library's internal interfaces. -->
+    <InternalsVisibleTo Include="DynamicProxyGenAssembly2" />
+  </ItemGroup>
+
+</Project>
