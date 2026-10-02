@@ -261,6 +261,13 @@ public sealed class WorktreeRemovalModelTests
             return false;
         }
 
+        public bool TryCreateFromRef(string repoRoot, string toBranchName, bool toBranchExistsLocally, string fromBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
+        {
+            worktreePath = string.Empty;
+            error = string.Empty;
+            return false;
+        }
+
         public bool TryRemove(string repoRoot, string worktreePath, out string error)
         {
             this.LastRepoRoot = repoRoot;

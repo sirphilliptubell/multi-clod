@@ -24,6 +24,12 @@ internal sealed class BatchStartRowViewModel : INotifyPropertyChanged
     private bool directoryExists;
     private bool isGitRepo;
     private string? repoRoot;
+    private bool willCreateWorktree;
+    private string effectiveFromBranch = string.Empty;
+    private string effectiveToBranch = string.Empty;
+    private bool toBranchExistsLocally;
+    private string? fromBranchError;
+    private IReadOnlyList<string> availableBranches = [];
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -93,12 +99,56 @@ internal sealed class BatchStartRowViewModel : INotifyPropertyChanged
         set => this.SetField(ref this.repoRoot, value);
     }
 
-    /// <summary>Human-readable summary of this row's resolved-directory state, for a read-only grid column.</summary>
+    /// <summary>IsGitRepo && the window's global "use worktrees" toggle is on.</summary>
+    internal bool WillCreateWorktree
+    {
+        get => this.willCreateWorktree;
+        set => this.SetField(ref this.willCreateWorktree, value, nameof(this.WillCreateWorktree), nameof(this.StatusText));
+    }
+
+    /// <summary>FromBranch if non-blank, else the repo's current checked-out branch.</summary>
+    internal string EffectiveFromBranch
+    {
+        get => this.effectiveFromBranch;
+        set => this.SetField(ref this.effectiveFromBranch, value);
+    }
+
+    /// <summary>ToBranch if non-blank, else EffectiveFromBranch.</summary>
+    internal string EffectiveToBranch
+    {
+        get => this.effectiveToBranch;
+        set => this.SetField(ref this.effectiveToBranch, value);
+    }
+
+    /// <summary>Whether EffectiveToBranch names an existing *local* branch - decides -b vs. reuse.</summary>
+    internal bool ToBranchExistsLocally
+    {
+        get => this.toBranchExistsLocally;
+        set => this.SetField(ref this.toBranchExistsLocally, value);
+    }
+
+    /// <summary>Non-null when a non-blank FromBranch doesn't exist in this row's repo and a worktree would be created - blocks the whole batch.</summary>
+    internal string? FromBranchError
+    {
+        get => this.fromBranchError;
+        set => this.SetField(ref this.fromBranchError, value, nameof(this.FromBranchError), nameof(this.StatusText));
+    }
+
+    /// <summary>This row's repo's branches (local + remote-only) - backs the From/To BranchPickerControl cells.</summary>
+    internal IReadOnlyList<string> AvailableBranches
+    {
+        get => this.availableBranches;
+        set => this.SetField(ref this.availableBranches, value);
+    }
+
+    /// <summary>Human-readable summary of this row's resolved state, for a read-only grid column.</summary>
     internal string StatusText =>
         !this.HasResolvedDirectory ? "No directory set" :
         !this.DirectoryExists ? "Directory missing" :
-        this.IsGitRepo ? "Git repository" :
-        "Plain directory";
+        !this.IsGitRepo ? "Plain directory" :
+        !this.WillCreateWorktree ? "Git repo (worktrees off)" :
+        this.FromBranchError is not null ? "Invalid From Branch" :
+        "Will create worktree";
 
     private void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null, params string[] alsoNotify)
     {

@@ -61,7 +61,37 @@ public sealed class SessionProvisioningService : IDisposable
             return;
         }
 
-        _ = this.RunFullPipelineAsync(sessionId, repoRoot, worktreeName, baseBranch, workingDirectory, checkoutSubmodules, recursive, logPath, cts.Token);
+        _ = this.RunPipelineAsync(sessionId, repoRoot, ["worktree", "add", "-b", worktreeName, workingDirectory, baseBranch], workingDirectory, checkoutSubmodules, recursive, logPath, cts.Token);
+    }
+
+    /// <summary>
+    /// Batch Start's worktree entry point - unlike <see cref="Start"/>, the target branch isn't
+    /// always brand-new: when <paramref name="toBranchExistsLocally"/> is true, the worktree checks
+    /// out that existing local branch directly (`fromBranch` unused); otherwise it creates
+    /// <paramref name="toBranchName"/> off <paramref name="fromBranch"/>, same as <see cref="Start"/>.
+    /// </summary>
+    public void StartFromRef(
+        Guid sessionId,
+        string repoRoot,
+        string toBranchName,
+        bool toBranchExistsLocally,
+        string fromBranch,
+        string workingDirectory,
+        bool checkoutSubmodules,
+        bool recursive,
+        string logPath)
+    {
+        var cts = this.RegisterJob(sessionId);
+        if (cts is null)
+        {
+            return;
+        }
+
+        var worktreeAddArgs = toBranchExistsLocally
+            ? new[] { "worktree", "add", workingDirectory, toBranchName }
+            : new[] { "worktree", "add", "-b", toBranchName, workingDirectory, fromBranch };
+
+        _ = this.RunPipelineAsync(sessionId, repoRoot, worktreeAddArgs, workingDirectory, checkoutSubmodules, recursive, logPath, cts.Token);
     }
 
     /// <summary>
@@ -143,11 +173,10 @@ public sealed class SessionProvisioningService : IDisposable
         }
     }
 
-    private async Task RunFullPipelineAsync(
+    private async Task RunPipelineAsync(
         Guid sessionId,
         string repoRoot,
-        string worktreeName,
-        string baseBranch,
+        string[] worktreeAddArgs,
         string workingDirectory,
         bool checkoutSubmodules,
         bool recursive,
@@ -156,11 +185,7 @@ public sealed class SessionProvisioningService : IDisposable
     {
         try
         {
-            var addExitCode = await GitProcess.RunStreamingAsync(
-                repoRoot,
-                logPath,
-                new[] { "worktree", "add", "-b", worktreeName, workingDirectory, baseBranch },
-                cancellationToken);
+            var addExitCode = await GitProcess.RunStreamingAsync(repoRoot, logPath, worktreeAddArgs, cancellationToken);
 
             if (addExitCode != 0)
             {

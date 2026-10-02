@@ -2737,7 +2737,11 @@ public partial class MainWindow : Window
 
     private void OnBatchStart(TreeNodeViewModel parent)
     {
-        var dialog = new BatchStartWindow { Owner = this };
+        var dialog = new BatchStartWindow(
+            this.appSettings.UseWorktreeByDefault,
+            this.appSettings.CheckoutSubmodulesByDefault,
+            this.appSettings.CheckoutSubmodulesRecursivelyByDefault)
+        { Owner = this };
         this.ShowModal(dialog);
     }
 

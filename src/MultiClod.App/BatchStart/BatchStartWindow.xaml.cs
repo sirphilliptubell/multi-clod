@@ -14,16 +14,24 @@ namespace MultiClod.App.BatchStart;
 public partial class BatchStartWindow : Window
 {
     private readonly ObservableCollection<BatchStartRowViewModel> rows = new();
-    private readonly BatchStartPlanningModel planningModel = new(new GitRepositoryAdapter());
+    private readonly BatchStartPlanningModel planningModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
     private string defaultDirectory = string.Empty;
 
-    public BatchStartWindow()
+    public BatchStartWindow(bool useWorktreesByDefault, bool checkoutSubmodulesByDefault, bool checkoutSubmodulesRecursivelyByDefault)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
 
         this.RowsGrid.ItemsSource = this.rows;
+
+        this.UseWorktreesCheckBox.IsChecked = useWorktreesByDefault;
+        this.CheckoutSubmodulesCheckBox.IsChecked = checkoutSubmodulesByDefault;
+        this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked = checkoutSubmodulesRecursivelyByDefault;
+        this.WorktreeSubmoduleControls.Visibility = useWorktreesByDefault ? Visibility.Visible : Visibility.Collapsed;
+        this.CheckoutSubmodulesRecursivelyPanel.Visibility = checkoutSubmodulesByDefault ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    private bool UseWorktrees => this.UseWorktreesCheckBox.IsChecked == true;
 
     private void OnSaveTemplateClick(object sender, RoutedEventArgs e)
     {
@@ -82,8 +90,20 @@ public partial class BatchStartWindow : Window
         this.defaultDirectory = dialog.FolderName;
         this.DefaultDirectoryText.Text = $"Default directory (used for rows with a blank Directory): {this.defaultDirectory}";
 
-        this.planningModel.RevalidateAll(this.rows, this.defaultDirectory);
-        this.RefreshMissingDirectoriesUi();
+        this.RevalidateAllRows();
+    }
+
+    private void OnUseWorktreesCheckedChanged(object sender, RoutedEventArgs e)
+    {
+        this.WorktreeSubmoduleControls.Visibility = this.UseWorktrees ? Visibility.Visible : Visibility.Collapsed;
+        this.RevalidateAllRows();
+    }
+
+    private void OnCheckoutSubmodulesCheckedChanged(object sender, RoutedEventArgs e)
+    {
+        this.CheckoutSubmodulesRecursivelyPanel.Visibility = this.CheckoutSubmodulesCheckBox.IsChecked == true
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void LoadWorkbook(string filePath)
@@ -117,8 +137,7 @@ public partial class BatchStartWindow : Window
 
             this.LoadedFileText.Text = $"{Path.GetFileName(filePath)} - {parsedRows.Count} session(s)";
 
-            this.planningModel.RevalidateAll(this.rows, this.defaultDirectory);
-            this.RefreshMissingDirectoriesUi();
+            this.RevalidateAllRows();
         }
         catch (Exception ex)
         {
@@ -131,12 +150,21 @@ public partial class BatchStartWindow : Window
 
     private void OnRowPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(BatchStartRowViewModel.Directory) || sender is not BatchStartRowViewModel row)
+        if (sender is not BatchStartRowViewModel row)
         {
             return;
         }
 
-        this.planningModel.RevalidateRow(row, this.defaultDirectory);
+        if (e.PropertyName is nameof(BatchStartRowViewModel.Directory) or nameof(BatchStartRowViewModel.FromBranch) or nameof(BatchStartRowViewModel.ToBranch))
+        {
+            this.planningModel.RevalidateRow(row, this.defaultDirectory, this.UseWorktrees);
+            this.RefreshMissingDirectoriesUi();
+        }
+    }
+
+    private void RevalidateAllRows()
+    {
+        this.planningModel.RevalidateAll(this.rows, this.defaultDirectory, this.UseWorktrees);
         this.RefreshMissingDirectoriesUi();
     }
 

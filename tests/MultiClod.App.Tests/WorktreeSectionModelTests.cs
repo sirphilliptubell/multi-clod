@@ -249,6 +249,13 @@ public sealed class WorktreeSectionModelTests
             return this.CreateResult;
         }
 
+        public bool TryCreateFromRef(string repoRoot, string toBranchName, bool toBranchExistsLocally, string fromBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
+        {
+            worktreePath = this.CreateResult ? this.WorktreePath : string.Empty;
+            error = this.CreateResult ? string.Empty : this.Error;
+            return this.CreateResult;
+        }
+
         public bool TryRemove(string repoRoot, string worktreePath, out string error)
         {
             error = string.Empty;
