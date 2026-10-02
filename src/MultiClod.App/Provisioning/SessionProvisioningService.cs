@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using MultiClod.App.Git;
+using MultiClod.Git;
+using MultiClod.Git.Commands;
 
 namespace MultiClod.App.Provisioning;
 
@@ -23,13 +25,13 @@ public enum ProvisioningOutcome
 /// see SessionTreeController.Load for how a job that died that way (rather than via Dispose here)
 /// is recognized and surfaced on the next launch.
 ///
-/// Every await in this class' own async chain (and in GitProcess.RunStreamingAsync underneath it)
+/// Every await in this class' own async chain (and in the MultiClod.Git commands underneath it)
 /// deliberately omits ConfigureAwait(false): Start/StartSubmoduleOnlyRetry are always called from
 /// the UI thread, so leaving the ambient WPF SynchronizationContext captured means every
 /// continuation - including the final Completed callback - already runs back on the UI thread
 /// without this class (or MainWindow) needing any manual Dispatcher marshalling.
 /// </summary>
-public sealed class SessionProvisioningService : IDisposable
+public sealed class SessionProvisioningService(IGitWorktreeAdd worktreeAdd, IGitSubmoduleUpdate submoduleUpdate) : IDisposable
 {
     private readonly object gate = new();
     private readonly Dictionary<Guid, CancellationTokenSource> jobs = new();
@@ -42,7 +44,7 @@ public sealed class SessionProvisioningService : IDisposable
 
     /// <summary>
     /// Kicks off the whole pipeline for a brand-new worktree. <paramref name="workingDirectory"/>
-    /// must already be the deterministic path GitWorktreeAdapter.ComputeWorktreePath produced -
+    /// must already be the deterministic path IWorktreeManager.ComputeWorktreePath produced -
     /// this method only ever runs git against it, never computes or creates it itself.
     /// </summary>
     public void Start(
@@ -61,7 +63,19 @@ public sealed class SessionProvisioningService : IDisposable
             return;
         }
 
-        _ = this.RunPipelineAsync(sessionId, repoRoot, ["worktree", "add", "-b", worktreeName, workingDirectory, baseBranch], workingDirectory, checkoutSubmodules, recursive, logPath, cts.Token);
+        _ = this.RunPipelineAsync(
+            sessionId,
+            repoRoot,
+            workingDirectory,
+            options =>
+            {
+                options.NewBranch = worktreeName;
+                options.CommitIsh = baseBranch;
+            },
+            checkoutSubmodules,
+            recursive,
+            logPath,
+            cts.Token);
     }
 
     /// <summary>
@@ -87,11 +101,20 @@ public sealed class SessionProvisioningService : IDisposable
             return;
         }
 
-        var worktreeAddArgs = toBranchExistsLocally
-            ? new[] { "worktree", "add", workingDirectory, toBranchName }
-            : new[] { "worktree", "add", "-b", toBranchName, workingDirectory, fromBranch };
+        void ConfigureAdd(GitWorktreeAddOptions options)
+        {
+            if (toBranchExistsLocally)
+            {
+                options.CommitIsh = toBranchName;
+            }
+            else
+            {
+                options.NewBranch = toBranchName;
+                options.CommitIsh = fromBranch;
+            }
+        }
 
-        _ = this.RunPipelineAsync(sessionId, repoRoot, worktreeAddArgs, workingDirectory, checkoutSubmodules, recursive, logPath, cts.Token);
+        _ = this.RunPipelineAsync(sessionId, repoRoot, workingDirectory, ConfigureAdd, checkoutSubmodules, recursive, logPath, cts.Token);
     }
 
     /// <summary>
@@ -176,8 +199,8 @@ public sealed class SessionProvisioningService : IDisposable
     private async Task RunPipelineAsync(
         Guid sessionId,
         string repoRoot,
-        string[] worktreeAddArgs,
         string workingDirectory,
+        Action<GitWorktreeAddOptions> configureAdd,
         bool checkoutSubmodules,
         bool recursive,
         string logPath,
@@ -185,9 +208,19 @@ public sealed class SessionProvisioningService : IDisposable
     {
         try
         {
-            var addExitCode = await GitProcess.RunStreamingAsync(repoRoot, logPath, worktreeAddArgs, cancellationToken);
+            var added = await this.RunLoggedAsync(
+                logPath,
+                onOutputLine => worktreeAdd.AddAsync(
+                    repoRoot,
+                    workingDirectory,
+                    options =>
+                    {
+                        configureAdd(options);
+                        options.OnOutputLine = onOutputLine;
+                    },
+                    cancellationToken));
 
-            if (addExitCode != 0)
+            if (!added)
             {
                 this.Complete(sessionId, ProvisioningOutcome.WorktreeAddFailed);
                 return;
@@ -195,8 +228,8 @@ public sealed class SessionProvisioningService : IDisposable
 
             if (checkoutSubmodules)
             {
-                var submoduleExitCode = await this.RunSubmoduleUpdateAsync(workingDirectory, recursive, logPath, cancellationToken);
-                if (submoduleExitCode != 0)
+                var submodulesUpdated = await this.RunSubmoduleUpdateAsync(workingDirectory, recursive, logPath, cancellationToken);
+                if (!submodulesUpdated)
                 {
                     this.Complete(sessionId, ProvisioningOutcome.SubmoduleCheckoutFailed);
                     return;
@@ -220,8 +253,8 @@ public sealed class SessionProvisioningService : IDisposable
     {
         try
         {
-            var exitCode = await this.RunSubmoduleUpdateAsync(workingDirectory, recursive, logPath, cancellationToken);
-            this.Complete(sessionId, exitCode == 0 ? ProvisioningOutcome.Succeeded : ProvisioningOutcome.SubmoduleCheckoutFailed);
+            var succeeded = await this.RunSubmoduleUpdateAsync(workingDirectory, recursive, logPath, cancellationToken);
+            this.Complete(sessionId, succeeded ? ProvisioningOutcome.Succeeded : ProvisioningOutcome.SubmoduleCheckoutFailed);
         }
         catch (OperationCanceledException)
         {
@@ -232,13 +265,53 @@ public sealed class SessionProvisioningService : IDisposable
         }
     }
 
-    private Task<int> RunSubmoduleUpdateAsync(string workingDirectory, bool recursive, string logPath, CancellationToken cancellationToken)
+    private Task<bool> RunSubmoduleUpdateAsync(string workingDirectory, bool recursive, string logPath, CancellationToken cancellationToken)
     {
-        var args = recursive
-            ? new[] { "submodule", "update", "--init", "--recursive" }
-            : new[] { "submodule", "update", "--init" };
+        return this.RunLoggedAsync(
+            logPath,
+            onOutputLine => submoduleUpdate.UpdateAsync(
+                workingDirectory,
+                options =>
+                {
+                    options.Recursive = recursive;
+                    options.OnOutputLine = onOutputLine;
+                },
+                cancellationToken));
+    }
 
-        return GitProcess.RunStreamingAsync(workingDirectory, logPath, args, cancellationToken);
+    /// <summary>
+    /// Runs one git step, appending every stdout/stderr line to <paramref name="logPath"/> as it is
+    /// produced (rather than only once the process exits) so a live viewer tailing that file shows
+    /// real progress. The file is created fresh (truncated) for each step, so a retry - or the
+    /// submodule step following the worktree step - starts from an empty log. Returns whether git
+    /// succeeded; cancellation propagates so the caller can tell a cancelled job from a failed one.
+    /// </summary>
+    private async Task<bool> RunLoggedAsync(string logPath, Func<Action<string>, Task> runStep)
+    {
+        await using var logStream = new FileStream(logPath, FileMode.Create, FileAccess.Write, FileShare.Read);
+        using var writer = new StreamWriter(logStream) { AutoFlush = true };
+
+        try
+        {
+            // MultiClod.Git delivers lines one at a time (never concurrently), so no locking here.
+            await runStep(writer.WriteLine);
+            return true;
+        }
+        catch (GitCommandFailedException)
+        {
+            // git's own output - including whatever it said about the failure - is already in the log.
+            return false;
+        }
+        catch (GitNotFoundException)
+        {
+            writer.WriteLine("git was not found on PATH.");
+            return false;
+        }
+        catch (GitException ex)
+        {
+            writer.WriteLine(ex.Message);
+            return false;
+        }
     }
 
     private void RemoveJob(Guid sessionId)

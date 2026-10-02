@@ -1,6 +1,7 @@
 using MultiClod.App.Activation;
 using MultiClod.App.Deeplink;
 using MultiClod.App.FromHere;
+using MultiClod.App.Git;
 using MultiClod.App.Splash;
 using MultiClod.App.Updates;
 using MultiClod.Shared;
@@ -68,6 +69,13 @@ public partial class App : Application {
 	/// local debug build) or before OnStartup has run at all.
 	/// </summary>
 	public AppUpdateCoordinator? UpdateCoordinator => this.updateCoordinator;
+
+	/// <summary>
+	/// The MultiClod.Git services (see <see cref="GitServices"/>). Created with the App itself so
+	/// every window and service constructed afterwards (MainWindow via StartupUri, then the dialogs
+	/// it opens) resolves its git collaborators from the one shared set.
+	/// </summary>
+	internal GitServices GitServices { get; } = GitServices.CreateDefault();
 
 	protected override void OnStartup(StartupEventArgs e) {
 		this.DispatcherUnhandledException += this.OnDispatcherUnhandledException;
@@ -154,6 +162,7 @@ public partial class App : Application {
 		this.updateCoordinator?.ApplyPendingUpdateOnExit();
 		this.pipeServerCancellation?.Cancel();
 		this.singleInstanceMutex?.Dispose();
+		this.GitServices.Dispose();
 		base.OnExit(e);
 	}
 

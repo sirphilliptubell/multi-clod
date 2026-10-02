@@ -71,6 +71,10 @@ public partial class MainWindow : Window
     // the SessionTreeController reference it needs to enumerate started sessions.
     private readonly SessionCostMonitorService costMonitor = new();
 
+    // The MultiClod.Git services, shared with every dialog this window opens. A property (not a field)
+    // so the field initializers below can use it - they can't reference another instance field.
+    private static GitServices GitServices => ((App)Application.Current).GitServices;
+
     // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
     private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
 
@@ -92,7 +96,7 @@ public partial class MainWindow : Window
     // Owns the `git worktree add`/`git submodule update` background pipeline AddSessionDialog used
     // to run synchronously - see its own remarks for why it's app-lifetime-scoped rather than tied
     // to the dialog or any log viewer window. Scoped to this window's lifetime like costMonitor.
-    private readonly SessionProvisioningService provisioningService = new();
+    private readonly SessionProvisioningService provisioningService = new(GitServices.WorktreeAdd, GitServices.SubmoduleUpdate);
     private readonly ProvisioningLogWindowRegistry provisioningLogWindows = new();
 
     // Batch Start's worktree rows provision like any other ("Create a git worktree" session), but

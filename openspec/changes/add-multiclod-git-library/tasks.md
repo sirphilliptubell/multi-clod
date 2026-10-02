@@ -30,8 +30,8 @@
 
 ## 5. Migrate App: streaming provisioning
 
-- [ ] 5.1 Add `Microsoft.Extensions.DependencyInjection` to `MultiClod.App`, build the git-only `ServiceProvider` at startup, and expose the resolved operation instances to the hand-wired objects; verify the app starts (throwaway instance with `MULTICLOD_DATA_DIR`, per `CLAUDE.md`) with no behavior change.
-- [ ] 5.2 Change `SessionProvisioningService` to use `IWorktreeManager`/`IGitSubmoduleUpdate` with an `OnOutputLine` delegate that appends to the provisioning log file (keep file creation, failure state and cancellation in App); remove its use of `GitProcess.RunStreamingAsync`; verify existing provisioning tests pass and the log file still receives live lines.
+- [x] 5.1 Add `Microsoft.Extensions.DependencyInjection` to `MultiClod.App`, build the git-only `ServiceProvider` at startup, and expose the resolved operation instances to the hand-wired objects; verify the app starts (throwaway instance with `MULTICLOD_DATA_DIR`, per `CLAUDE.md`) with no behavior change.
+- [x] 5.2 Change `SessionProvisioningService` to use `IWorktreeManager`/`IGitSubmoduleUpdate` with an `OnOutputLine` delegate that appends to the provisioning log file (keep file creation, failure state and cancellation in App); remove its use of `GitProcess.RunStreamingAsync`; verify existing provisioning tests pass and the log file still receives live lines.
 
 ## 6. Migrate App: worktree creation and removal
 
