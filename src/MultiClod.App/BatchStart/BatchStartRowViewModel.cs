@@ -51,7 +51,7 @@ internal sealed class BatchStartRowViewModel : INotifyPropertyChanged
     public string Prompt
     {
         get => this.prompt;
-        set => this.SetField(ref this.prompt, value);
+        set => this.SetField(ref this.prompt, value, nameof(this.Prompt), nameof(this.PromptError));
     }
 
     public string Directory
@@ -140,6 +140,16 @@ internal sealed class BatchStartRowViewModel : INotifyPropertyChanged
         get => this.availableBranches;
         set => this.SetField(ref this.availableBranches, value);
     }
+
+    /// <summary>
+    /// Non-null when Prompt contains a literal double-quote - CommandLineArgumentEscaper rejects
+    /// that outright (see its own remarks), so this is surfaced as a row error here instead of
+    /// letting that throw reach the user as an unhandled exception at launch time. Blocks the
+    /// whole batch, same as FromBranchError.
+    /// </summary>
+    internal string? PromptError => this.prompt.Contains('"')
+        ? $"\"{this.SessionName}\": Prompt cannot contain a double-quote character."
+        : null;
 
     /// <summary>Human-readable summary of this row's resolved state, for a read-only grid column.</summary>
     internal string StatusText =>

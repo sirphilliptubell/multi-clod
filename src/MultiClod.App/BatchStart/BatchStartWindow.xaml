@@ -48,6 +48,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,10">
@@ -71,7 +72,8 @@
                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
                        Text="Default directory (used for rows with a blank Directory): none set" />
             <CheckBox x:Name="CreateDirectoriesCheckBox" Grid.Column="1"
-                      VerticalAlignment="Center" Margin="14,0,0,0" Visibility="Collapsed" />
+                      VerticalAlignment="Center" Margin="14,0,0,0" Visibility="Collapsed"
+                      Checked="OnCreateDirectoriesCheckedChanged" Unchecked="OnCreateDirectoriesCheckedChanged" />
         </Grid>
 
         <StackPanel Grid.Row="2" Margin="0,0,0,10">
@@ -139,7 +141,11 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <TextBox x:Name="ValidationText" Grid.Row="5" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed"
+                 IsReadOnly="True" BorderThickness="0" Background="Transparent" IsReadOnlyCaretVisible="False" Padding="0" />
+
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button x:Name="StartSessionsButton" Content="Start Sessions" Width="130" IsEnabled="False" Margin="0,0,10,0" Click="OnStartSessionsClick" />
             <Button Content="Close" Width="90" IsCancel="True" />
         </StackPanel>
     </Grid>

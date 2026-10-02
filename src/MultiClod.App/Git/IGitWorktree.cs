@@ -9,15 +9,6 @@ internal interface IGitWorktree
 {
     bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error);
 
-    /// <summary>
-    /// Batch Start's worktree entry point - unlike <see cref="TryCreate"/>, the target branch
-    /// isn't always brand-new: when <paramref name="toBranchExistsLocally"/> is true, the worktree
-    /// checks out that existing local branch directly (no new branch is created, so
-    /// <paramref name="fromBranch"/> is unused); otherwise it creates
-    /// <paramref name="toBranchName"/> off <paramref name="fromBranch"/>, same as <see cref="TryCreate"/>.
-    /// </summary>
-    bool TryCreateFromRef(string repoRoot, string toBranchName, bool toBranchExistsLocally, string fromBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error);
-
     bool TryRemove(string repoRoot, string worktreePath, out string error);
 
     /// <summary>

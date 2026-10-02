@@ -40,26 +40,7 @@ internal sealed class GitWorktreeAdapter : IGitWorktree
     /// rather than re-interpreted, since git's own wording (e.g. "branch already exists") is
     /// already the clearest explanation available.
     /// </summary>
-    public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error) =>
-        this.TryAddWorktree(repoRoot, worktreeName, repositoryName, worktreeRootFolder, ["worktree", "add", "-b", worktreeName], baseBranch, out worktreePath, out error);
-
-    public bool TryCreateFromRef(string repoRoot, string toBranchName, bool toBranchExistsLocally, string fromBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
-    {
-        // Reusing an existing local branch checks it out directly (no -b, no base ref needed);
-        // creating a new one needs -b plus fromBranch as the trailing base-ref arg.
-        var worktreeAddArgsPrefix = toBranchExistsLocally ? new[] { "worktree", "add" } : new[] { "worktree", "add", "-b", toBranchName };
-        var trailingRef = toBranchExistsLocally ? toBranchName : fromBranch;
-
-        return this.TryAddWorktree(repoRoot, toBranchName, repositoryName, worktreeRootFolder, worktreeAddArgsPrefix, trailingRef, out worktreePath, out error);
-    }
-
-    /// <summary>
-    /// Shared by <see cref="TryCreate"/> and <see cref="TryCreateFromRef"/> - both compute the same
-    /// deterministic path, create its parent folder, then run `git worktree add` with whichever
-    /// args/trailing ref the caller already decided on (new branch via -b, or an existing one
-    /// checked out directly).
-    /// </summary>
-    private bool TryAddWorktree(string repoRoot, string worktreeName, string repositoryName, string? worktreeRootFolder, string[] worktreeAddArgsPrefix, string trailingRef, out string worktreePath, out string error)
+    public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
     {
         worktreePath = ComputeWorktreePath(repoRoot, worktreeName, repositoryName, worktreeRootFolder);
         var worktreesRoot = Path.GetDirectoryName(worktreePath)!;
@@ -75,7 +56,7 @@ internal sealed class GitWorktreeAdapter : IGitWorktree
             return false;
         }
 
-        var (exitCode, _, stdErr) = GitProcess.Run(repoRoot, [.. worktreeAddArgsPrefix, worktreePath, trailingRef]);
+        var (exitCode, _, stdErr) = GitProcess.Run(repoRoot, "worktree", "add", "-b", worktreeName, worktreePath, baseBranch);
         if (exitCode != 0)
         {
             error = string.IsNullOrWhiteSpace(stdErr) ? "git worktree add failed." : stdErr.Trim();

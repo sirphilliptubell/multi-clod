@@ -20,6 +20,7 @@ using MultiClod.App.Costs;
 using MultiClod.App.Deeplink;
 using MultiClod.App.EnvironmentVariables;
 using MultiClod.App.Diagnostics;
+using MultiClod.App.Extensions;
 using MultiClod.App.Git;
 using MultiClod.App.Import;
 using MultiClod.App.MarkdownEditor;
@@ -93,6 +94,13 @@ public partial class MainWindow : Window
     // to the dialog or any log viewer window. Scoped to this window's lifetime like costMonitor.
     private readonly SessionProvisioningService provisioningService = new();
     private readonly ProvisioningLogWindowRegistry provisioningLogWindows = new();
+
+    // Batch Start's worktree rows provision like any other ("Create a git worktree" session), but
+    // additionally carry an optional initial prompt to auto-launch with once provisioning succeeds
+    // - see OnBatchStart/OnProvisioningCompleted. Keyed by SessionNodeViewModel.Id, same as
+    // provisioningService's own job tracking; removed (as a no-op) on every outcome so a failed row
+    // never launches later and this never leaks across unrelated sessions.
+    private readonly Dictionary<Guid, string?> pendingAutoLaunchPrompts = new();
 
     // Sessions currently open as tabs in the main panel, in tab-strip order - see OpenTab/CloseTab.
     // Bound to TabStrip.ItemsSource in the ctor. Decoupled from Tree.SelectedItem: selecting a
@@ -451,7 +459,7 @@ public partial class MainWindow : Window
         this.Title = $"{this.baseTitle} ({status.Describe()})";
     }
 
-    private void LaunchSession(SessionNodeViewModel node)
+    private void LaunchSession(SessionNodeViewModel node, string? initialPrompt = null)
     {
         if (node.IsRunning)
         {
@@ -515,6 +523,15 @@ public partial class MainWindow : Window
                 _ => "manual",
             };
             commandLine += $" --permission-mode {permissionModeFlag}";
+        }
+
+        // Batch Start's optional initial prompt - a Claude Code positional argument that seeds the
+        // first message, so the session opens straight into that conversation. Only meaningful (and
+        // only ever passed) on this same brand-new launch as --permission-mode above; never
+        // persisted or replayed on a later --resume.
+        if (!node.HasBeenStarted && initialPrompt is { Length: > 0 })
+        {
+            commandLine += $" {CommandLineArgumentEscaper.ToCmdSafeArgument(initialPrompt)}";
         }
 
         host.Start(new TerminalLaunchOptions { WorkingDirectory = node.WorkingDirectory, CommandLine = commandLine });
@@ -2660,11 +2677,22 @@ public partial class MainWindow : Window
                     succeededWindow.ShowSucceededAndClose();
                 }
 
+                // Batch Start-only: launch immediately with whatever prompt that row carried,
+                // instead of leaving the session sitting unlaunched until the user selects it -
+                // see the pendingAutoLaunchPrompts field's own remarks. A plain Remove(key, out _)
+                // (not TryGetValue) for every other outcome below too, so a failed row's entry
+                // never lingers to launch some unrelated later session that reuses this id.
+                if (this.pendingAutoLaunchPrompts.Remove(sessionId, out var prompt))
+                {
+                    this.LaunchSession(session, prompt);
+                }
+
                 break;
 
             case ProvisioningOutcome.WorktreeAddFailed:
                 this.controller.MarkProvisioningFailed(session, worktreeCreated: false);
                 this.controller.RevalidateBeforeLaunch(session);
+                this.pendingAutoLaunchPrompts.Remove(sessionId);
                 if (this.provisioningLogWindows.TryGet(sessionId, out var addFailedWindow))
                 {
                     addFailedWindow.ShowFailed("could not create the worktree - see the log above.");
@@ -2673,6 +2701,7 @@ public partial class MainWindow : Window
                 break;
 
             case ProvisioningOutcome.SubmoduleCheckoutFailed:
+                this.pendingAutoLaunchPrompts.Remove(sessionId);
                 this.controller.MarkProvisioningFailed(session, worktreeCreated: true);
                 if (this.provisioningLogWindows.TryGet(sessionId, out var submoduleFailedWindow))
                 {
@@ -2742,7 +2771,51 @@ public partial class MainWindow : Window
             this.appSettings.CheckoutSubmodulesByDefault,
             this.appSettings.CheckoutSubmodulesRecursivelyByDefault)
         { Owner = this };
-        this.ShowModal(dialog);
+        if (this.ShowModal(dialog) != true || dialog.Plans is not { } plans)
+        {
+            return;
+        }
+
+        var worktreeRootFolder = this.appSettings.UseWorktreeRootFolder ? this.appSettings.WorktreeRootFolder : null;
+        var repository = new GitRepositoryAdapter();
+        parent.IsExpanded = true;
+
+        foreach (var plan in plans)
+        {
+            if (!plan.CreatesWorktree)
+            {
+                var session = this.controller.AddSession(parent, plan.SessionName, plan.PlainWorkingDirectory!);
+                this.RefreshWorktreeGlyph(session);
+                this.LaunchSession(session, plan.Prompt);
+                continue;
+            }
+
+            // Unlike AddSessionDialog (one session, so a brief synchronous `git worktree add` is
+            // fine), a batch can have many worktree rows - every one goes through
+            // SessionProvisioningService so the UI thread never blocks on git, same as
+            // AddSessionDialog's own submodule-checkout path already does.
+            var repoRoot = plan.RepoRoot!;
+            var repositoryName = repository.GetRepositoryName(repoRoot);
+            var worktreeFolderName = plan.EffectiveToBranch.Slugify();
+            var workingDirectory = GitWorktreeAdapter.ComputeWorktreePath(repoRoot, worktreeFolderName, repositoryName, worktreeRootFolder);
+
+            var logPath = ProvisioningLogPaths.CreateLogPath();
+            var provisioningSession = this.controller.AddProvisioningSession(parent, plan.SessionName, workingDirectory, logPath, dialog.CheckoutSubmodulesRecursively);
+            this.pendingAutoLaunchPrompts[provisioningSession.Id] = plan.Prompt;
+
+            this.provisioningService.StartFromRef(
+                provisioningSession.Id,
+                repoRoot,
+                plan.EffectiveToBranch,
+                plan.ToBranchExistsLocally,
+                plan.EffectiveFromBranch,
+                workingDirectory,
+                dialog.CheckoutSubmodules,
+                dialog.CheckoutSubmodulesRecursively,
+                logPath);
+
+            this.OpenOrFocusProvisioningLogWindow(provisioningSession).ShowInProgress();
+        }
     }
 
     private void OnRename(TreeNodeViewModel node)

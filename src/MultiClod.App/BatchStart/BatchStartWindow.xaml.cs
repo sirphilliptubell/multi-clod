@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
@@ -30,6 +31,13 @@ public partial class BatchStartWindow : Window
         this.WorktreeSubmoduleControls.Visibility = useWorktreesByDefault ? Visibility.Visible : Visibility.Collapsed;
         this.CheckoutSubmodulesRecursivelyPanel.Visibility = checkoutSubmodulesByDefault ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>Set by OnStartSessionsClick right before closing with DialogResult=true.</summary>
+    internal IReadOnlyList<BatchStartSessionPlan>? Plans { get; private set; }
+
+    internal bool CheckoutSubmodules => this.CheckoutSubmodulesCheckBox.IsChecked == true;
+
+    internal bool CheckoutSubmodulesRecursively => this.CheckoutSubmodulesRecursivelyCheckBox.IsChecked == true;
 
     private bool UseWorktrees => this.UseWorktreesCheckBox.IsChecked == true;
 
@@ -106,6 +114,64 @@ public partial class BatchStartWindow : Window
             : Visibility.Collapsed;
     }
 
+    private void OnCreateDirectoriesCheckedChanged(object sender, RoutedEventArgs e)
+    {
+        this.RefreshStartButtonState();
+    }
+
+    private void OnStartSessionsClick(object sender, RoutedEventArgs e)
+    {
+        var errors = this.GetBlockingErrors();
+        if (errors.Count > 0)
+        {
+            this.ValidationText.Text = string.Join("\n", errors);
+            this.ValidationText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        if (this.CreateDirectoriesCheckBox.Visibility == Visibility.Visible && this.CreateDirectoriesCheckBox.IsChecked == true)
+        {
+            foreach (var row in this.rows.Where(row => row.HasResolvedDirectory && !row.DirectoryExists && !row.WillCreateWorktree))
+            {
+                try
+                {
+                    Directory.CreateDirectory(row.ResolvedDirectory);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    this.ValidationText.Text = $"Could not create \"{row.ResolvedDirectory}\": {ex.Message}";
+                    this.ValidationText.Visibility = Visibility.Visible;
+                    return;
+                }
+            }
+        }
+
+        if (this.rows.Count > 3)
+        {
+            var confirmed = MessageBox.Show(
+                this,
+                $"Start {this.rows.Count} Claude sessions now?",
+                "Batch Start",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question) == MessageBoxResult.Yes;
+            if (!confirmed)
+            {
+                return;
+            }
+        }
+
+        this.Plans = this.rows.Select(row => new BatchStartSessionPlan(
+            row.SessionName,
+            row.Prompt.Length > 0 ? row.Prompt : null,
+            row.WillCreateWorktree ? null : row.ResolvedDirectory,
+            row.WillCreateWorktree ? row.RepoRoot : null,
+            row.EffectiveFromBranch,
+            row.EffectiveToBranch,
+            row.ToBranchExistsLocally)).ToList();
+
+        this.DialogResult = true;
+    }
+
     private void LoadWorkbook(string filePath)
     {
         try
@@ -160,6 +226,8 @@ public partial class BatchStartWindow : Window
             this.planningModel.RevalidateRow(row, this.defaultDirectory, this.UseWorktrees);
             this.RefreshMissingDirectoriesUi();
         }
+
+        this.RefreshStartButtonState();
     }
 
     private void RevalidateAllRows()
@@ -175,11 +243,52 @@ public partial class BatchStartWindow : Window
         {
             this.CreateDirectoriesCheckBox.Visibility = Visibility.Collapsed;
             this.CreateDirectoriesCheckBox.IsChecked = false;
-            return;
+        }
+        else
+        {
+            this.CreateDirectoriesCheckBox.Visibility = Visibility.Visible;
+            this.CreateDirectoriesCheckBox.Content = $"Create {missingCount} missing director{(missingCount == 1 ? "y" : "ies")}";
         }
 
-        this.CreateDirectoriesCheckBox.Visibility = Visibility.Visible;
-        this.CreateDirectoriesCheckBox.Content = $"Create {missingCount} missing director{(missingCount == 1 ? "y" : "ies")}";
+        this.RefreshStartButtonState();
+    }
+
+    private void RefreshStartButtonState()
+    {
+        var canStart = this.rows.Count > 0 && this.GetBlockingErrors().Count == 0;
+        this.StartSessionsButton.IsEnabled = canStart;
+        if (canStart)
+        {
+            this.ValidationText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    /// <summary>
+    /// Everything that must be fixed before Start Sessions can run - checked both live (to drive
+    /// the button's enabled state) and again at click time (to show the actual messages, since the
+    /// button being enabled already means this is empty, but recomputing is cheap and avoids ever
+    /// trusting stale state).
+    /// </summary>
+    private List<string> GetBlockingErrors()
+    {
+        var errors = new List<string>();
+
+        var unresolvedRows = this.rows.Where(row => !row.HasResolvedDirectory).ToList();
+        if (unresolvedRows.Count > 0)
+        {
+            var names = string.Join(", ", unresolvedRows.Select(row => row.SessionName));
+            errors.Add($"Set a default directory above, or give these rows their own Directory: {names}.");
+        }
+
+        if (this.planningModel.CountMissingDirectories(this.rows) > 0 && this.CreateDirectoriesCheckBox.IsChecked != true)
+        {
+            errors.Add("Check the \"Create missing directories\" box above, or create the missing directories manually.");
+        }
+
+        errors.AddRange(this.planningModel.GetInvalidFromBranchErrors(this.rows));
+        errors.AddRange(this.rows.Select(row => row.PromptError).OfType<string>());
+
+        return errors;
     }
 
     private void ShowError(string message)

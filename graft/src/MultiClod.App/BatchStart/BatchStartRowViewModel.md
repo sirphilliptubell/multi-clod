@@ -1,0 +1,23 @@
+# src/MultiClod.App/BatchStart/BatchStartRowViewModel.cs
+
+- BatchStartRowViewModel · class · L15-L177 — internal sealed class BatchStartRowViewModel : INotifyPropertyChanged
+- BatchStartRowViewModel · method · L36-L43 — internal BatchStartRowViewModel(BatchStartParsedRow parsedRow)
+- SessionName · variable · L45-L49 — public string SessionName
+- Prompt · variable · L51-L55 — public string Prompt
+- Directory · variable · L57-L61 — public string Directory
+- FromBranch · variable · L63-L67 — public string FromBranch
+- ToBranch · variable · L69-L73 — public string ToBranch
+- ResolvedDirectory · variable · L76-L80 — internal string ResolvedDirectory
+- HasResolvedDirectory · variable · L82-L82 — internal bool HasResolvedDirectory => this.resolvedDirectory.Length > 0;
+- DirectoryExists · variable · L84-L88 — internal bool DirectoryExists
+- IsGitRepo · variable · L90-L94 — internal bool IsGitRepo
+- RepoRoot · variable · L96-L100 — internal string? RepoRoot
+- WillCreateWorktree · variable · L103-L107 — internal bool WillCreateWorktree
+- EffectiveFromBranch · variable · L110-L114 — internal string EffectiveFromBranch
+- EffectiveToBranch · variable · L117-L121 — internal string EffectiveToBranch
+- ToBranchExistsLocally · variable · L124-L128 — internal bool ToBranchExistsLocally
+- FromBranchError · variable · L131-L135 — internal string? FromBranchError
+- AvailableBranches · variable · L138-L142 — internal IReadOnlyList<string> AvailableBranches
+- PromptError · variable · L150-L152 — internal string? PromptError => this.prompt.Contains('"')
+- StatusText · variable · L155-L161 — internal string StatusText =>
+- SetField · method · L163-L176 — private void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null, params string[] alsoNotify)

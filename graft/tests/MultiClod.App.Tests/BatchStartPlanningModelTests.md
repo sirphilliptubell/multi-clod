@@ -1,0 +1,39 @@
+# tests/MultiClod.App.Tests/BatchStartPlanningModelTests.cs
+
+- BatchStartPlanningModelTests · class · L12-L393 — public sealed class BatchStartPlanningModelTests
+- RevalidateRow_ExplicitDirectory_WinsOverDefault · method · L14-L31 — [Test]
+- RevalidateRow_BlankDirectory_FallsBackToDefault · method · L33-L50 — [Test]
+- RevalidateRow_BlankDirectoryAndNoDefault_HasNoResolvedDirectory · method · L52-L62 — [Test]
+- RevalidateRow_DirectoryDoesNotExist_IsNotTreatedAsARepo · method · L64-L76 — [Test]
+- RevalidateRow_ExistingDirectoryInsideRepo_IsFlaggedAsRepo · method · L78-L97 — [Test]
+- CountMissingDirectories_CountsOnlyRowsWithAResolvedButNonExistentDirectory · method · L99-L118 — [Test]
+- CountMissingDirectories_ExcludesAWorktreeDestinedRow · method · L120-L141 — [Test]
+- RevalidateRow_WorktreesOff_NeverFlagsWillCreateWorktreeEvenInsideARepo · method · L143-L162 — [Test]
+- RevalidateRow_BlankFromBranch_ResolvesToPreselectedBranch · method · L164-L184 — [Test]
+- RevalidateRow_NonExistentFromBranch_SetsFromBranchError · method · L186-L205 — [Test]
+- RevalidateRow_FromBranchErrorOnlyAppliesWhenAWorktreeWouldActuallyBeCreated · method · L207-L225 — [Test]
+- RevalidateRow_BlankToBranch_ResolvesToEffectiveFromBranch · method · L227-L245 — [Test]
+- RevalidateRow_ToBranchMatchingOnlyARemoteBranch_IsNotTreatedAsExistingLocally · method · L247-L270 — [Test]
+- RevalidateRow_ToBranchMatchingALocalBranch_IsTreatedAsExistingLocally · method · L272-L290 — [Test]
+- GetInvalidFromBranchErrors_AggregatesAcrossAllRows · method · L292-L312 — [Test]
+- CreateScratchDirectory · method · L314-L319 — private static string CreateScratchDirectory()
+- DeleteScratchDirectory · method · L321-L330 — private static void DeleteScratchDirectory(string path)
+- FakeGitRepository · class · L332-L370 — private sealed class FakeGitRepository : IGitRepository
+- RepoFolders · variable · L334-L334 — public HashSet<string> RepoFolders { get; } = new(StringComparer.OrdinalIgnoreCase);
+- LocalBranches · variable · L336-L336 — public IReadOnlyList<string> LocalBranches { get; set; } = [];
+- RemoteBranches · variable · L338-L338 — public IReadOnlyList<string> RemoteBranches { get; set; } = [];
+- CurrentBranch · variable · L340-L340 — public string? CurrentBranch { get; set; }
+- TryGetRepoRoot · method · L342-L346 — public bool TryGetRepoRoot(string folder, out string repoRoot)
+- GetLocalBranches · method · L348-L348 — public IReadOnlyList<string> GetLocalBranches(string repoRoot) => this.LocalBranches;
+- GetRemoteBranches · method · L350-L350 — public IReadOnlyList<string> GetRemoteBranches(string repoRoot) => this.RemoteBranches;
+- GetDefaultRemoteBranch · method · L352-L352 — public string? GetDefaultRemoteBranch(string repoRoot) => null;
+- GetCurrentBranch · method · L354-L354 — public string? GetCurrentBranch(string repoRoot) => this.CurrentBranch;
+- IsLinkedWorktree · method · L356-L356 — public bool IsLinkedWorktree(string folder) => false;
+- GetMainRepoRoot · method · L358-L358 — public string? GetMainRepoRoot(string folder) => null;
+- GetWorkingTreeStatus · method · L360-L365 — public WorkingTreeStatus GetWorkingTreeStatus(string folder, IProgress<WorktreeCheckProgress>? progress, CancellationToken cancellationToken) => new(
+- GetRepositoryName · method · L367-L367 — public string GetRepositoryName(string folder) => string.Empty;
+- GetTopLevelSubmoduleCount · method · L369-L369 — public int GetTopLevelSubmoduleCount(string folder) => 0;
+- FakeGitWorktree · class · L372-L392 — private sealed class FakeGitWorktree : IGitWorktree
+- TryCreate · method · L374-L379 — public bool TryCreate(string repoRoot, string worktreeName, string baseBranch, string repositoryName, string? worktreeRootFolder, out string worktreePath, out string error)
+- TryRemove · method · L381-L385 — public bool TryRemove(string repoRoot, string worktreePath, out string error)
+- TryCheckoutSubmodules · method · L387-L391 — public bool TryCheckoutSubmodules(string worktreePath, bool recursive, out string error)
