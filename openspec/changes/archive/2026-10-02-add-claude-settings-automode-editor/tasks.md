@@ -24,4 +24,4 @@
 ## 5. Final checks
 
 - [x] 5.1 Run the full `MultiClod.App.Tests` suite and a Debug build; verify no regressions and no new warnings
-- [ ] 5.2 Manually exercise the page against a copy of a real `settings.json` (with hooks, permissions, plugins, and the existing `autoMode.environment`) in a throwaway instance; verify the diff of the file shows only the intended `autoMode` change
+- [x] 5.2 Manually exercise the page against a copy of a real `settings.json` (with hooks, permissions, plugins, and the existing `autoMode.environment`) in a throwaway instance; verify the diff of the file shows only the intended `autoMode` change

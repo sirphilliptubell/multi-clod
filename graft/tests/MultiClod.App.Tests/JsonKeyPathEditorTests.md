@@ -1,0 +1,25 @@
+# tests/MultiClod.App.Tests/JsonKeyPathEditorTests.cs
+
+- JsonKeyPathEditorTests · class · L9-L223 — public sealed class JsonKeyPathEditorTests
+- Doc · method · L11-L11 — private static JsonObject Doc(string json) => JsonKeyPathEditor.Parse(json);
+- Compact · method · L13-L13 — private static string Compact(JsonObject root) => root.ToJsonString();
+- SetValue_LeavesOtherKeysUntouchedAndInOrder · method · L15-L24 — [Test]
+- SetValue_CreatesIntermediateObjects · method · L26-L34 — [Test]
+- SetValue_SameValue_IsNoChange · method · L36-L44 — [Test]
+- SetValue_NonObjectIntermediate_Throws · method · L46-L53 — [Test]
+- AddToArray_AppendsAfterExistingEntries · method · L55-L64 — [Test]
+- AddToArray_CreatesArrayAndParents · method · L66-L74 — [Test]
+- AddToArray_Duplicate_IsNoChange · method · L76-L85 — [Test]
+- AddToArray_TargetNotAnArray_Throws · method · L87-L94 — [Test]
+- RemoveFromArray_EmptiedArrayAndParentArePruned_SiblingsKept · method · L96-L105 — [Test]
+- RemoveFromArray_ParentWithOtherKeysIsKept · method · L107-L115 — [Test]
+- RemoveFromArray_NoMatchOrMissingPath_IsNoChange · method · L117-L127 — [Test]
+- Remove_PrunesEmptiedAncestors_ButNeverTheRoot · method · L129-L138 — [Test]
+- Remove_MissingPath_IsNoChange · method · L140-L147 — [Test]
+- ReplaceInArray_ReplacesInPlace_KeepingPositions · method · L149-L158 — [Test]
+- ReplaceInArray_ExpectedValueMismatch_ThrowsConflict_AndLeavesDocument · method · L160-L168 — [Test]
+- ReplaceInArray_IndexOutOfRangeOrPathGone_ThrowsConflict · method · L170-L179 — [Test]
+- TryGetNode_ReturnsNodeOrFalse · method · L181-L194 — [Test]
+- Parse_EmptyAndWhitespace_AreEmptyObject · method · L196-L201 — [Test]
+- Parse_RejectsCommentsTrailingCommasAndNonObjectRoots · method · L203-L214 — [Test]
+- Parse_ToleratesLeadingByteOrderMark · method · L216-L222 — [Test]

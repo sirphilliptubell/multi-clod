@@ -1,0 +1,30 @@
+# tests/MultiClod.App.Tests/AutoModeSettingsModelTests.cs
+
+- AutoModeSettingsModelTests · class · L10-L310 — public sealed class AutoModeSettingsModelTests : IDisposable
+- Dispose · method · L14-L25 — public void Dispose()
+- SettingsPath · variable · L27-L27 — private string SettingsPath => Path.Combine(this.directory, "claude", "settings.json");
+- Open · method · L29-L29 — private AutoModeSettingsModel Open() => new(new ClaudeSettingsFile(this.SettingsPath));
+- Seed · method · L31-L35 — private void Seed(string text)
+- FileJson · method · L37-L37 — private string FileJson() => JsonNode.Parse(File.ReadAllText(this.SettingsPath))!.ToJsonString();
+- AddEntry_AppendsAfterExisting_AndShowsInState · method · L41-L52 — [Test]
+- EditEntry_ChangesOnlyThatEntry_KeepingPositions · method · L54-L62 — [Test]
+- EditEntry_WhenFileChangedUnderneath_ReportsConflict_AndReloads · method · L64-L76 — [Test]
+- EditEntry_IntoAnotherEntrysText_LeavesListAlone · method · L78-L86 — [Test]
+- RemoveEntry_RemovesOnlyThatEntry · method · L88-L96 — [Test]
+- RemoveEntry_Last_RemovesListAndEmptiedAutoMode_KeepsOtherKeys · method · L98-L107 — [Test]
+- AddEntry_Blank_WritesNothing · method · L109-L120 — [Test]
+- AddEntry_Duplicate_WritesNothing · method · L122-L131 — [Test]
+- SetIncludeDefaults_OnAddsMarker_OffRemovesIt · method · L135-L149 — [Test]
+- AddEntry_TypedDefaultsMarker_ActsAsToggle_NotRow · method · L151-L158 — [Test]
+- EditingOtherEntries_DoesNotMoveDefaultsMarker · method · L160-L168 — [Test]
+- SetClassifyAllShell_OnWritesTrue_OffRemovesKey · method · L172-L185 — [Test]
+- OtherSettings_KeepValuesAndOrder · method · L189-L198 — [Test]
+- UnknownKeysInsideAutoMode_ArePreserved · method · L200-L208 — [Test]
+- ExternalEditBetweenActions_IsNotOverwritten · method · L210-L221 — [Test]
+- FirstEdit_CreatesFolderFileAndOnlyThatStructure · method · L223-L230 — [Test]
+- MissingFile_LoadsEmpty_AndCreatesNothing · method · L232-L240 — [Test]
+- InvalidJson_ReportsErrorNamingFile_DisablesEditing_AndLeavesBytes · method · L244-L256 — [Test]
+- AutoModeNotAnObject_ReportsError_AndLeavesBytes · method · L258-L270 — [Test]
+- NonStringEntry_StaysInFile_WhenOtherEntriesChange · method · L272-L280 — [Test]
+- Recovery_AfterFileIsFixed_LoadsAndEdits · method · L282-L293 — [Test]
+- WriteFailure_ShowsError_AndStateMatchesFile · method · L297-L309 — [Test]
