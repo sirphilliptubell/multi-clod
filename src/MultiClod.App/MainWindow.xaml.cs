@@ -2885,6 +2885,16 @@ public partial class MainWindow : Window
                     this.LaunchSession(session, prompt);
                 }
 
+                // Selecting the node while it was still provisioning only opened the log window
+                // (see OpenTab), and WPF raises no new SelectedItemChanged for a node that is
+                // already selected - so without this the canvas keeps showing whichever session
+                // was open before. Skipped when the user has since selected something else, so a
+                // slow checkout never yanks them away from what they're looking at.
+                if (session.IsSelected && this.currentRailSection == RailSection.Sessions)
+                {
+                    this.OpenTab(session);
+                }
+
                 break;
 
             case ProvisioningOutcome.WorktreeAddFailed:
