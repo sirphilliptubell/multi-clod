@@ -131,6 +131,8 @@
             <Button x:Name="RefreshButton" Grid.Column="0" Content="Refresh" Click="OnRefreshClick" />
 
             <StackPanel Grid.Column="2" Orientation="Horizontal">
+                <!-- Always enabled, regardless of the worktree gates below - it never touches the worktree. -->
+                <Button Content="Delete Session Only" Click="OnDeleteSessionOnlyClick" Margin="0,0,8,0" />
                 <Button x:Name="OkButton" Content="Delete" Width="80" IsDefault="True" Click="OnOkClick" Margin="0,0,8,0" />
                 <Button Content="Cancel" Width="70" IsCancel="True" />
             </StackPanel>

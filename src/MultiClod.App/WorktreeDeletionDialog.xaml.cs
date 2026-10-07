@@ -156,7 +156,7 @@ public partial class WorktreeDeletionDialog : Window
     /// Only meaningful once ShowDialog() has returned true - MainWindow.OnDelete reads this to
     /// decide whether to call WorktreeRemovalModel.TryRemove after the session node itself is gone.
     /// </summary>
-    public bool DeleteWorktree => this.DeleteWorktreeCheckBox.IsChecked == true;
+    public bool DeleteWorktree => !this.sessionOnly && this.DeleteWorktreeCheckBox.IsChecked == true;
 
     private void OnOpenExplorerClick(object sender, RoutedEventArgs e) => WindowsExplorer.OpenFolder(this.worktreePath);
 
@@ -184,6 +184,17 @@ public partial class WorktreeDeletionDialog : Window
     private void OnDeleteWorktreeCheckedChanged(object sender, RoutedEventArgs e) => this.UpdateGateState();
 
     private void OnRequireCleanCheckedChanged(object sender, RoutedEventArgs e) => this.UpdateGateState();
+
+    // Whether the user chose "Delete Session Only" - overrides DeleteWorktreeCheckBox (which may be
+    // checked by default via AppSettings.DeleteWorktreesOnSessionDelete) so the worktree is kept
+    // without having to untick anything first.
+    private bool sessionOnly;
+
+    private void OnDeleteSessionOnlyClick(object sender, RoutedEventArgs e)
+    {
+        this.sessionOnly = true;
+        this.DialogResult = true;
+    }
 
     private void OnOkClick(object sender, RoutedEventArgs e) => this.DialogResult = true;
 
