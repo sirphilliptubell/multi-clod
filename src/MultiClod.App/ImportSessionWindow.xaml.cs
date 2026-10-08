@@ -12,7 +12,7 @@ namespace MultiClod.App;
 public partial class ImportSessionWindow : Window
 {
     private readonly ClaudeSessionSearchService searchService;
-    private readonly ObservableCollection<ClaudeSessionSearchResult> results = new();
+    private readonly ObservableCollection<ImportSessionRow> results = new();
     private CancellationTokenSource? searchCts;
 
     public ImportSessionWindow(string? projectsRootOverride = null)
@@ -66,8 +66,11 @@ public partial class ImportSessionWindow : Window
             // user clicks any column.
             foreach (var result in found.OrderByDescending(r => r.LastModified))
             {
-                this.results.Add(result);
+                this.results.Add(new ImportSessionRow(result));
             }
+
+            // Costs fill in row by row after the results are already showing.
+            this.LoadCostsAsync(this.results.ToList(), cts.Token);
 
             this.StatusText.Text = found.Count == 0 ? "No matches found." : $"{found.Count} match(es) found.";
         }
@@ -78,6 +81,51 @@ public partial class ImportSessionWindow : Window
         finally
         {
             this.SearchButton.IsEnabled = true;
+        }
+    }
+
+    private async void LoadCostsAsync(IReadOnlyList<ImportSessionRow> rows, CancellationToken cancellationToken)
+    {
+        // Bounded parallelism: each row is file I/O + JSON parsing, so a few at a time keeps the
+        // fast ones from queueing behind a huge transcript without saturating the disk.
+        using var gate = new SemaphoreSlim(Math.Max(2, Environment.ProcessorCount / 2));
+        var tasks = rows.Select(async row =>
+        {
+            if (row.Result.MainFilePath is not { } mainPath)
+            {
+                row.ApplyFailure();
+                return;
+            }
+
+            try
+            {
+                await gate.WaitAsync(cancellationToken);
+                try
+                {
+                    var summary = await Task.Run(() => ImportSessionRow.ComputeSummary(mainPath), cancellationToken);
+                    row.ApplySummary(summary);
+                }
+                finally
+                {
+                    gate.Release();
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                row.ApplyFailure();
+            }
+        });
+
+        try
+        {
+            await Task.WhenAll(tasks);
+        }
+        catch (ObjectDisposedException)
+        {
+            // Window closed and the token source was disposed mid-flight.
         }
     }
 
@@ -109,9 +157,9 @@ public partial class ImportSessionWindow : Window
 
     private void Confirm()
     {
-        if (this.ResultsGrid.SelectedItem is ClaudeSessionSearchResult result)
+        if (this.ResultsGrid.SelectedItem is ImportSessionRow row)
         {
-            this.SelectedResult = result;
+            this.SelectedResult = row.Result;
             this.DialogResult = true;
         }
     }

@@ -80,7 +80,7 @@ internal sealed class ClaudeSessionSearchService
             }
 
             var lastModified = TryGetLastWriteTime(match.FilePath);
-            results.Add(new ClaudeSessionSearchResult(match.ProjectDirectoryName, match.DisplayPath, match.ParentSessionId, extracted.Cwd, summary, lastModified));
+            results.Add(new ClaudeSessionSearchResult(match.ProjectDirectoryName, match.DisplayPath, match.ParentSessionId, extracted.Cwd, summary, lastModified, match.ParentFilePath));
         }
 
         return results;

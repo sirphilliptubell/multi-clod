@@ -82,6 +82,7 @@
                 <DataGridTextColumn Header="File" Binding="{Binding MatchedFileDisplayPath}" Width="2*" />
                 <DataGridTextColumn Header="Summary" Binding="{Binding SummaryOrSessionId}" Width="3*" />
                 <DataGridTextColumn Header="Session Id" Binding="{Binding ParentSessionId}" Width="2*" />
+                <DataGridTextColumn Header="Cost" Binding="{Binding CostText}" SortMemberPath="CostSortValue" Width="1*" />
                 <DataGridTextColumn x:Name="ModifiedColumn" Header="Modified" Binding="{Binding LastModified, StringFormat='yyyy-MM-dd HH:mm'}" Width="1.3*" SortDirection="Descending" />
             </DataGrid.Columns>
         </DataGrid>

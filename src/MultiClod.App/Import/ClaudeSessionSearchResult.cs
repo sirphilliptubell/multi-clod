@@ -12,7 +12,8 @@ internal sealed record ClaudeSessionSearchResult(
     Guid ParentSessionId,
     string WorkingDirectory,
     string? Summary,
-    DateTime LastModified)
+    DateTime LastModified,
+    string? MainFilePath = null)
 {
     // Single source of truth for the "no title yet" fallback, used both for the Summary column
     // and as the imported tree node's Name - keeps the fallback rule from being duplicated.
