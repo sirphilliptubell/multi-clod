@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using MultiClod.App.Import;
 using MultiClod.App.Native;
 
@@ -69,10 +70,12 @@ public partial class ImportSessionWindow : Window
                 this.results.Add(new ImportSessionRow(result));
             }
 
-            // Costs fill in row by row after the results are already showing.
-            this.LoadCostsAsync(this.results.ToList(), cts.Token);
-
             this.StatusText.Text = found.Count == 0 ? "No matches found." : $"{found.Count} match(es) found.";
+
+            // Let the grid finish rendering the rows before any cost work starts, then fill costs
+            // in row by row.
+            await this.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ContextIdle, cts.Token);
+            this.LoadCostsAsync(this.results.ToList(), cts.Token);
         }
         catch (OperationCanceledException)
         {

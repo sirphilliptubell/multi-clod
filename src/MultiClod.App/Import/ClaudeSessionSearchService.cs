@@ -55,16 +55,17 @@ internal sealed class ClaudeSessionSearchService
 
         // Extraction only runs for files that actually matched, so it stays cheap in aggregate
         // even though it re-reads each parent main file in full (to find the LAST ai-title).
-        var extractionCache = new Dictionary<string, (string? Cwd, string? AiTitle)>();
+        var extractionCache = new ConcurrentDictionary<string, (string? Cwd, string? AiTitle)>();
+        await Parallel.ForEachAsync(
+            matches.Select(m => m.ParentFilePath).Distinct(),
+            new ParallelOptions { MaxDegreeOfParallelism = Environment.ProcessorCount, CancellationToken = cancellationToken },
+            async (parentFile, ct) => extractionCache[parentFile] = await ExtractCwdAndLastAiTitleAsync(parentFile, ct));
+
         var results = new List<ClaudeSessionSearchResult>();
 
         foreach (var match in matches)
         {
-            if (!extractionCache.TryGetValue(match.ParentFilePath, out var extracted))
-            {
-                extracted = await ExtractCwdAndLastAiTitleAsync(match.ParentFilePath, cancellationToken);
-                extractionCache[match.ParentFilePath] = extracted;
-            }
+            var extracted = extractionCache[match.ParentFilePath];
 
             if (extracted.Cwd is null)
             {
