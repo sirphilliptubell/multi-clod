@@ -95,7 +95,7 @@ public sealed class SessionTreeController
         {
             Parent = parent,
         };
-        parent.Children.Add(session);
+        AddChildKeepingArchiveLast(parent, session);
         this.ScheduleSave();
         return session;
     }
@@ -121,7 +121,7 @@ public sealed class SessionTreeController
         {
             Parent = parent,
         };
-        parent.Children.Add(session);
+        AddChildKeepingArchiveLast(parent, session);
         this.ScheduleSave();
         return session;
     }
@@ -180,9 +180,58 @@ public sealed class SessionTreeController
         {
             Parent = parent,
         };
-        parent.Children.Add(session);
+        AddChildKeepingArchiveLast(parent, session);
         this.ScheduleSave();
         return session;
+    }
+
+    // A project's Archive always stays its last child, so a new live session goes in just before it.
+    private static void AddChildKeepingArchiveLast(TreeNodeViewModel parent, TreeNodeViewModel child)
+    {
+        var index = parent.Children.Count;
+        if (parent.Children.LastOrDefault() is ArchiveNodeViewModel)
+        {
+            index--;
+        }
+
+        parent.Children.Insert(index, child);
+    }
+
+    /// <summary>
+    /// The project an archive request for <paramref name="node"/> files into: its nearest project
+    /// ancestor, or null if there is none or the node already sits in an Archive.
+    /// </summary>
+    public static ProjectNodeViewModel? FindArchiveProject(TreeNodeViewModel node)
+    {
+        if (ArchiveNodeViewModel.IsInsideArchive(node))
+        {
+            return null;
+        }
+
+        var current = node.Parent;
+        while (current is not null and not ProjectNodeViewModel)
+        {
+            current = current.Parent;
+        }
+
+        return current as ProjectNodeViewModel;
+    }
+
+    /// <summary>
+    /// Moves <paramref name="node"/> (which must have no children - the Archive is flat) into its project's Archive,
+    /// creating the Archive first if the project has none. Returns the move so the caller can push
+    /// it on the undo stack; stopping the sessions is the caller's job (it owns the live hosts).
+    /// </summary>
+    public Undo.MoveTreeEdit ArchiveSession(TreeNodeViewModel node, ProjectNodeViewModel project)
+    {
+        var archive = project.Children.OfType<ArchiveNodeViewModel>().FirstOrDefault();
+        if (archive is null)
+        {
+            archive = new ArchiveNodeViewModel { Parent = project };
+            project.Children.Add(archive);
+        }
+
+        return Undo.MoveTreeEdit.Apply(this, node, archive, archive.Children.Count);
     }
 
     public void Rename(TreeNodeViewModel node, string newName)
@@ -195,7 +244,7 @@ public sealed class SessionTreeController
     {
         if (node.Children.Count > 0)
         {
-            var kind = node is ProjectNodeViewModel ? "project" : "session";
+            var kind = node switch { ProjectNodeViewModel => "project", ArchiveNodeViewModel => "archive", _ => "session" };
             error = $"Cannot delete this {kind} - it still contains {node.Children.Count} item(s). Remove them first.";
             return false;
         }
@@ -205,6 +254,7 @@ public sealed class SessionTreeController
 
         // Deleting a session may have just emptied Uncategorized.
         this.RemoveUncategorizedIfEmpty(node.Parent);
+        this.RemoveArchiveIfEmpty(node.Parent);
 
         this.ScheduleSave();
         error = null;
@@ -243,6 +293,27 @@ public sealed class SessionTreeController
         var uncategorized = new ProjectNodeViewModel(Guid.NewGuid(), ProjectNodeViewModel.UncategorizedName);
         this.RootNodes.Insert(0, uncategorized); // always sorts first when present
         return uncategorized;
+    }
+
+    /// <summary>An Archive with nothing left in it disappears; ArchiveSession brings it back on demand.</summary>
+    public void RemoveArchiveIfEmpty(TreeNodeViewModel? node)
+    {
+        if (node is ArchiveNodeViewModel { Children.Count: 0, Parent: { } project })
+        {
+            project.Children.Remove(node);
+        }
+    }
+
+    /// <summary>
+    /// Undo/redo counterpart of <see cref="RemoveArchiveIfEmpty"/>: puts a vanished Archive back as
+    /// its project's last child before something is moved/restored into it.
+    /// </summary>
+    public void EnsureArchivePresentIfNeeded(TreeNodeViewModel? parent)
+    {
+        if (parent is ArchiveNodeViewModel { Parent: { } project } archive && !project.Children.Contains(archive))
+        {
+            project.Children.Add(archive);
+        }
     }
 
     public void RemoveUncategorizedIfEmpty(TreeNodeViewModel? node)
@@ -294,16 +365,24 @@ public sealed class SessionTreeController
     public void MoveTo(TreeNodeViewModel node, TreeNodeViewModel? newParent, int index)
     {
         this.EnsureUncategorizedPresentIfNeeded(newParent);
+        this.EnsureArchivePresentIfNeeded(newParent);
 
         var oldParent = node.Parent;
         var oldSiblings = oldParent?.Children ?? this.RootNodes;
         oldSiblings.Remove(node);
 
         var newSiblings = newParent?.Children ?? this.RootNodes;
-        newSiblings.Insert(Math.Clamp(index, 0, newSiblings.Count), node);
+        var maxIndex = newSiblings.Count;
+        if (node is not ArchiveNodeViewModel && newParent is ProjectNodeViewModel && newSiblings.LastOrDefault() is ArchiveNodeViewModel)
+        {
+            maxIndex--; // keep the project's Archive last
+        }
+
+        newSiblings.Insert(Math.Clamp(index, 0, maxIndex), node);
         node.Parent = newParent;
 
         this.RemoveUncategorizedIfEmpty(oldParent);
+        this.RemoveArchiveIfEmpty(oldParent);
     }
 
     /// <summary>
@@ -347,6 +426,7 @@ public sealed class SessionTreeController
         TreeNodeViewModel? viewModel = node switch
         {
             ProjectHierarchyNode project => new ProjectNodeViewModel(project.Id, project.Name),
+            ArchiveHierarchyNode => new ArchiveNodeViewModel(),
             SessionHierarchyNode session when recordsById.TryGetValue(session.SessionId, out var record) =>
                 new SessionNodeViewModel(
                     record.Id,
@@ -372,7 +452,8 @@ public sealed class SessionTreeController
 
         // Every project/session starts expanded on load so the user sees the full tree immediately
         // instead of having to click each node open.
-        viewModel.IsExpanded = true;
+        // The Archive is the exception: it always loads collapsed.
+        viewModel.IsExpanded = viewModel is not ArchiveNodeViewModel;
         viewModel.Parent = parent;
         foreach (var childNode in node.Children)
         {
@@ -383,7 +464,8 @@ public sealed class SessionTreeController
             }
         }
 
-        return viewModel;
+        // An Archive left empty (hand-edited file, or its last session's record went missing) is dropped.
+        return viewModel is ArchiveNodeViewModel { Children.Count: 0 } ? null : viewModel;
     }
 
     private SessionsFile BuildSnapshot()
@@ -402,6 +484,7 @@ public sealed class SessionTreeController
         HierarchyNode hierarchyNode = node switch
         {
             ProjectNodeViewModel project => new ProjectHierarchyNode { Id = project.Id, Name = project.Name },
+            ArchiveNodeViewModel => new ArchiveHierarchyNode(),
             SessionNodeViewModel session => BuildSessionHierarchyNode(session, sessions),
             _ => throw new InvalidOperationException($"Unknown tree node type: {node.GetType()}"),
         };

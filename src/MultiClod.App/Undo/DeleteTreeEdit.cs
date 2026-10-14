@@ -70,6 +70,7 @@ public sealed class DeleteTreeEdit : IReversibleTreeEdit
     public void Undo()
     {
         this.controller.EnsureUncategorizedPresentIfNeeded(this.oldParent);
+        this.controller.EnsureArchivePresentIfNeeded(this.oldParent);
 
         var siblings = this.oldParent?.Children ?? this.controller.RootNodes;
         siblings.Insert(Math.Clamp(this.oldIndex, 0, siblings.Count), this.node);

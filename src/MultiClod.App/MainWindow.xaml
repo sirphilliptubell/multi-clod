@@ -30,6 +30,10 @@
             <TextBlock Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="2"
                        TextTrimming="CharacterEllipsis" />
         </HierarchicalDataTemplate>
+        <HierarchicalDataTemplate DataType="{x:Type local:ArchiveNodeViewModel}" ItemsSource="{Binding Children}">
+            <TextBlock Text="{Binding Name}" FontStyle="Italic" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Opacity="0.7" Margin="2"
+                       TextTrimming="CharacterEllipsis" />
+        </HierarchicalDataTemplate>
         <HierarchicalDataTemplate DataType="{x:Type local:SessionNodeViewModel}" ItemsSource="{Binding Children}">
             <!--
                 A Grid, not a StackPanel: the name column below is "*" so it actually shrinks as

@@ -2326,7 +2326,7 @@ public partial class MainWindow : Window
 
     private void OnTreeKeyDown(object sender, KeyEventArgs e)
     {
-        if (this.Tree.SelectedItem is not TreeNodeViewModel node || node is ProjectNodeViewModel { IsUncategorized: true })
+        if (this.Tree.SelectedItem is not TreeNodeViewModel node || node is ProjectNodeViewModel { IsUncategorized: true } or ArchiveNodeViewModel)
         {
             return;
         }
@@ -2620,6 +2620,14 @@ public partial class MainWindow : Window
             return false;
         }
 
+        // The Archive itself is fixed in place, and nothing is dropped into (or beside) it: the
+        // Archive command is what stops a session, and a plain move wouldn't. Dragging an archived
+        // session back out is fine.
+        if (dragged is ArchiveNodeViewModel || ArchiveNodeViewModel.IsInsideArchive(target))
+        {
+            return false;
+        }
+
         if (dragged is SessionNodeViewModel && target is SessionNodeViewModel)
         {
             if (position == DropPosition.Into)
@@ -2696,6 +2704,10 @@ public partial class MainWindow : Window
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Add Project", this.OnAddProject));
                 break;
 
+            case ArchiveNodeViewModel:
+                // Nothing to offer: the Archive can't be renamed or deleted, and vanishes by itself once empty.
+                break;
+
             case ProjectNodeViewModel project:
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session...", () => this.OnAddSession(project)));
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session...", () => this.OnImportSession(project)));
@@ -2710,10 +2722,15 @@ public partial class MainWindow : Window
                 break;
 
             case SessionNodeViewModel session:
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session...", () => this.OnAddSession(session)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session...", () => this.OnImportSession(session)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Batch Start...", () => this.OnBatchStart(session)));
-                this.TreeContextMenu.Items.Add(new Separator());
+                var archiveProject = SessionTreeController.FindArchiveProject(session);
+                if (!ArchiveNodeViewModel.IsInsideArchive(session))
+                {
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session...", () => this.OnAddSession(session)));
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session...", () => this.OnImportSession(session)));
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("Batch Start...", () => this.OnBatchStart(session)));
+                    this.TreeContextMenu.Items.Add(new Separator());
+                }
+
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenFolder(session.WorkingDirectory)));
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Rename", () => this.OnRename(session), inputGestureText: "F2"));
 
@@ -2750,9 +2767,35 @@ public partial class MainWindow : Window
                     this.CloseTab(session);
                     this.StopSession(session);
                 }, enabled: session.IsRunning));
+                if (archiveProject is not null)
+                {
+                    this.TreeContextMenu.Items.Add(CreateMenuItem(
+                        "Archive",
+                        () => this.OnArchive(session, archiveProject),
+                        enabled: CanArchive(session)));
+                }
+
                 this.TreeContextMenu.Items.Add(CreateMenuItem("Delete", () => this.OnDelete(session), inputGestureText: "Shift+Del"));
                 break;
         }
+    }
+
+    // Archived sessions are flat - nothing nests inside the Archive - so a session that still has
+    // sessions under it can't be archived until those are archived (or moved) first. Also not
+    // offered mid-checkout or mid worktree removal: that background work is tied to the session's
+    // place in the tree.
+    private static bool CanArchive(SessionNodeViewModel session)
+    {
+        return session.Children.Count == 0 && !session.IsProvisioning && !session.IsDeletingWorktree;
+    }
+
+    // Stops the session, closes its tab, then moves it into the project's Archive. The cost monitor
+    // keeps watching it, so the project badge still includes what it spent.
+    private void OnArchive(SessionNodeViewModel session, ProjectNodeViewModel project)
+    {
+        this.CloseTab(session);
+        this.StopSession(session);
+        this.undoManager.Push(this.controller.ArchiveSession(session, project));
     }
 
     // Wraps ShowDialog() so UndoRedoShortcutHook's global Ctrl+Z/Ctrl+Y knows to let the keystroke

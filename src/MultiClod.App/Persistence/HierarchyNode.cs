@@ -10,6 +10,7 @@ namespace MultiClod.App.Persistence;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(ProjectHierarchyNode), typeDiscriminator: "project")]
 [JsonDerivedType(typeof(SessionHierarchyNode), typeDiscriminator: "session")]
+[JsonDerivedType(typeof(ArchiveHierarchyNode), typeDiscriminator: "archive")]
 public abstract class HierarchyNode
 {
     public List<HierarchyNode> Children { get; init; } = [];
@@ -25,6 +26,14 @@ public sealed class ProjectHierarchyNode : HierarchyNode
     public required Guid Id { get; init; }
 
     public required string Name { get; set; }
+}
+
+/// <summary>
+/// A project's Archive - only ever a direct child of a <see cref="ProjectHierarchyNode"/>, holding
+/// archived (stopped) sessions. Carries no data of its own beyond its children.
+/// </summary>
+public sealed class ArchiveHierarchyNode : HierarchyNode
+{
 }
 
 /// <summary>
