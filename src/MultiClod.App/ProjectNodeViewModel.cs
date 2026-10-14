@@ -1,3 +1,4 @@
+using MultiClod.App.Costs;
 namespace MultiClod.App;
 
 /// <summary>
@@ -16,6 +17,17 @@ public sealed class ProjectNodeViewModel : TreeNodeViewModel
     }
 
     public Guid Id { get; }
+
+    // A project shows the aggregate of every session beneath it, however deeply nested.
+    internal override SessionCostSummary CostSummary => this.SubtreeCostSummary;
+
+    protected override void OnSubtreeCostChanged()
+    {
+        base.OnSubtreeCostChanged();
+        this.RaisePropertyChanged(nameof(this.CostSummary));
+        this.RaisePropertyChanged(nameof(this.CostBadgeText));
+        this.RaisePropertyChanged(nameof(this.CostBreakdownText));
+    }
 
     public bool IsUncategorized => string.Equals(this.Name, UncategorizedName, StringComparison.OrdinalIgnoreCase);
 }

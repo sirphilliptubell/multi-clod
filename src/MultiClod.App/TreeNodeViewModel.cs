@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using MultiClod.App.Costs;
@@ -19,6 +20,7 @@ public abstract class TreeNodeViewModel : INotifyPropertyChanged
     protected TreeNodeViewModel(string name)
     {
         this.name = name;
+        this.Children.CollectionChanged += this.OnChildrenChanged;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -75,6 +77,49 @@ public abstract class TreeNodeViewModel : INotifyPropertyChanged
     // Per-model "slug: $X.XX" lines, most expensive first, unpriced models last - bound to
     // CostBadge's tooltip so hovering the badge explains what actually contributed to the total.
     public virtual string? CostBreakdownText => SessionCostAggregator.FormatBreakdown(this.CostSummary);
+
+    // Raised (by a session node) when its own cost changes, and re-raised by every ancestor, so a
+    // project can refresh its aggregate without depending on Parent being set at the moment a child
+    // is added/moved. Listening is hooked per direct child; see OnChildrenChanged.
+    internal const string SubtreeCostChangedName = "SubtreeCost";
+
+    // This node's own cost plus every descendant's - what a ProjectNodeViewModel shows as its badge.
+    internal SessionCostSummary SubtreeCostSummary =>
+        SessionCostAggregator.Combine(this.Children.Select(c => c.SubtreeCostSummary).Prepend(this.OwnCostSummary));
+
+    // Only a session has cost of its own; a project's CostSummary is derived from its subtree.
+    internal virtual SessionCostSummary OwnCostSummary => SessionCostSummary.NoData;
+
+    protected virtual void OnSubtreeCostChanged() => this.RaisePropertyChanged(SubtreeCostChangedName);
+
+    private void OnChildrenChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.OldItems is not null)
+        {
+            foreach (TreeNodeViewModel child in e.OldItems)
+            {
+                child.PropertyChanged -= this.OnChildPropertyChanged;
+            }
+        }
+
+        if (e.NewItems is not null)
+        {
+            foreach (TreeNodeViewModel child in e.NewItems)
+            {
+                child.PropertyChanged += this.OnChildPropertyChanged;
+            }
+        }
+
+        this.OnSubtreeCostChanged();
+    }
+
+    private void OnChildPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is SubtreeCostChangedName or nameof(this.CostSummary))
+        {
+            this.OnSubtreeCostChanged();
+        }
+    }
 
     protected void SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
     {

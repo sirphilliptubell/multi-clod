@@ -291,6 +291,8 @@ public sealed class SessionNodeViewModel : TreeNodeViewModel
     // is needed here.
     internal override SessionCostSummary CostSummary => this.costSummary;
 
+    internal override SessionCostSummary OwnCostSummary => this.costSummary;
+
     internal void UpdateCostSummary(SessionCostSummary summary)
     {
         this.costSummary = summary;

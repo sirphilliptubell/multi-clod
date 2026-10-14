@@ -48,6 +48,20 @@ internal static class SessionCostAggregator
         return SessionCostSummary.Of(known, hasUnknown, breakdown);
     }
 
+    // Merges already-aggregated summaries (e.g. every session under a project) into one - NoData
+    // inputs are skipped, and the result is NoData only when none of them has data.
+    public static SessionCostSummary Combine(IEnumerable<SessionCostSummary> summaries)
+    {
+        var withData = summaries.Where(s => s.HasAnyData).ToList();
+        if (withData.Count == 0)
+        {
+            return SessionCostSummary.NoData;
+        }
+
+        return Aggregate(withData.Select(s =>
+            (IReadOnlyDictionary<string, decimal?>)s.ModelBreakdown.ToDictionary(e => e.ModelSlug, e => e.AmountUsd)));
+    }
+
     // "$X.XX" / ">$X.XX" / "<$0.01" / null (no badge) - null only for SessionCostSummary.NoData,
     // i.e. a session that's never been started. The "<$0.01" floor only applies when every
     // contributing model was known: with an unknown contribution, the ">" prefix already signals
