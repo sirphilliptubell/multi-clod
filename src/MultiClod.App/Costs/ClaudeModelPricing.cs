@@ -29,7 +29,7 @@ internal sealed record ClaudeModelRateEntry(
 /// own entry with identical rates rather than being grouped, so appending stays a flat list
 /// operation with no grouping logic to get wrong.
 ///
-/// Seed data current as of 2026-07-16, fetched live from:
+/// Seed data current as of 2026-10-21, fetched live from:
 /// - https://platform.claude.com/docs/en/about-claude/pricing.md
 /// - https://platform.claude.com/docs/en/about-claude/models/overview
 /// </summary>
@@ -39,9 +39,13 @@ internal static class ClaudeModelPricing
 
     private static readonly IReadOnlyList<ClaudeModelRateEntry> Entries =
     [
+        new("claude-fable-5-1", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 0.25m, 50m),
+        new("claude-mythos-5-1", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 0.25m, 50m),
         new("claude-fable-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
         new("claude-mythos-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
 
+        new("claude-opus-5-5", DateTimeOffset.MinValue, null, 4m, 5m, 8m, 0.20m, 20m),
+        new("claude-opus-5", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-8", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-7", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-6", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
@@ -52,16 +56,23 @@ internal static class ClaudeModelPricing
         new("claude-opus-4-0", DateTimeOffset.MinValue, null, 15m, 18.75m, 30m, 1.50m, 75m),
         new("claude-opus-4-20250514", DateTimeOffset.MinValue, null, 15m, 18.75m, 30m, 1.50m, 75m),
 
-        // Sonnet 5 has a known scheduled price change - the reference example for how a price
-        // change should be appended (two adjacent, non-overlapping date ranges under one slug).
+        new("claude-sonnet-5-5", DateTimeOffset.MinValue, null, 2m, 2.50m, 4m, 0.10m, 10m),
+
+        // Sonnet 5's scheduled 2026-09-01 increase to $3/$15 was cancelled by Anthropic ($2/$10 is
+        // now the standard price), so the post-change range was corrected to the real rates. The
+        // two-entry shape is kept as the reference example for how a price change is appended.
         new("claude-sonnet-5", DateTimeOffset.MinValue, SonnetFivePriceChangeUtc, 2m, 2.50m, 4m, 0.20m, 10m),
-        new("claude-sonnet-5", SonnetFivePriceChangeUtc, null, 3m, 3.75m, 6m, 0.30m, 15m),
+        new("claude-sonnet-5", SonnetFivePriceChangeUtc, null, 2m, 2.50m, 4m, 0.20m, 10m),
 
         new("claude-sonnet-4-6", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
         new("claude-sonnet-4-5", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
         new("claude-sonnet-4-5-20250929", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
         new("claude-sonnet-4-0", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
         new("claude-sonnet-4-20250514", DateTimeOffset.MinValue, null, 3m, 3.75m, 6m, 0.30m, 15m),
+
+        // Haiku 5.5 is priced in two prompt-size tiers; this flat table can only hold one, so it
+        // carries the <=100k-token tier ($0.10/$0.50) - prompts over 100k are underpriced here.
+        new("claude-haiku-5-5", DateTimeOffset.MinValue, null, 0.10m, 0.125m, 0.20m, 0.01m, 0.50m),
 
         new("claude-haiku-4-5", DateTimeOffset.MinValue, null, 1m, 1.25m, 2m, 0.10m, 5m),
         new("claude-haiku-4-5-20251001", DateTimeOffset.MinValue, null, 1m, 1.25m, 2m, 0.10m, 5m),
