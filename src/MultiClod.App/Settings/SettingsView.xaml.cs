@@ -60,6 +60,12 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? ShowCostsChanged;
 
     /// <summary>
+    /// Raised only in response to the user changing the subscription toggle or start day, with the
+    /// new (enabled, day) pair - MainWindow persists it and pushes it to the status strip.
+    /// </summary>
+    internal event EventHandler<(bool Enabled, int Day)>? SubscriptionPeriodChanged;
+
+    /// <summary>
     /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
     /// Only applies to sessions launched after this is changed (it's an env var passed at launch),
     /// same caveat as DefaultPermissionModeChanged.
@@ -101,6 +107,17 @@ public partial class SettingsView : UserControl
         this.DefaultRootFolderBox.Text = settings.DefaultRootFolder ?? string.Empty;
         this.WorktreeToggle.IsChecked = settings.UseWorktreeByDefault;
         this.ShowCostsToggle.IsChecked = settings.ShowCosts;
+        this.SubscriptionPeriodToggle.IsChecked = settings.SubscriptionPeriodEnabled;
+        if (this.SubscriptionDayCombo.Items.Count == 0)
+        {
+            for (var day = 1; day <= 31; day++)
+            {
+                this.SubscriptionDayCombo.Items.Add(day);
+            }
+        }
+
+        this.SubscriptionDayCombo.SelectedItem = Math.Clamp(settings.SubscriptionStartDay, 1, 31);
+        this.UpdateSubscriptionDayRow();
         this.DisableMouseCopyToggle.IsChecked = settings.DisableMouseCopy;
         this.RemapCtrlZForUndoToggle.IsChecked = settings.RemapCtrlZForUndo;
         this.DeleteWorktreesOnSessionDeleteToggle.IsChecked = settings.DeleteWorktreesOnSessionDelete;
@@ -181,6 +198,32 @@ public partial class SettingsView : UserControl
 
         this.UseWorktreeByDefaultChanged?.Invoke(this, this.WorktreeToggle.IsChecked == true);
     }
+
+    private void UpdateSubscriptionDayRow()
+    {
+        var enabled = this.SubscriptionPeriodToggle.IsChecked == true;
+        this.SubscriptionDayRow.IsEnabled = enabled;
+        this.SubscriptionDayRow.Opacity = enabled ? 1.0 : 0.5;
+    }
+
+    private void RaiseSubscriptionPeriodChanged()
+    {
+        if (this.suppressChangeEvents || this.SubscriptionDayCombo.SelectedItem is not int day)
+        {
+            return;
+        }
+
+        this.SubscriptionPeriodChanged?.Invoke(this, (this.SubscriptionPeriodToggle.IsChecked == true, day));
+    }
+
+    private void OnSubscriptionPeriodToggleClick(object sender, RoutedEventArgs e)
+    {
+        this.UpdateSubscriptionDayRow();
+        this.RaiseSubscriptionPeriodChanged();
+    }
+
+    private void OnSubscriptionDaySelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        this.RaiseSubscriptionPeriodChanged();
 
     private void OnShowCostsToggleClick(object sender, RoutedEventArgs e)
     {

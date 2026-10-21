@@ -19,6 +19,11 @@ internal sealed class SessionCostCacheFile
 
     public Dictionary<string, decimal?> ModelCostsUsd { get; set; } = new();
 
+    // Same costs as ModelCostsUsd, split by 15-minute UTC bucket (see PeriodCostBuckets) so a
+    // "since <date>" total doesn't need a reparse. Null means this sidecar predates the field -
+    // SessionCostFileProcessor treats that as "reparse once from byte 0" to backfill it.
+    public Dictionary<DateTime, Dictionary<string, decimal?>>? PeriodCostsUsd { get; set; }
+
     // "<id>.jsonl" -> "<id>.mc.json"; "agent-<id>.jsonl" -> "agent-<id>.mc.json" - same rule for
     // both the main log and a subagent log, no special-casing needed.
     public static string SidecarPathFor(string jsonlPath) =>

@@ -64,6 +64,20 @@ public sealed record AppSettings
     public bool DisableMouseCopy { get; init; }
 
     /// <summary>
+    /// Shows a status strip at the top of the main window with estimated cost since the most recent
+    /// <see cref="SubscriptionStartDay"/> - see Costs\SubscriptionPeriodDisplaySettings. Meant for
+    /// Claude subscription users comparing usage against their plan's billing period. Off by
+    /// default; only visible while <see cref="ShowCosts"/> is also on.
+    /// </summary>
+    public bool SubscriptionPeriodEnabled { get; init; }
+
+    /// <summary>
+    /// Day of the month (1-31) the subscription period starts on; a month with fewer days uses its
+    /// last day. Only meaningful while <see cref="SubscriptionPeriodEnabled"/> is true.
+    /// </summary>
+    public int SubscriptionStartDay { get; init; } = 1;
+
+    /// <summary>
     /// Remaps Ctrl+Z to send Ctrl+_ instead, in every session's terminal - see
     /// TerminalContainer.RemapCtrlZForUndo. Claude Code's CLI reserves Ctrl+Z for Unix
     /// process-suspend (a no-op on Windows) and binds its own undo to Ctrl+_/Ctrl+Shift+-

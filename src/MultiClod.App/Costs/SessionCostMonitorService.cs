@@ -33,6 +33,9 @@ public sealed class SessionCostMonitorService : IDisposable
     private readonly Timer backstopTimer;
     private bool disposed;
 
+    // Merged per-file cost buckets across every watched session - see SubscriptionPeriodCostTracker.
+    internal SubscriptionPeriodCostTracker PeriodTracker { get; } = new();
+
     public SessionCostMonitorService()
     {
         this.drainThread = new Thread(this.DrainLoop) { IsBackground = true, Name = "SessionCostMonitor" };
@@ -41,7 +44,17 @@ public sealed class SessionCostMonitorService : IDisposable
         // Insurance against a missed/coalesced FileSystemWatcher event - re-checks every currently
         // watched path on a fixed interval, same rationale (and matching interval) as
         // TranscriptFileTailer's own backstop timer.
-        this.backstopTimer = new Timer(_ => this.EnqueueAllWatchedPaths(), null, BackstopPollInterval, BackstopPollInterval);
+        this.backstopTimer = new Timer(
+            _ =>
+            {
+                this.EnqueueAllWatchedPaths();
+
+                // Also lets the period status strip notice a day rollover while nothing is being written.
+                this.PeriodTracker.NotifyChanged();
+            },
+            null,
+            BackstopPollInterval,
+            BackstopPollInterval);
     }
 
     // Raised whenever a subagent log file's own cost changes - SessionLogWindow subscribes while
@@ -59,7 +72,7 @@ public sealed class SessionCostMonitorService : IDisposable
                 return;
             }
 
-            var watched = new WatchedSession(node, this.Enqueue);
+            var watched = new WatchedSession(node, this.Enqueue, this.PeriodTracker);
             this.watchedSessions[node.Id] = watched;
             watched.Start();
         }
@@ -169,6 +182,7 @@ public sealed class SessionCostMonitorService : IDisposable
     {
         private readonly SessionNodeViewModel node;
         private readonly Action<Guid, string, int> enqueue;
+        private readonly SubscriptionPeriodCostTracker periodTracker;
         private readonly object gate = new();
         private readonly Dictionary<string, Timer> debounceTimers = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<string> knownSubagentPaths = new(StringComparer.OrdinalIgnoreCase);
@@ -182,10 +196,11 @@ public sealed class SessionCostMonitorService : IDisposable
         private FileChangeWatcher? mainLogFileWatcher;
         private SubagentTranscriptWatcher? subagentWatcher;
 
-        public WatchedSession(SessionNodeViewModel node, Action<Guid, string, int> enqueue)
+        public WatchedSession(SessionNodeViewModel node, Action<Guid, string, int> enqueue, SubscriptionPeriodCostTracker periodTracker)
         {
             this.node = node;
             this.enqueue = enqueue;
+            this.periodTracker = periodTracker;
             this.mainLogPath = ClaudeProjectPath.GetSessionFilePath(node.WorkingDirectory, node.ClaudeSessionId);
             this.sessionDirectory = ClaudeSessionLayout.FromMainLogPath(this.mainLogPath).SessionDirectory;
 
@@ -243,8 +258,10 @@ public sealed class SessionCostMonitorService : IDisposable
                 currentMainLogPath = this.mainLogPath;
             }
 
-            var costs = SessionCostFileProcessor.ProcessFile(filePath);
+            var fileCosts = SessionCostFileProcessor.ProcessFileWithBuckets(filePath);
+            var costs = fileCosts.ModelCosts;
             this.perFileCosts[filePath] = costs;
+            this.periodTracker.SetFile(filePath, fileCosts.Buckets);
 
             var summary = SessionCostAggregator.Aggregate(this.perFileCosts.Values);
             DispatchToUi(() => this.node.UpdateCostSummary(summary));
@@ -258,6 +275,8 @@ public sealed class SessionCostMonitorService : IDisposable
 
         public void Dispose()
         {
+            this.periodTracker.RemoveFiles(this.perFileCosts.Keys.ToList());
+
             lock (this.gate)
             {
                 this.disposed = true;
@@ -288,6 +307,7 @@ public sealed class SessionCostMonitorService : IDisposable
                 newGeneration = ++this.generation;
             }
 
+            this.periodTracker.RemoveFiles(this.perFileCosts.Keys.ToList());
             this.perFileCosts.Clear();
             DispatchToUi(() => this.node.UpdateCostSummary(SessionCostSummary.NoData));
 

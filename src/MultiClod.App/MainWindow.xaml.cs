@@ -81,6 +81,10 @@ public partial class MainWindow : Window
     // see OnUpdateStatusChanged. Captured once rather than stripping a suffix back off later.
     private readonly string baseTitle;
 
+    // Suffixes appended to baseTitle by UpdateWindowTitle - kept as fields so either source can
+    // change without losing the other.
+    private string updateStatusSuffix = string.Empty;
+
     // Set in OnLoaded (mirrors app.ActivationRequests.Attach/Detach), so OnClosing can unsubscribe
     // the same delegate instance - AppUpdateCoordinator outlives this window's lifetime (it's owned
     // by App), so a leaked subscription would otherwise keep this window alive too.
@@ -267,6 +271,7 @@ public partial class MainWindow : Window
         }
 
         this.baseTitle = this.Title;
+        SubscriptionPeriodDisplaySettings.Instance.PropertyChanged += (_, _) => this.UpdateWindowTitle();
 
         this.store = new SessionStore();
         this.controller = new SessionTreeController(this.store);
@@ -303,6 +308,7 @@ public partial class MainWindow : Window
         this.SettingsView.DefaultPermissionModeChanged += this.OnDefaultPermissionModeChanged;
         this.SettingsView.ThemeChanged += this.OnThemeChanged;
         this.SettingsView.ShowCostsChanged += this.OnShowCostsChanged;
+        this.SettingsView.SubscriptionPeriodChanged += this.OnSubscriptionPeriodChanged;
         this.SettingsView.DisableMouseCopyChanged += this.OnDisableMouseCopyChanged;
         this.SettingsView.RemapCtrlZForUndoChanged += this.OnRemapCtrlZForUndoChanged;
         this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
@@ -318,6 +324,8 @@ public partial class MainWindow : Window
         // Seeds the live-bindable flag every cost badge across the app reads from - see
         // CostDisplaySettings' remarks. Every later toggle flows through OnShowCostsChanged instead.
         CostDisplaySettings.Instance.ShowCosts = this.appSettings.ShowCosts;
+        SubscriptionPeriodDisplaySettings.Instance.Attach(this.costMonitor.PeriodTracker);
+        SubscriptionPeriodDisplaySettings.Instance.Configure(this.appSettings.SubscriptionPeriodEnabled, this.appSettings.SubscriptionStartDay);
 
         // Best-effort - see ClaudeSessionHooksInstaller.SettingsFilePath, which LaunchSession
         // checks before appending --settings, so a failed write here just forgoes activity icons.
@@ -386,7 +394,16 @@ public partial class MainWindow : Window
     // on the UI thread.
     private void OnUpdateStatusChanged(AppUpdateStatus status)
     {
-        this.Title = $"{this.baseTitle} ({status.Describe()})";
+        this.updateStatusSuffix = $" ({status.Describe()})";
+        this.UpdateWindowTitle();
+    }
+
+    // Always on the UI thread: the display settings raise PropertyChanged from Configure/Refresh,
+    // both of which run there.
+    private void UpdateWindowTitle()
+    {
+        var periodText = SubscriptionPeriodDisplaySettings.Instance.TitleText;
+        this.Title = this.baseTitle + this.updateStatusSuffix + (periodText.Length > 0 ? " - " + periodText : string.Empty);
     }
 
     private void LaunchSession(SessionNodeViewModel node)
@@ -979,6 +996,12 @@ public partial class MainWindow : Window
         // one flag (via CostVisibilityConverter) - setting it here is the entire live-push, no
         // per-session/per-window loop needed like OnUseShiftEnterForNewlineChanged's.
         CostDisplaySettings.Instance.ShowCosts = showCosts;
+    }
+
+    private void OnSubscriptionPeriodChanged(object? sender, (bool Enabled, int Day) value)
+    {
+        this.PersistSetting(s => s with { SubscriptionPeriodEnabled = value.Enabled, SubscriptionStartDay = value.Day });
+        SubscriptionPeriodDisplaySettings.Instance.Configure(value.Enabled, value.Day);
     }
 
     // No live push to already-running sessions - like DefaultPermissionModeChanged, this is only

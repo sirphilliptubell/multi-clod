@@ -70,6 +70,19 @@
             <TextBlock Text="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="SubscriptionPeriodToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnSubscriptionPeriodToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Show costs since subscription start" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Shows a strip at the top of the window with estimated cost (total and per model family) since your subscription's monthly start day, to compare against your plan. Resets at local midnight on that day; only counts sessions in this app. Needs &quot;Show estimated costs&quot; on."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,6" />
+            <StackPanel x:Name="SubscriptionDayRow" Orientation="Horizontal" Margin="52,0,0,16">
+                <TextBlock Text="Starts on day" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <ComboBox x:Name="SubscriptionDayCombo" MinWidth="70" SelectionChanged="OnSubscriptionDaySelectionChanged" />
+                <TextBlock Text="of the month" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+
             <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

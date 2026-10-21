@@ -65,6 +65,7 @@ public sealed class SessionCostFileProcessorTests
                 LastReadOffset = new FileInfo(jsonlPath).Length,
                 SourceLastWriteUtc = actualMtime,
                 ModelCostsUsd = new Dictionary<string, decimal?> { ["claude-opus-4-8"] = 999.99m },
+                PeriodCostsUsd = new Dictionary<DateTime, Dictionary<string, decimal?>>(),
             });
 
             var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
@@ -176,8 +177,103 @@ public sealed class SessionCostFileProcessorTests
         }
     }
 
-    private static string AssistantLine(string model, long inputTokens, long outputTokens) =>
-        "{\"type\":\"assistant\",\"timestamp\":\"2026-07-16T20:53:27.143Z\",\"message\":{\"model\":\""
+    [Test]
+    public async Task ProcessFileWithBuckets_SplitsCostsInto15MinuteUtcBuckets()
+    {
+        var scratchDir = CreateScratchDirectory();
+        try
+        {
+            var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
+            File.WriteAllText(
+                jsonlPath,
+                AssistantLine("claude-opus-4-8", 1_000_000, 0, "2026-07-16T20:53:27.143Z") + "\n" // $5
+                + AssistantLine("claude-opus-4-8", 1_000_000, 0, "2026-07-16T20:59:59.000Z") + "\n" // $5, same bucket
+                + AssistantLine("claude-opus-4-8", 1_000_000, 0, "2026-07-16T21:00:01.000Z") + "\n"); // $5, next bucket
+
+            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+
+            await Assert.That(result.Buckets.Count).IsEqualTo(2);
+            await Assert.That(result.Buckets[new DateTime(2026, 7, 16, 20, 45, 0, DateTimeKind.Utc)]["claude-opus-4-8"]).IsEqualTo(10m);
+            await Assert.That(result.Buckets[new DateTime(2026, 7, 16, 21, 0, 0, DateTimeKind.Utc)]["claude-opus-4-8"]).IsEqualTo(5m);
+        }
+        finally
+        {
+            DeleteScratchDirectory(scratchDir);
+        }
+    }
+
+    [Test]
+    public async Task ProcessFileWithBuckets_LineWithoutTimestamp_SkipsBucketsButNotAllTimeTotal()
+    {
+        var scratchDir = CreateScratchDirectory();
+        try
+        {
+            var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
+            File.WriteAllText(
+                jsonlPath,
+                "{\"type\":\"assistant\",\"message\":{\"model\":\"claude-opus-4-8\",\"usage\":{\"input_tokens\":100,\"output_tokens\":0}}}\n");
+
+            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+
+            await Assert.That(result.ModelCosts.ContainsKey("claude-opus-4-8")).IsTrue();
+            await Assert.That(result.Buckets).IsEmpty();
+        }
+        finally
+        {
+            DeleteScratchDirectory(scratchDir);
+        }
+    }
+
+    [Test]
+    public async Task ProcessFileWithBuckets_AppendedLine_AddsToExistingBucket()
+    {
+        var scratchDir = CreateScratchDirectory();
+        try
+        {
+            var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
+            File.WriteAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n");
+            SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+
+            File.AppendAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n");
+            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+
+            await Assert.That(result.Buckets.Count).IsEqualTo(1);
+            await Assert.That(result.Buckets.Values.Single()["claude-opus-4-8"]).IsEqualTo(10m);
+        }
+        finally
+        {
+            DeleteScratchDirectory(scratchDir);
+        }
+    }
+
+    [Test]
+    public async Task ProcessFileWithBuckets_LegacySidecarWithoutBuckets_ReparsesToBackfill()
+    {
+        var scratchDir = CreateScratchDirectory();
+        try
+        {
+            var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
+            File.WriteAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n"); // $5
+            SessionCostCacheFile.Save(SessionCostCacheFile.SidecarPathFor(jsonlPath), new SessionCostCacheFile
+            {
+                LastReadOffset = new FileInfo(jsonlPath).Length,
+                SourceLastWriteUtc = File.GetLastWriteTimeUtc(jsonlPath),
+                ModelCostsUsd = new Dictionary<string, decimal?> { ["claude-opus-4-8"] = 5m },
+            });
+
+            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+
+            await Assert.That(result.ModelCosts["claude-opus-4-8"]).IsEqualTo(5m);
+            await Assert.That(result.Buckets.Values.Single()["claude-opus-4-8"]).IsEqualTo(5m);
+        }
+        finally
+        {
+            DeleteScratchDirectory(scratchDir);
+        }
+    }
+
+    private static string AssistantLine(string model, long inputTokens, long outputTokens, string timestamp = "2026-07-16T20:53:27.143Z") =>
+        "{\"type\":\"assistant\",\"timestamp\":\"" + timestamp + "\",\"message\":{\"model\":\""
         + model + "\",\"usage\":{\"input_tokens\":" + inputTokens + ",\"output_tokens\":" + outputTokens
         + ",\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}}";
 
