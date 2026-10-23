@@ -38,15 +38,15 @@ public sealed class ClaudeCostCalculatorTests
     }
 
     [Test]
-    public async Task TryGetRate_SonnetFive_AtBoundary_ReturnsStandardPricing()
+    public async Task TryGetRate_SonnetFive_AtBoundary_PriceIncreaseWasCancelled()
     {
         var atBoundary = new DateTimeOffset(2026, 9, 1, 0, 0, 0, TimeSpan.Zero);
 
         var rate = ClaudeModelPricing.TryGetRate("claude-sonnet-5", atBoundary);
 
         await Assert.That(rate).IsNotNull();
-        await Assert.That(rate!.InputPerMillionUsd).IsEqualTo(3m);
-        await Assert.That(rate.OutputPerMillionUsd).IsEqualTo(15m);
+        await Assert.That(rate!.InputPerMillionUsd).IsEqualTo(2m);
+        await Assert.That(rate.OutputPerMillionUsd).IsEqualTo(10m);
     }
 
     [Test]
