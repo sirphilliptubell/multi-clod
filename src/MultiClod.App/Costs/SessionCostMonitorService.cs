@@ -258,10 +258,10 @@ public sealed class SessionCostMonitorService : IDisposable
                 currentMainLogPath = this.mainLogPath;
             }
 
-            var fileCosts = SessionCostFileProcessor.ProcessFileWithBuckets(filePath);
+            var fileCosts = SessionCostFileProcessor.ProcessFileWithDays(filePath);
             var costs = fileCosts.ModelCosts;
             this.perFileCosts[filePath] = costs;
-            this.periodTracker.SetFile(filePath, fileCosts.Buckets);
+            this.periodTracker.SetFile(filePath, fileCosts.Days);
 
             var summary = SessionCostAggregator.Aggregate(this.perFileCosts.Values);
             DispatchToUi(() => this.node.UpdateCostSummary(summary));
@@ -275,8 +275,8 @@ public sealed class SessionCostMonitorService : IDisposable
 
         public void Dispose()
         {
-            this.periodTracker.RemoveFiles(this.perFileCosts.Keys.ToList());
-
+            // The period tracker is deliberately left alone: a session leaving the tree doesn't
+            // un-spend what its log recorded, and ProjectCostScanner keeps counting the file.
             lock (this.gate)
             {
                 this.disposed = true;
@@ -307,7 +307,6 @@ public sealed class SessionCostMonitorService : IDisposable
                 newGeneration = ++this.generation;
             }
 
-            this.periodTracker.RemoveFiles(this.perFileCosts.Keys.ToList());
             this.perFileCosts.Clear();
             DispatchToUi(() => this.node.UpdateCostSummary(SessionCostSummary.NoData));
 

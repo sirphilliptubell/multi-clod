@@ -65,6 +65,10 @@ public partial class MainWindow : Window
     // the SessionTreeController reference it needs to enumerate started sessions.
     private readonly SessionCostMonitorService costMonitor = new();
 
+    // Counts every log under ~/.claude/projects toward the subscription-period total, not only the
+    // sessions in the tree.
+    private ProjectCostScanner? projectCostScanner;
+
     // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
     private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
 
@@ -325,6 +329,7 @@ public partial class MainWindow : Window
         // CostDisplaySettings' remarks. Every later toggle flows through OnShowCostsChanged instead.
         CostDisplaySettings.Instance.ShowCosts = this.appSettings.ShowCosts;
         SubscriptionPeriodDisplaySettings.Instance.Attach(this.costMonitor.PeriodTracker);
+        this.projectCostScanner = new ProjectCostScanner(this.costMonitor.PeriodTracker);
         SubscriptionPeriodDisplaySettings.Instance.Configure(this.appSettings.SubscriptionPeriodEnabled, this.appSettings.SubscriptionStartDay);
 
         // Best-effort - see ClaudeSessionHooksInstaller.SettingsFilePath, which LaunchSession
@@ -2564,6 +2569,7 @@ public partial class MainWindow : Window
         // log window left open would otherwise keep the process alive after this window closes.
         this.sessionLogWindows.CloseAll();
         this.deeplinkWindows.CloseAll();
+        this.projectCostScanner?.Dispose();
         this.costMonitor.Dispose();
 
         this.shiftDeleteHook.Dispose();

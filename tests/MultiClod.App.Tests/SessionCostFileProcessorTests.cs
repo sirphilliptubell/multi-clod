@@ -65,7 +65,7 @@ public sealed class SessionCostFileProcessorTests
                 LastReadOffset = new FileInfo(jsonlPath).Length,
                 SourceLastWriteUtc = actualMtime,
                 ModelCostsUsd = new Dictionary<string, decimal?> { ["claude-opus-4-8"] = 999.99m },
-                PeriodCostsUsd = new Dictionary<DateTime, Dictionary<string, decimal?>>(),
+                DailyCostsUsd = new Dictionary<DateOnly, Dictionary<string, decimal?>>(),
             });
 
             var result = SessionCostFileProcessor.ProcessFile(jsonlPath);
@@ -178,7 +178,7 @@ public sealed class SessionCostFileProcessorTests
     }
 
     [Test]
-    public async Task ProcessFileWithBuckets_SplitsCostsInto15MinuteUtcBuckets()
+    public async Task ProcessFileWithDays_SplitsCostsByLocalDay()
     {
         var scratchDir = CreateScratchDirectory();
         try
@@ -186,15 +186,15 @@ public sealed class SessionCostFileProcessorTests
             var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
             File.WriteAllText(
                 jsonlPath,
-                AssistantLine("claude-opus-4-8", 1_000_000, 0, "2026-07-16T20:53:27.143Z") + "\n" // $5
-                + AssistantLine("claude-opus-4-8", 1_000_000, 0, "2026-07-16T20:59:59.000Z") + "\n" // $5, same bucket
-                + AssistantLine("claude-opus-4-8", 1_000_000, 0, "2026-07-16T21:00:01.000Z") + "\n"); // $5, next bucket
+                AssistantLine("claude-opus-4-8", 1_000_000, 0, LocalStamp(2026, 7, 16, 1)) + "\n" // $5
+                + AssistantLine("claude-opus-4-8", 1_000_000, 0, LocalStamp(2026, 7, 16, 23)) + "\n" // $5, same local day
+                + AssistantLine("claude-opus-4-8", 1_000_000, 0, LocalStamp(2026, 7, 17, 1)) + "\n"); // $5, next local day
 
-            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+            var result = SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
-            await Assert.That(result.Buckets.Count).IsEqualTo(2);
-            await Assert.That(result.Buckets[new DateTime(2026, 7, 16, 20, 45, 0, DateTimeKind.Utc)]["claude-opus-4-8"]).IsEqualTo(10m);
-            await Assert.That(result.Buckets[new DateTime(2026, 7, 16, 21, 0, 0, DateTimeKind.Utc)]["claude-opus-4-8"]).IsEqualTo(5m);
+            await Assert.That(result.Days.Count).IsEqualTo(2);
+            await Assert.That(result.Days[new DateOnly(2026, 7, 16)]["claude-opus-4-8"]).IsEqualTo(10m);
+            await Assert.That(result.Days[new DateOnly(2026, 7, 17)]["claude-opus-4-8"]).IsEqualTo(5m);
         }
         finally
         {
@@ -203,7 +203,7 @@ public sealed class SessionCostFileProcessorTests
     }
 
     [Test]
-    public async Task ProcessFileWithBuckets_LineWithoutTimestamp_SkipsBucketsButNotAllTimeTotal()
+    public async Task ProcessFileWithDays_LineWithoutTimestamp_SkipsDaysButNotAllTimeTotal()
     {
         var scratchDir = CreateScratchDirectory();
         try
@@ -213,10 +213,10 @@ public sealed class SessionCostFileProcessorTests
                 jsonlPath,
                 "{\"type\":\"assistant\",\"message\":{\"model\":\"claude-opus-4-8\",\"usage\":{\"input_tokens\":100,\"output_tokens\":0}}}\n");
 
-            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+            var result = SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
             await Assert.That(result.ModelCosts.ContainsKey("claude-opus-4-8")).IsTrue();
-            await Assert.That(result.Buckets).IsEmpty();
+            await Assert.That(result.Days).IsEmpty();
         }
         finally
         {
@@ -225,20 +225,20 @@ public sealed class SessionCostFileProcessorTests
     }
 
     [Test]
-    public async Task ProcessFileWithBuckets_AppendedLine_AddsToExistingBucket()
+    public async Task ProcessFileWithDays_AppendedLine_AddsToExistingDay()
     {
         var scratchDir = CreateScratchDirectory();
         try
         {
             var jsonlPath = Path.Combine(scratchDir, "abc.jsonl");
             File.WriteAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n");
-            SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+            SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
             File.AppendAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n");
-            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+            var result = SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
-            await Assert.That(result.Buckets.Count).IsEqualTo(1);
-            await Assert.That(result.Buckets.Values.Single()["claude-opus-4-8"]).IsEqualTo(10m);
+            await Assert.That(result.Days.Count).IsEqualTo(1);
+            await Assert.That(result.Days.Values.Single()["claude-opus-4-8"]).IsEqualTo(10m);
         }
         finally
         {
@@ -247,7 +247,7 @@ public sealed class SessionCostFileProcessorTests
     }
 
     [Test]
-    public async Task ProcessFileWithBuckets_LegacySidecarWithoutBuckets_ReparsesToBackfill()
+    public async Task ProcessFileWithDays_LegacySidecarWithoutDays_ReparsesToBackfill()
     {
         var scratchDir = CreateScratchDirectory();
         try
@@ -261,10 +261,10 @@ public sealed class SessionCostFileProcessorTests
                 ModelCostsUsd = new Dictionary<string, decimal?> { ["claude-opus-4-8"] = 5m },
             });
 
-            var result = SessionCostFileProcessor.ProcessFileWithBuckets(jsonlPath);
+            var result = SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
             await Assert.That(result.ModelCosts["claude-opus-4-8"]).IsEqualTo(5m);
-            await Assert.That(result.Buckets.Values.Single()["claude-opus-4-8"]).IsEqualTo(5m);
+            await Assert.That(result.Days.Values.Single()["claude-opus-4-8"]).IsEqualTo(5m);
         }
         finally
         {
@@ -294,4 +294,7 @@ public sealed class SessionCostFileProcessorTests
         {
         }
     }
+
+    private static string LocalStamp(int year, int month, int day, int hour) =>
+        new DateTimeOffset(new DateTime(year, month, day, hour, 0, 0, DateTimeKind.Local)).UtcDateTime.ToString("o");
 }

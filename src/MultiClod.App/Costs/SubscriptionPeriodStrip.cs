@@ -11,9 +11,8 @@ internal static class SubscriptionPeriodStrip
     public static string Build(SubscriptionPeriodCostTracker tracker, int startDay, DateTime nowLocal, IFormatProvider? culture = null)
     {
         var startDate = SubscriptionPeriod.StartFor(DateOnly.FromDateTime(nowLocal), startDay);
-        var periodStartUtc = DateTime.SpecifyKind(startDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Local).ToUniversalTime();
 
-        return Format(startDate, tracker.Summarize(periodStartUtc), culture);
+        return Format(startDate, tracker.Summarize(startDate), culture);
     }
 
     public static string Format(DateOnly periodStart, PeriodCostSummary summary, IFormatProvider? culture = null)

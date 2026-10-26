@@ -7,24 +7,25 @@ internal readonly record struct FamilyCost(string Family, decimal AmountUsd);
 internal sealed record PeriodCostSummary(decimal TotalUsd, IReadOnlyList<FamilyCost> Families);
 
 /// <summary>
-/// App-wide merge of every watched log file's 15-minute cost buckets, so "cost since a date" can be
-/// summed without touching any transcript. SessionCostMonitorService feeds it from its drain thread
-/// and clears a file's entry when its session goes away; reads can come from any thread.
+/// App-wide merge of every known log file's per-day costs, so "cost since a date" can be summed
+/// without touching any transcript. SessionCostMonitorService (live tree sessions) and
+/// ProjectCostScanner (every log under ~/.claude/projects) both feed it, keyed by file path so a
+/// file reached by both is counted once; reads can come from any thread.
 /// </summary>
 internal sealed class SubscriptionPeriodCostTracker
 {
     private readonly object gate = new();
-    private readonly Dictionary<string, IReadOnlyDictionary<DateTime, Dictionary<string, decimal?>>> bucketsByFile = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IReadOnlyDictionary<DateOnly, Dictionary<string, decimal?>>> daysByFile = new(StringComparer.OrdinalIgnoreCase);
 
-    // Raised (on whatever thread changed the data) whenever the tracked buckets change, or when
+    // Raised (on whatever thread changed the data) whenever the tracked days change, or when
     // NotifyChanged is called to make a listener re-evaluate time-dependent state (day rollover).
     public event Action? Changed;
 
-    public void SetFile(string filePath, IReadOnlyDictionary<DateTime, Dictionary<string, decimal?>> buckets)
+    public void SetFile(string filePath, IReadOnlyDictionary<DateOnly, Dictionary<string, decimal?>> days)
     {
         lock (this.gate)
         {
-            this.bucketsByFile[filePath] = buckets;
+            this.daysByFile[filePath] = days;
         }
 
         this.Changed?.Invoke();
@@ -37,7 +38,7 @@ internal sealed class SubscriptionPeriodCostTracker
         {
             foreach (var path in filePaths)
             {
-                removedAny |= this.bucketsByFile.Remove(path);
+                removedAny |= this.daysByFile.Remove(path);
             }
         }
 
@@ -49,19 +50,19 @@ internal sealed class SubscriptionPeriodCostTracker
 
     public void NotifyChanged() => this.Changed?.Invoke();
 
-    // Sums every bucket starting at or after periodStartUtc. Unpriced (null) amounts and families
+    // Sums every day on or after periodStart (a local calendar date). Unpriced (null) amounts and families
     // that add up to zero are left out.
-    public PeriodCostSummary Summarize(DateTime periodStartUtc)
+    public PeriodCostSummary Summarize(DateOnly periodStart)
     {
         var byFamily = new Dictionary<string, decimal>(StringComparer.Ordinal);
 
         lock (this.gate)
         {
-            foreach (var fileBuckets in this.bucketsByFile.Values)
+            foreach (var fileDays in this.daysByFile.Values)
             {
-                foreach (var (bucketStart, models) in fileBuckets)
+                foreach (var (day, models) in fileDays)
                 {
-                    if (bucketStart < periodStartUtc)
+                    if (day < periodStart)
                     {
                         continue;
                     }

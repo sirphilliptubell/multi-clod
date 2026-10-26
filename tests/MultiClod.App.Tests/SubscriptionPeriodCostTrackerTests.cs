@@ -14,8 +14,8 @@ public sealed class SubscriptionPeriodCostTrackerTests
     public async Task Summarize_DifferentVersionsOfOneFamily_AreMerged()
     {
         var tracker = new SubscriptionPeriodCostTracker();
-        tracker.SetFile("a.jsonl", Buckets((Utc(2026, 10, 15), "claude-opus-4-8", 10m)));
-        tracker.SetFile("b.jsonl", Buckets((Utc(2026, 10, 16), "claude-opus-4-5", 5m)));
+        tracker.SetFile("a.jsonl", Days((Utc(2026, 10, 15), "claude-opus-4-8", 10m)));
+        tracker.SetFile("b.jsonl", Days((Utc(2026, 10, 16), "claude-opus-4-5", 5m)));
 
         var summary = tracker.Summarize(Utc(2026, 10, 14));
 
@@ -31,7 +31,7 @@ public sealed class SubscriptionPeriodCostTrackerTests
         var tracker = new SubscriptionPeriodCostTracker();
         tracker.SetFile(
             "a.jsonl",
-            Buckets(
+            Days(
                 (Utc(2026, 10, 15), "claude-opus-4-8", 20m),
                 (Utc(2026, 10, 15), "claude-sonnet-5", 50m),
                 (Utc(2026, 10, 15), "claude-haiku-4-5", 0m),
@@ -45,12 +45,12 @@ public sealed class SubscriptionPeriodCostTrackerTests
     }
 
     [Test]
-    public async Task Summarize_IgnoresBucketsBeforePeriodStart()
+    public async Task Summarize_IgnoresDaysBeforePeriodStart()
     {
         var tracker = new SubscriptionPeriodCostTracker();
         tracker.SetFile(
             "a.jsonl",
-            Buckets(
+            Days(
                 (Utc(2026, 10, 13), "claude-opus-4-8", 40m),
                 (Utc(2026, 10, 15), "claude-opus-4-8", 3m)));
 
@@ -61,8 +61,8 @@ public sealed class SubscriptionPeriodCostTrackerTests
     public async Task RemoveFiles_DropsTheirContribution()
     {
         var tracker = new SubscriptionPeriodCostTracker();
-        tracker.SetFile("a.jsonl", Buckets((Utc(2026, 10, 15), "claude-opus-4-8", 10m)));
-        tracker.SetFile("b.jsonl", Buckets((Utc(2026, 10, 15), "claude-opus-4-8", 5m)));
+        tracker.SetFile("a.jsonl", Days((Utc(2026, 10, 15), "claude-opus-4-8", 10m)));
+        tracker.SetFile("b.jsonl", Days((Utc(2026, 10, 15), "claude-opus-4-8", 5m)));
 
         tracker.RemoveFiles(["a.jsonl"]);
 
@@ -103,7 +103,7 @@ public sealed class SubscriptionPeriodCostTrackerTests
         var tracker = new SubscriptionPeriodCostTracker();
         tracker.SetFile(
             "a.jsonl",
-            Buckets(
+            Days(
                 (LocalToUtc(2026, 10, 20, 12), "claude-opus-4-8", 100m),
                 (LocalToUtc(2026, 11, 14, 9), "claude-opus-4-8", 1m)));
 
@@ -114,25 +114,24 @@ public sealed class SubscriptionPeriodCostTrackerTests
         await Assert.That(after).IsEqualTo("Since Nov 14 · Total $1.00 · Opus $1.00");
     }
 
-    private static DateTime Utc(int year, int month, int day) => new(year, month, day, 12, 0, 0, DateTimeKind.Utc);
+    private static DateOnly Utc(int year, int month, int day) => new(year, month, day);
 
-    private static DateTime LocalToUtc(int year, int month, int day, int hour) =>
-        new DateTime(year, month, day, hour, 0, 0, DateTimeKind.Local).ToUniversalTime();
+    private static DateOnly LocalToUtc(int year, int month, int day, int hour) => new(year, month, day);
 
-    private static Dictionary<DateTime, Dictionary<string, decimal?>> Buckets(params (DateTime Start, string Slug, decimal? Cost)[] entries)
+    private static Dictionary<DateOnly, Dictionary<string, decimal?>> Days(params (DateOnly Day, string Slug, decimal? Cost)[] entries)
     {
-        var buckets = new Dictionary<DateTime, Dictionary<string, decimal?>>();
-        foreach (var (start, slug, cost) in entries)
+        var days = new Dictionary<DateOnly, Dictionary<string, decimal?>>();
+        foreach (var (day, slug, cost) in entries)
         {
-            if (!buckets.TryGetValue(start, out var bucket))
+            if (!days.TryGetValue(day, out var bucket))
             {
                 bucket = new Dictionary<string, decimal?>();
-                buckets[start] = bucket;
+                days[day] = bucket;
             }
 
             bucket[slug] = cost;
         }
 
-        return buckets;
+        return days;
     }
 }
