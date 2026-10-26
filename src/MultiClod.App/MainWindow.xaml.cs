@@ -1880,6 +1880,13 @@ public partial class MainWindow : Window
         }
     }
 
+    // "Refresh" on SkillsGroupHeader - rescans ~/.claude/skills for changes made outside the app.
+    // Doesn't touch the open editor, same as the rebuild after a save.
+    private void OnRefreshPersonalSkillsClick(object sender, RoutedEventArgs e)
+    {
+        this.RebuildSkillsList();
+    }
+
     // "Add new" on SkillsGroupHeader (personal skills) - always valid, unlike the project-level
     // equivalent below, since ~/.claude/skills always resolves regardless of session state.
     private void OnAddNewPersonalSkillClick(object sender, RoutedEventArgs e)
@@ -1953,6 +1960,12 @@ public partial class MainWindow : Window
         {
             this.OutputStylesContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenAndSelect(outputStyle.Info.FilePath)));
         }
+    }
+
+    // "Refresh" on OutputStylesGroupHeader - mirrors OnRefreshPersonalSkillsClick.
+    private void OnRefreshPersonalOutputStylesClick(object sender, RoutedEventArgs e)
+    {
+        this.RebuildOutputStylesList();
     }
 
     // "Add new" on OutputStylesGroupHeader (personal output styles) - always valid, unlike the
