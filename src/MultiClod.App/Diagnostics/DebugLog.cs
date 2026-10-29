@@ -29,6 +29,12 @@ public static class DebugLog
     public static void LogTerminal(string message) => Write("terminal", message);
 
     /// <summary>
+    /// Traces ClaudeMdBackupService's backups and any IO failures it swallowed.
+    /// </summary>
+    [Conditional("DEBUG")]
+    public static void LogClaudeMdBackup(string message) => Write("claude-md-backup", message);
+
+    /// <summary>
     /// Appends a "-DebugLogPath &lt;path&gt;" argument (so claude-session-signal.ps1 logs its own
     /// hook payloads) to a hook command line being built - see ClaudeSessionHooksInstaller. A ref
     /// parameter rather than a return value so this can still be [Conditional("DEBUG")]: Release

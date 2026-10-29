@@ -44,6 +44,36 @@ public sealed class AppSettingsStoreTests
         }
     }
 
+    [Test]
+    public async Task Load_NoFile_BackUpClaudeMdIsOn()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());
+        try
+        {
+            await Assert.That(new AppSettingsStore(dir).Load().BackUpClaudeMd).IsTrue();
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
+    [Test]
+    public async Task SaveThenLoad_RoundTripsBackUpClaudeMdOff()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());
+        try
+        {
+            new AppSettingsStore(dir).Save(new AppSettings { BackUpClaudeMd = false });
+
+            await Assert.That(new AppSettingsStore(dir).Load().BackUpClaudeMd).IsFalse();
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
     private static void TryDelete(string path)
     {
         try

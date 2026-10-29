@@ -140,6 +140,16 @@
             </StackPanel>
             <TextBlock Text="Claude Code's CLI reserves Ctrl+Z for Unix process-suspend and binds its own undo to Ctrl+_/Ctrl+Shift+- instead, so plain Ctrl+Z does nothing there. When on, Ctrl+Z sends Ctrl+_'s byte instead, so undo works without needing to learn a different shortcut. Applies to already-running sessions immediately."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+
+            <TextBlock Text="Backups" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                <ToggleButton x:Name="BackUpClaudeMdToggle" Style="{StaticResource ToggleSwitchStyle}"
+                              Click="OnBackUpClaudeMdToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="Back up user CLAUDE.md" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock Text="Saves a timestamped copy of your user-level CLAUDE.md (and the files it @imports) to ~/.multi-clod/backups/claude.md whenever its content changes, and once at startup. Identical content is never saved twice, and old copies are never deleted."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
         </StackPanel>
         </ScrollViewer>
     </Grid>

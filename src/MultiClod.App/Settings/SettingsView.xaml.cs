@@ -81,6 +81,12 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? RemapCtrlZForUndoChanged;
 
     /// <summary>
+    /// Raised only in response to the user actually flipping the toggle - MainWindow persists it
+    /// and starts/stops the CLAUDE.md backup service.
+    /// </summary>
+    internal event EventHandler<bool>? BackUpClaudeMdChanged;
+
+    /// <summary>
     /// Raised only in response to the user actually flipping the toggle - MainWindow persists it.
     /// Read by MainWindow.OnDelete as the default state of WorktreeDeletionDialog's own "Delete
     /// worktree from disk" checkbox.
@@ -120,6 +126,7 @@ public partial class SettingsView : UserControl
         this.UpdateSubscriptionDayRow();
         this.DisableMouseCopyToggle.IsChecked = settings.DisableMouseCopy;
         this.RemapCtrlZForUndoToggle.IsChecked = settings.RemapCtrlZForUndo;
+        this.BackUpClaudeMdToggle.IsChecked = settings.BackUpClaudeMd;
         this.DeleteWorktreesOnSessionDeleteToggle.IsChecked = settings.DeleteWorktreesOnSessionDelete;
         this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked = settings.RequireCleanWorktreesBeforeDeletion;
         this.AutoDeleteCleanWorktreesToggle.IsChecked = settings.AutoDeleteCleanWorktrees;
@@ -253,6 +260,16 @@ public partial class SettingsView : UserControl
         }
 
         this.RemapCtrlZForUndoChanged?.Invoke(this, this.RemapCtrlZForUndoToggle.IsChecked == true);
+    }
+
+    private void OnBackUpClaudeMdToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (this.suppressChangeEvents)
+        {
+            return;
+        }
+
+        this.BackUpClaudeMdChanged?.Invoke(this, this.BackUpClaudeMdToggle.IsChecked == true);
     }
 
     private void OnDeleteWorktreesOnSessionDeleteToggleClick(object sender, RoutedEventArgs e)

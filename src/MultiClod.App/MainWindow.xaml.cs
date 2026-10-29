@@ -69,6 +69,14 @@ public partial class MainWindow : Window
     // sessions in the tree.
     private ProjectCostScanner? projectCostScanner;
 
+    // Watches the user-level CLAUDE.md (and its @imports) and saves a timestamped copy whenever it
+    // changes - see ClaudeMdBackupService. Only running while AppSettings.BackUpClaudeMd is on.
+    private readonly ClaudeMdBackupService claudeMdBackup = new(
+        ClaudeConfigDirectory.ClaudeMdPath,
+        Path.Combine(MultiClodDataDirectory.Root, "backups", "claude.md"),
+        TimeSpan.FromSeconds(1),
+        log: message => DebugLog.LogClaudeMdBackup(message));
+
     // Backs OnDelete's "delete the worktree too?" prompt - see WorktreeRemovalModel's own remarks.
     private readonly WorktreeRemovalModel worktreeRemovalModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
 
@@ -315,6 +323,7 @@ public partial class MainWindow : Window
         this.SettingsView.SubscriptionPeriodChanged += this.OnSubscriptionPeriodChanged;
         this.SettingsView.DisableMouseCopyChanged += this.OnDisableMouseCopyChanged;
         this.SettingsView.RemapCtrlZForUndoChanged += this.OnRemapCtrlZForUndoChanged;
+        this.SettingsView.BackUpClaudeMdChanged += this.OnBackUpClaudeMdChanged;
         this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
         this.SettingsView.RequireCleanWorktreesBeforeDeletionChanged += this.OnRequireCleanWorktreesBeforeDeletionChanged;
         this.SettingsView.AutoDeleteCleanWorktreesChanged += this.OnAutoDeleteCleanWorktreesChanged;
@@ -331,6 +340,11 @@ public partial class MainWindow : Window
         SubscriptionPeriodDisplaySettings.Instance.Attach(this.costMonitor.PeriodTracker);
         this.projectCostScanner = new ProjectCostScanner(this.costMonitor.PeriodTracker);
         SubscriptionPeriodDisplaySettings.Instance.Configure(this.appSettings.SubscriptionPeriodEnabled, this.appSettings.SubscriptionStartDay);
+
+        if (this.appSettings.BackUpClaudeMd)
+        {
+            this.claudeMdBackup.Start();
+        }
 
         // Best-effort - see ClaudeSessionHooksInstaller.SettingsFilePath, which LaunchSession
         // checks before appending --settings, so a failed write here just forgoes activity icons.
@@ -1029,6 +1043,22 @@ public partial class MainWindow : Window
             {
                 session.Host.Pane.RemapCtrlZForUndo = remapCtrlZForUndo;
             }
+        }
+    }
+
+    private void OnBackUpClaudeMdChanged(object? sender, bool backUpClaudeMd)
+    {
+        this.PersistSetting(s => s with { BackUpClaudeMd = backUpClaudeMd });
+
+        // Start also scans immediately, so turning it back on captures whatever the file looks like
+        // right now.
+        if (backUpClaudeMd)
+        {
+            this.claudeMdBackup.Start();
+        }
+        else
+        {
+            this.claudeMdBackup.Stop();
         }
     }
 
@@ -2584,6 +2614,7 @@ public partial class MainWindow : Window
         this.deeplinkWindows.CloseAll();
         this.projectCostScanner?.Dispose();
         this.costMonitor.Dispose();
+        this.claudeMdBackup.Dispose();
 
         this.shiftDeleteHook.Dispose();
         this.terminalKeyRoutingHook.Dispose();

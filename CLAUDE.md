@@ -22,7 +22,9 @@ and body markdown on the right; see https://code.claude.com/docs/en/skills.md an
 https://code.claude.com/docs/en/output-styles.md for the frontmatter fields/behavior those editors
 are modeling), and Settings (no
 tree/list panel - just a canvas of persisted toggles/fields, e.g. default root folder, git worktree
-usage, Claude permission mode, an optional subscription start day that shows period-to-date
+usage, Claude permission mode, a default-on backup of the user-level `CLAUDE.md` and its `@import`
+tree (timestamped, deduplicated copies under `~/.multi-clod/backups/claude.md/`, taken at startup
+and on every content change, never pruned), an optional subscription start day that shows period-to-date
 cost by model family in a status strip across the top of the window, and app theme). Releases are packaged
 with Velopack (`vpk`) and published as GitHub Releases on this repo (via
 `.github/workflows/release.yml`, triggered by pushing a `vX.Y.Z` tag); running instances auto-update

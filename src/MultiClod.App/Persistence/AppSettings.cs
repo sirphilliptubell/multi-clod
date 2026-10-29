@@ -88,6 +88,14 @@ public sealed record AppSettings
     public bool RemapCtrlZForUndo { get; init; } = true;
 
     /// <summary>
+    /// Keeps a timestamped copy of the user-level CLAUDE.md (and its @import tree) under
+    /// ~/.multi-clod/backups/claude.md whenever its content changes - see
+    /// Context\ClaudeMdBackupService. Defaults to true, since the point is recovering from a file
+    /// being silently deleted/truncated, which nobody opts in to beforehand.
+    /// </summary>
+    public bool BackUpClaudeMd { get; init; } = true;
+
+    /// <summary>
     /// Whether deleting a session whose working directory is a linked git worktree also removes
     /// that worktree from disk - see MainWindow.OnDelete and WorktreeDeletionDialog, which mirrors
     /// this as the default state of its own "Delete worktree from disk" checkbox (overridable
