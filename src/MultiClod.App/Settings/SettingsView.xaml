@@ -93,6 +93,20 @@
             <TextBlock Text="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
 
+            <TextBlock Text="Worktrees parent folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="WorktreesRootFolderBox" Grid.Column="0" IsReadOnly="True" />
+                <Button Grid.Column="1" Content="Browse..." Click="OnBrowseWorktreesRootFolderClick" Margin="8,0,0,0" />
+                <Button Grid.Column="2" Content="Clear" Click="OnClearWorktreesRootFolderClick" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock Text="New worktrees are created at &lt;folder&gt;\&lt;repo-name&gt;.&lt;worktree-name&gt;. Empty = a &lt;repo&gt;.worktrees folder next to each repo."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                 <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}"
                               Click="OnDeleteWorktreesOnSessionDeleteToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />

@@ -38,6 +38,13 @@ public sealed record AppSettings
     public bool UseWorktreeByDefault { get; init; }
 
     /// <summary>
+    /// Shared parent folder for every new worktree: each lands at
+    /// "&lt;root&gt;\&lt;repo-name&gt;.&lt;worktree-name&gt;". Null/empty keeps the per-repo
+    /// "&lt;repo&gt;.worktrees" sibling-folder behavior. See Git\GitWorktreeAdapter.
+    /// </summary>
+    public string? WorktreesRootFolder { get; init; }
+
+    /// <summary>
     /// The --permission-mode a brand-new session's `claude` process is launched with - see
     /// MainWindow.LaunchSession. Defaults to Manual (enum value 0), matching Claude Code's own
     /// safest-by-default behavior for a session nothing has configured yet.

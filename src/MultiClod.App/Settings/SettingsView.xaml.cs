@@ -42,6 +42,12 @@ public partial class SettingsView : UserControl
     internal event EventHandler<bool>? UseWorktreeByDefaultChanged;
 
     /// <summary>
+    /// Raised only in response to the user picking (or clearing) the shared worktrees parent
+    /// folder - MainWindow persists it.
+    /// </summary>
+    internal event EventHandler<string?>? WorktreesRootFolderChanged;
+
+    /// <summary>
     /// Raised only in response to the user actually picking a radio option - MainWindow persists
     /// it and applies it to sessions launched from then on.
     /// </summary>
@@ -112,6 +118,7 @@ public partial class SettingsView : UserControl
         this.ShiftEnterToggle.IsChecked = settings.UseShiftEnterForNewline;
         this.DefaultRootFolderBox.Text = settings.DefaultRootFolder ?? string.Empty;
         this.WorktreeToggle.IsChecked = settings.UseWorktreeByDefault;
+        this.WorktreesRootFolderBox.Text = settings.WorktreesRootFolder ?? string.Empty;
         this.ShowCostsToggle.IsChecked = settings.ShowCosts;
         this.SubscriptionPeriodToggle.IsChecked = settings.SubscriptionPeriodEnabled;
         if (this.SubscriptionDayCombo.Items.Count == 0)
@@ -194,6 +201,31 @@ public partial class SettingsView : UserControl
 
         this.DefaultRootFolderBox.Text = dialog.FolderName;
         this.DefaultRootFolderChanged?.Invoke(this, dialog.FolderName);
+    }
+
+    private void OnBrowseWorktreesRootFolderClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Choose a shared parent folder for new worktrees",
+            InitialDirectory = Directory.Exists(this.WorktreesRootFolderBox.Text)
+                ? this.WorktreesRootFolderBox.Text
+                : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+        };
+
+        if (dialog.ShowDialog(Window.GetWindow(this)) != true)
+        {
+            return;
+        }
+
+        this.WorktreesRootFolderBox.Text = dialog.FolderName;
+        this.WorktreesRootFolderChanged?.Invoke(this, dialog.FolderName);
+    }
+
+    private void OnClearWorktreesRootFolderClick(object sender, RoutedEventArgs e)
+    {
+        this.WorktreesRootFolderBox.Text = string.Empty;
+        this.WorktreesRootFolderChanged?.Invoke(this, null);
     }
 
     private void OnWorktreeToggleClick(object sender, RoutedEventArgs e)

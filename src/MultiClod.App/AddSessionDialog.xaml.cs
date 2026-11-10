@@ -46,7 +46,7 @@ public partial class AddSessionDialog : Window
     // reused by OnAddClick so it doesn't need to re-resolve the same repo root a second time.
     private string? currentRepoRoot;
 
-    private readonly WorktreeSectionModel worktreeModel = new(new GitRepositoryAdapter(), new GitWorktreeAdapter());
+    private readonly WorktreeSectionModel worktreeModel;
 
     // Backs BranchCombo's ItemsSource (via a CollectionView, so typing can filter without
     // re-querying git) and lets OnAddClick recognize a fully-typed branch name that was never
@@ -62,10 +62,12 @@ public partial class AddSessionDialog : Window
     // assignment doesn't re-filter the list down to just the newly selected item.
     private bool suppressBranchTextChanged;
 
-    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault)
+    public AddSessionDialog(string defaultFolder, bool useWorktreeByDefault, string? worktreesRootFolder = null)
     {
         this.InitializeComponent();
         DarkTitleBar.Apply(this);
+
+        this.worktreeModel = new WorktreeSectionModel(new GitRepositoryAdapter(), new GitWorktreeAdapter(worktreesRootFolder));
 
         this.useWorktreeByDefault = useWorktreeByDefault;
         this.SetFolder(defaultFolder);
