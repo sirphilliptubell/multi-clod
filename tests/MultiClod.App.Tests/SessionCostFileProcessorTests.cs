@@ -91,6 +91,7 @@ public sealed class SessionCostFileProcessorTests
             await Assert.That(first["claude-opus-4-8"]).IsEqualTo(5m);
 
             File.AppendAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n"); // another $5
+            BumpMtime(jsonlPath);
 
             var second = SessionCostFileProcessor.ProcessFile(jsonlPath);
             await Assert.That(second["claude-opus-4-8"]).IsEqualTo(10m);
@@ -235,6 +236,7 @@ public sealed class SessionCostFileProcessorTests
             SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
             File.AppendAllText(jsonlPath, AssistantLine("claude-opus-4-8", 1_000_000, 0) + "\n");
+            BumpMtime(jsonlPath);
             var result = SessionCostFileProcessor.ProcessFileWithDays(jsonlPath);
 
             await Assert.That(result.Days.Count).IsEqualTo(1);
@@ -276,6 +278,12 @@ public sealed class SessionCostFileProcessorTests
         "{\"type\":\"assistant\",\"timestamp\":\"" + timestamp + "\",\"message\":{\"model\":\""
         + model + "\",\"usage\":{\"input_tokens\":" + inputTokens + ",\"output_tokens\":" + outputTokens
         + ",\"cache_read_input_tokens\":0,\"cache_creation_input_tokens\":0}}}";
+
+    // ProcessFile skips reparsing when the file's mtime matches the cached one, and a write
+    // immediately followed by an append can land in the same filesystem timestamp tick (seen on
+    // CI) - so tests that append and re-read must move the mtime forward explicitly.
+    private static void BumpMtime(string path) =>
+        File.SetLastWriteTimeUtc(path, File.GetLastWriteTimeUtc(path).AddSeconds(2));
 
     private static string CreateScratchDirectory()
     {

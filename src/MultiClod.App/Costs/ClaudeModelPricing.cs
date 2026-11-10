@@ -29,7 +29,7 @@ internal sealed record ClaudeModelRateEntry(
 /// own entry with identical rates rather than being grouped, so appending stays a flat list
 /// operation with no grouping logic to get wrong.
 ///
-/// Seed data current as of 2026-10-21, fetched live from:
+/// Seed data current as of 2026-11-10, fetched live from:
 /// - https://platform.claude.com/docs/en/about-claude/pricing.md
 /// - https://platform.claude.com/docs/en/about-claude/models/overview
 /// </summary>
@@ -39,7 +39,11 @@ internal static class ClaudeModelPricing
 
     private static readonly IReadOnlyList<ClaudeModelRateEntry> Entries =
     [
-        new("claude-fable-5-1", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 0.25m, 50m),
+        new("claude-fable-5-2", DateTimeOffset.MinValue, null, 8m, 10m, 16m, 0.20m, 40m),
+        // Slug follows the existing mythos-5-1 convention; the models page doesn't list Mythos IDs.
+        new("claude-mythos-5-2", DateTimeOffset.MinValue, null, 8m, 10m, 16m, 0.20m, 40m),
+
+        new("claude-fable-5-1",DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 0.25m, 50m),
         new("claude-mythos-5-1", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 0.25m, 50m),
         new("claude-fable-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
         new("claude-mythos-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
