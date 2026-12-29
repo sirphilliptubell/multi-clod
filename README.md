@@ -49,7 +49,8 @@ new git worktree. Sessions are remembered across restarts.
 - Each session shows an activity indicator, with a sound cue when it finishes or needs your input
   while you are looking elsewhere.
 - Below the tree, a sub-panel shows the selected session's own repo-local memories, context and
-  skills, and output styles. Each icon is greyed out when that repo has none.
+  skills, and output styles. It starts collapsed to a strip of icons - click one to open it, and
+  drag the bar above it to resize. Each icon is greyed out when that repo has none.
 - The **Multi-Clod from here** entry in Explorer's context menu (shown above) registers itself
   under `HKCU` the first time the app runs.
 

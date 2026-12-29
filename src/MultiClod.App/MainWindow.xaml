@@ -862,8 +862,29 @@
                 to a fixed-height strip, there's nothing to drag, so it's hidden rather than shown
                 inert.
             -->
-            <GridSplitter x:Name="SessionSubPanelSplitter" Grid.Row="1" Height="4" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
-                          Background="{DynamicResource Theme.Brush.WindowBackground}" ResizeBehavior="PreviousAndNext" Visibility="Collapsed" />
+            <!-- A visible bar (not a bare 4px gap): a rail-colored strip with a centered "grip" of three dots,
+                 a resize cursor and a tooltip, highlighting on hover, so it reads as draggable. -->
+            <GridSplitter x:Name="SessionSubPanelSplitter" Grid.Row="1" Height="10" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                          Cursor="SizeNS" ResizeBehavior="PreviousAndNext" Visibility="Collapsed"
+                          ToolTip="Drag up or down to resize this panel">
+                <GridSplitter.Template>
+                    <ControlTemplate TargetType="GridSplitter">
+                        <Border x:Name="Bar" Background="{DynamicResource Theme.Brush.RailBackground}"
+                                BorderBrush="{DynamicResource Theme.Brush.Border}" BorderThickness="0,1,0,1">
+                            <StackPanel x:Name="Grip" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Ellipse Width="3" Height="3" Margin="2,0" Fill="{DynamicResource Theme.Brush.SecondaryForeground}" />
+                                <Ellipse Width="3" Height="3" Margin="2,0" Fill="{DynamicResource Theme.Brush.SecondaryForeground}" />
+                                <Ellipse Width="3" Height="3" Margin="2,0" Fill="{DynamicResource Theme.Brush.SecondaryForeground}" />
+                            </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bar" Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </GridSplitter.Template>
+            </GridSplitter>
 
             <!--
                 Session-scoped sub-panel: Memories + repo-local Context/Skills for whichever session

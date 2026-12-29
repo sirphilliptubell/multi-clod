@@ -201,9 +201,8 @@ public partial class MainWindow : Window
     private SessionSubSection? currentSessionSubSection;
 
     // Whether the session-scoped sub-panel is currently the collapsed horizontal icon strip. Not
-    // persisted - re-derived from the foreground session's own SessionPanelAvailability every time
-    // the active tab changes (see RefreshSessionSubPanelForActiveTab), with a manual override via
-    // SetSessionSubPanelCollapsed that only lasts until the next tab switch.
+    // persisted - it collapses every time the active tab changes (see
+    // RefreshSessionSubPanelForActiveTab), and the user expands it manually by clicking an icon.
     private bool isSessionSubPanelCollapsed = true;
 
     // Fixed height of SessionSubPanelRow while collapsed - just enough for one row of 32x32 icons.
@@ -1507,11 +1506,11 @@ public partial class MainWindow : Window
         this.OutputStyleEditor.Visibility = Visibility.Collapsed;
     }
 
-    // Recomputes memories/context-skills availability for the newly foreground session, dims the
-    // two icons (both orientations) accordingly, and auto-collapses/expands the sub-panel based on
-    // whether there's anything at all to show - the one place collapse state changes automatically.
-    // A manual expand via SetSessionSubPanelCollapsed(false) (clicking an icon while collapsed, or
-    // re-expanding) only holds until the next call to this method.
+    // Recomputes memories/context-skills/output-styles availability for the newly foreground
+    // session and dims the icons (both orientations) accordingly, then collapses the sub-panel -
+    // it never opens on its own, the dimmed icons just show what is available. A manual expand via
+    // SetSessionSubPanelCollapsed(false) (clicking an icon) only holds until the next call to this
+    // method.
     private void RefreshSessionSubPanelForActiveTab()
     {
         if (this.TabStrip.SelectedItem is not SessionNodeViewModel session)
@@ -1522,7 +1521,7 @@ public partial class MainWindow : Window
 
         var availability = SessionPanelAvailability.Compute(session.WorkingDirectory);
         this.ApplySessionSubPanelIconAvailability(availability);
-        this.SetSessionSubPanelCollapsed(!availability.HasMemories && !availability.HasContextSkills && !availability.HasOutputStyles);
+        this.SetSessionSubPanelCollapsed(true);
 
         if (this.currentSessionSubSection is { } section)
         {
