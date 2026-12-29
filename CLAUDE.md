@@ -44,11 +44,12 @@ Debug build's window also gets a `" (Debug)"` title suffix and a visible border
 
 ### Driving a throwaway instance for manual testing
 
-Debug and Release share one data root (`~/.multi-clod`), so a Debug build launched as-is restores
-and relaunches whatever sessions the Release install already has open - duplicating live `claude`
-processes against them. Set **`MULTICLOD_DATA_DIR`** to point an instance at a scratch directory
-instead (`MultiClodDataDirectory.Root`); it gets its own `sessions.json`, hooks file and
-`debug-*.log`s, and touches nothing real. Unset, behavior is unchanged.
+Debug and Release use separate data roots - `~/.multi-clod-debug` for Debug and `~/.multi-clod` for
+Release (`FromHereProtocol.DataDirectoryName`) - so a Debug build never touches the Release
+install's sessions, settings or logs. Set **`MULTICLOD_DATA_DIR`** to point an instance at a
+different scratch directory instead (`MultiClodDataDirectory.Root`) when you want a guaranteed-fresh
+one (its own `sessions.json`, hooks file and `debug-*.log`s) rather than the accumulated Debug
+data. Unset, behavior is unchanged.
 
 Two gotchas when scripting this:
 

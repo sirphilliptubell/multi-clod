@@ -9,11 +9,11 @@ namespace MultiClod.App.Persistence;
 /// "from here" feature (from-here-tool/, from-here-config.json) so both agree on one location
 /// without either hardcoding it.
 ///
-/// Debug and Release both resolve to this same path by default, since dev convenience (seeing
-/// your real sessions in a Debug build) outweighs isolation - but that means a manually-launched
-/// second instance restores/relaunches whatever the other config already has open. Setting
-/// MULTICLOD_DATA_DIR points a one-off instance at a scratch directory instead, for exactly that
-/// kind of manual test harness, without changing default behavior for anyone who hasn't set it.
+/// Debug and Release resolve to separate roots by default (~/.multi-clod-debug vs ~/.multi-clod,
+/// see FromHereProtocol.DataDirectoryName), so neither touches the other's data. Setting
+/// MULTICLOD_DATA_DIR points a one-off instance at a scratch directory instead, for a manual test
+/// harness that needs a guaranteed-fresh root, without changing default behavior for anyone who
+/// hasn't set it.
 /// </summary>
 public static class MultiClodDataDirectory
 {
