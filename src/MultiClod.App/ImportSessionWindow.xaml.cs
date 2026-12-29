@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using MultiClod.App.Import;
 using MultiClod.App.Native;
+using MultiClod.App.Persistence;
 
 namespace MultiClod.App;
 
@@ -15,6 +16,7 @@ public partial class ImportSessionWindow : Window
     private readonly ClaudeSessionSearchService searchService;
     private readonly ObservableCollection<ClaudeSessionSearchResult> results = new();
     private CancellationTokenSource? searchCts;
+    private readonly ImportWindowSizeStore sizeStore = new();
 
     public ImportSessionWindow(string? projectsRootOverride = null)
     {
@@ -26,10 +28,30 @@ public partial class ImportSessionWindow : Window
         this.searchService = new ClaudeSessionSearchService(root);
         this.ResultsGrid.ItemsSource = this.results;
 
+        // Reopen at the size the user last left the window at (position stays centered on the
+        // owner). MaxWidth/MaxHeight in the XAML already cap it to the primary screen, and the
+        // minimums here guard against a corrupt or tiny saved value.
+        if (this.sizeStore.Load() is { } saved && saved.Width >= 600 && saved.Height >= 400)
+        {
+            this.Width = saved.Width;
+            this.Height = saved.Height;
+        }
+
         // Cancels an in-flight scan rather than letting it run to completion against a window
         // that's already gone.
         this.Closed += (_, _) => this.searchCts?.Cancel();
+        this.Closing += (_, _) => this.SaveSize();
         this.Loaded += (_, _) => this.SearchBox.Focus();
+    }
+
+    // RestoreBounds, not Width/Height, so a window closed while maximized remembers its normal size.
+    private void SaveSize()
+    {
+        var bounds = this.WindowState == WindowState.Normal ? new Rect(0, 0, this.ActualWidth, this.ActualHeight) : this.RestoreBounds;
+        if (bounds.Width >= 600 && bounds.Height >= 400)
+        {
+            this.sizeStore.Save(new ImportWindowSize { Width = bounds.Width, Height = bounds.Height });
+        }
     }
 
     internal ClaudeSessionSearchResult? SelectedResult { get; private set; }
