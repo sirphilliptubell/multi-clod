@@ -29,7 +29,7 @@ internal sealed record ClaudeModelRateEntry(
 /// own entry with identical rates rather than being grouped, so appending stays a flat list
 /// operation with no grouping logic to get wrong.
 ///
-/// Seed data current as of 2026-11-10, fetched live from:
+/// Seed data current as of 2026-12-24, fetched live from:
 /// - https://platform.claude.com/docs/en/about-claude/pricing.md
 /// - https://platform.claude.com/docs/en/about-claude/models/overview
 /// </summary>
@@ -48,6 +48,7 @@ internal static class ClaudeModelPricing
         new("claude-fable-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
         new("claude-mythos-5", DateTimeOffset.MinValue, null, 10m, 12.50m, 20m, 1m, 50m),
 
+        new("claude-opus-5-6", DateTimeOffset.MinValue, null, 4m, 5m, 8m, 0.20m, 20m),
         new("claude-opus-5-5", DateTimeOffset.MinValue, null, 4m, 5m, 8m, 0.20m, 20m),
         new("claude-opus-5", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
         new("claude-opus-4-8", DateTimeOffset.MinValue, null, 5m, 6.25m, 10m, 0.50m, 25m),
@@ -60,6 +61,7 @@ internal static class ClaudeModelPricing
         new("claude-opus-4-0", DateTimeOffset.MinValue, null, 15m, 18.75m, 30m, 1.50m, 75m),
         new("claude-opus-4-20250514", DateTimeOffset.MinValue, null, 15m, 18.75m, 30m, 1.50m, 75m),
 
+        new("claude-sonnet-5-6", DateTimeOffset.MinValue, null, 2m, 2.50m, 4m, 0.10m, 10m),
         new("claude-sonnet-5-5", DateTimeOffset.MinValue, null, 2m, 2.50m, 4m, 0.10m, 10m),
 
         // Sonnet 5's scheduled 2026-09-01 increase to $3/$15 was cancelled by Anthropic ($2/$10 is
