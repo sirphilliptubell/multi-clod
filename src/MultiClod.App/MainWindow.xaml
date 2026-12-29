@@ -760,7 +760,7 @@
                         that (plus everything else) doesn't fit the available height.
                     -->
                     <Grid x:Name="SkillsGroupContent">
-                        <ListBox x:Name="SkillsList" Background="{DynamicResource Theme.Brush.WindowBackground}" BorderThickness="0"
+                        <ListBox x:Name="SkillsList" PreviewMouseWheel="OnContextListPreviewMouseWheel" Background="{DynamicResource Theme.Brush.WindowBackground}" BorderThickness="0"
                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  SelectionChanged="OnSkillsListSelectionChanged"
                                  MouseRightButtonDown="OnSkillsListMouseRightButtonDown"
@@ -822,7 +822,7 @@
 
                     <!-- Flat list of personal output styles (~/.claude/output-styles/*.md), populated by MainWindow.EnsureOutputStylesLoaded - same no-internal-scroll/ellipsis-trim shape as SkillsGroupContent above. -->
                     <Grid x:Name="OutputStylesGroupContent">
-                        <ListBox x:Name="OutputStylesList" Background="{DynamicResource Theme.Brush.WindowBackground}" BorderThickness="0"
+                        <ListBox x:Name="OutputStylesList" PreviewMouseWheel="OnContextListPreviewMouseWheel" Background="{DynamicResource Theme.Brush.WindowBackground}" BorderThickness="0"
                                  ScrollViewer.VerticalScrollBarVisibility="Disabled" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                  SelectionChanged="OnOutputStylesListSelectionChanged"
                                  MouseRightButtonDown="OnOutputStylesListMouseRightButtonDown"

@@ -1289,6 +1289,18 @@ public partial class MainWindow : Window
         }
 
         if (e.RemovedItems.Count > 0 && !this.TryNavigateAwayFromActiveEditor())
+    /// <summary>
+    /// The Skills/Output Styles ListBoxes have their own scrolling disabled, but their inner
+    /// ScrollViewer still marks wheel events handled, so the outer ContextPanel never scrolls
+    /// under the mouse. Forward the wheel to it.
+    /// </summary>
+    private void OnContextListPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (e.Handled) return;
+        e.Handled = true;
+        ContextPanel.ScrollToVerticalOffset(ContextPanel.VerticalOffset - e.Delta);
+    }
+
         {
             this.suppressSkillsSelectionSideEffects = true;
             this.SkillsList.SelectedItem = e.RemovedItems[0];
