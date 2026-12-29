@@ -24,7 +24,7 @@ Right-click a folder (or the empty background inside one) in Windows Explorer an
 **Multi-Clod from here** to start a session in that folder. The menu entry registers itself
 (`HKCU`) the first time the app runs.
 
-![Using the Multi-Clod from here Explorer context menu](docs/videos/ExplorerContextMenu.gif)
+![Right-clicking a folder in Explorer, opening Multi-Clod, and starting a couple of sessions](docs/videos/MultiClod-Starting.gif)
 
 # Publishing a release
 
