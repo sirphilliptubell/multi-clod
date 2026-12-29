@@ -6,6 +6,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using MultiClod.App.Extensions;
 using MultiClod.App.Git;
@@ -48,6 +49,14 @@ public partial class AddSessionDialog : Window
 
     private readonly WorktreeSectionModel worktreeModel;
 
+    // Debounces the git-repo detection/branch refresh that follows a folder change, so typing or
+    // pasting a path doesn't shell out to git on every keystroke.
+    private readonly DispatcherTimer worktreeUpdateTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
+
+    // The validated, normalized folder (set by UpdateFolderValidation) - null while the path is
+    // empty/invalid, which is also what keeps AddButton disabled.
+    private string? validatedFolder;
+
     // Backs BranchCombo's ItemsSource (via a CollectionView, so typing can filter without
     // re-querying git) and lets OnAddClick recognize a fully-typed branch name that was never
     // formally "selected" from the dropdown.
@@ -70,6 +79,11 @@ public partial class AddSessionDialog : Window
         this.worktreeModel = new WorktreeSectionModel(new GitRepositoryAdapter(), new GitWorktreeAdapter(worktreesRootFolder));
 
         this.useWorktreeByDefault = useWorktreeByDefault;
+        this.worktreeUpdateTimer.Tick += (_, _) =>
+        {
+            this.worktreeUpdateTimer.Stop();
+            this.UpdateWorktreeSection(this.validatedFolder);
+        };
         this.SetFolder(defaultFolder);
 
         this.Loaded += (_, _) =>
@@ -83,18 +97,126 @@ public partial class AddSessionDialog : Window
 
     public string WorkingDirectory { get; private set; } = string.Empty;
 
+    // Programmatic folder change (initial default, Browse...): OnFolderTextChanged does the
+    // validation and name auto-fill, then the worktree refresh is applied right away instead of
+    // waiting out the typing debounce.
     private void SetFolder(string folder)
     {
         this.FolderBox.Text = folder;
+        this.worktreeUpdateTimer.Stop();
+        this.UpdateWorktreeSection(this.validatedFolder);
+    }
 
-        if (this.nameIsAutoFilled)
+    private void OnFolderTextChanged(object sender, TextChangedEventArgs e)
+    {
+        this.UpdateFolderValidation();
+
+        if (this.nameIsAutoFilled && this.validatedFolder is { } folder)
         {
             this.suppressNameTextChanged = true;
             this.NameBox.Text = FolderDisplayName.GetName(folder);
             this.suppressNameTextChanged = false;
         }
 
-        this.UpdateWorktreeSection(folder);
+        this.worktreeUpdateTimer.Stop();
+        this.worktreeUpdateTimer.Start();
+    }
+
+    /// <summary>
+    /// Pasted paths often arrive quoted (Explorer's "Copy as path") or with stray whitespace, so
+    /// both are stripped. A path is acceptable if it already is a directory, or if it could be
+    /// created: fully qualified, on a drive/share that exists, with no file in the way of any
+    /// missing segment. Add stays disabled otherwise.
+    /// </summary>
+    private void UpdateFolderValidation()
+    {
+        this.validatedFolder = null;
+        var hint = string.Empty;
+        var isError = false;
+
+        var raw = this.FolderBox.Text.Trim().Trim('"').Trim();
+        if (raw.Length == 0)
+        {
+            hint = "Enter a folder path.";
+            isError = true;
+        }
+        else if (!TryNormalizeFolder(raw, out var full, out var willCreate, out var problem))
+        {
+            hint = problem;
+            isError = true;
+        }
+        else
+        {
+            this.validatedFolder = full;
+            if (willCreate)
+            {
+                hint = "This folder doesn't exist yet - it will be created when you click Add.";
+            }
+        }
+
+        this.AddButton.IsEnabled = this.validatedFolder is not null;
+        this.FolderHintText.Text = hint;
+        this.FolderHintText.Foreground = (System.Windows.Media.Brush)this.FindResource(isError ? "Theme.Brush.Error" : "Theme.Brush.SecondaryForeground");
+        this.FolderHintText.Visibility = hint.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        this.ResizeToContent();
+    }
+
+    private static bool TryNormalizeFolder(string path, out string full, out bool willCreate, out string problem)
+    {
+        full = string.Empty;
+        willCreate = false;
+        problem = string.Empty;
+
+        try
+        {
+            if (!Path.IsPathFullyQualified(path))
+            {
+                problem = "Enter a full path, e.g. C:\\Projects\\my-app.";
+                return false;
+            }
+
+            full = Path.GetFullPath(path);
+            var root = Path.GetPathRoot(full);
+            if (root is null || !Directory.Exists(root))
+            {
+                problem = "That drive or share isn't available.";
+                return false;
+            }
+
+            if (File.Exists(full))
+            {
+                problem = "That path is a file, not a folder.";
+                return false;
+            }
+
+            if (Directory.Exists(full))
+            {
+                return true;
+            }
+
+            // Nearest existing ancestor must be a real directory (not a file) for CreateDirectory to succeed.
+            for (var ancestor = Path.GetDirectoryName(full); ancestor is not null; ancestor = Path.GetDirectoryName(ancestor))
+            {
+                if (File.Exists(ancestor))
+                {
+                    problem = $"\"{Path.GetFileName(ancestor)}\" is a file, so a folder can't be created inside it.";
+                    return false;
+                }
+
+                if (Directory.Exists(ancestor))
+                {
+                    break;
+                }
+            }
+
+            willCreate = true;
+            return true;
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException or IOException or UnauthorizedAccessException)
+        {
+            problem = "That isn't a valid folder path.";
+            return false;
+        }
     }
 
     /// <summary>
@@ -102,9 +224,10 @@ public partial class AddSessionDialog : Window
     /// repo, and (per the explicit git-branches-can-differ-per-folder requirement) refreshes
     /// BranchCombo every time this runs, not just when the checkbox happens to be checked.
     /// </summary>
-    private void UpdateWorktreeSection(string folder)
+    private void UpdateWorktreeSection(string? folder)
     {
-        var isGitRepo = this.worktreeModel.TryDetectRepo(folder, out var repoRoot);
+        var repoRoot = string.Empty;
+        var isGitRepo = folder is not null && Directory.Exists(folder) && this.worktreeModel.TryDetectRepo(folder, out repoRoot);
         this.currentRepoRoot = isGitRepo ? repoRoot : null;
         this.WorktreeSection.Visibility = isGitRepo ? Visibility.Visible : Visibility.Collapsed;
 
@@ -241,8 +364,8 @@ public partial class AddSessionDialog : Window
         var dialog = new OpenFolderDialog
         {
             Title = "Choose a working directory for the new session",
-            InitialDirectory = Directory.Exists(this.FolderBox.Text)
-                ? this.FolderBox.Text
+            InitialDirectory = this.validatedFolder is { } current && Directory.Exists(current)
+                ? current
                 : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
         };
 
@@ -272,6 +395,12 @@ public partial class AddSessionDialog : Window
 
     private void OnAddClick(object sender, RoutedEventArgs e)
     {
+        if (this.worktreeUpdateTimer.IsEnabled)
+        {
+            this.worktreeUpdateTimer.Stop();
+            this.UpdateWorktreeSection(this.validatedFolder);
+        }
+
         var name = this.NameBox.Text.Trim();
         if (name.Length == 0)
         {
@@ -279,10 +408,19 @@ public partial class AddSessionDialog : Window
             return;
         }
 
-        var folder = this.FolderBox.Text.Trim();
-        if (folder.Length == 0 || !Directory.Exists(folder))
+        if (this.validatedFolder is not { } folder)
         {
             this.ShowError("Choose a valid folder.");
+            return;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            this.ShowError($"Couldn't create the folder: {ex.Message}");
             return;
         }
 

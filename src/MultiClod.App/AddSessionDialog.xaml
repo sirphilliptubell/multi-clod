@@ -135,9 +135,13 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="FolderBox" Grid.Column="0" IsReadOnly="True" />
+            <TextBox x:Name="FolderBox" Grid.Column="0" TextChanged="OnFolderTextChanged" />
             <Button Grid.Column="1" Content="Browse..." Click="OnBrowseFolderClick" Margin="8,0,0,0" />
         </Grid>
+
+        <!-- Live validation of FolderBox - see UpdateFolderValidation: a muted "will be created" note
+             for a valid path that doesn't exist yet, an error for one that can never be created. -->
+        <TextBlock x:Name="FolderHintText" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="Collapsed" />
 
         <!-- Only shown once the chosen Folder is actually detected as a git repository - see
              UpdateWorktreeSectionVisibility. Collapsed (not just disabled) rather than shown
@@ -165,7 +169,7 @@
         <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" Margin="0,14,0,0" Visibility="Collapsed" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="Add" Width="80" IsDefault="True" Click="OnAddClick" Margin="0,0,8,0" />
+            <Button x:Name="AddButton" Content="Add" Width="80" IsDefault="True" Click="OnAddClick" Margin="0,0,8,0" />
             <Button Content="Cancel" Width="80" IsCancel="True" />
         </StackPanel>
     </StackPanel>
