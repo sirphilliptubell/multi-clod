@@ -2329,7 +2329,22 @@ public partial class MainWindow : Window
 
     private void MoveAndPersist(TreeNodeViewModel dragged, TreeNodeViewModel? newParent, int index)
     {
+        // Moving removes the node's TreeViewItem and re-creates it under the new parent, which
+        // clears the selection (and the new parent may be collapsed, hiding the node entirely) -
+        // so remember it first and restore both afterward.
+        var wasSelected = dragged.IsSelected;
+
         this.undoManager.Push(MoveTreeEdit.Apply(this.controller, dragged, newParent, index));
+
+        for (var ancestor = newParent; ancestor is not null; ancestor = ancestor.Parent)
+        {
+            ancestor.IsExpanded = true;
+        }
+
+        if (wasSelected)
+        {
+            dragged.IsSelected = true;
+        }
     }
 
     /// <summary>
@@ -2460,7 +2475,7 @@ public partial class MainWindow : Window
                     this.CloseTab(session);
                     this.StopSession(session);
                 }, enabled: session.IsRunning));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Delete", () => this.OnDelete(session), inputGestureText: "Shift+Del"));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Remove", () => this.OnDelete(session), inputGestureText: "Shift+Del"));
                 break;
         }
     }
