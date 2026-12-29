@@ -71,9 +71,11 @@ public partial class MainWindow : Window
 
     // Watches the user-level CLAUDE.md (and its @imports) and saves a timestamped copy whenever it
     // changes - see ClaudeMdBackupService. Only running while AppSettings.BackUpClaudeMd is on.
+    private static string ClaudeMdBackupRoot => Path.Combine(MultiClodDataDirectory.Root, "backups", "claude.md");
+
     private readonly ClaudeMdBackupService claudeMdBackup = new(
         ClaudeConfigDirectory.ClaudeMdPath,
-        Path.Combine(MultiClodDataDirectory.Root, "backups", "claude.md"),
+        ClaudeMdBackupRoot,
         TimeSpan.FromSeconds(1),
         log: message => DebugLog.LogClaudeMdBackup(message));
 
@@ -2094,6 +2096,17 @@ public partial class MainWindow : Window
         if (node.IsMissing)
         {
             WindowsExplorer.OpenNearestExistingAncestorFolder(node.ResolvedPath);
+
+            // Only the top-level user CLAUDE.md, and only while backups are on.
+            if (this.appSettings.BackUpClaudeMd
+                && string.Equals(node.ResolvedPath, ClaudeConfigDirectory.ClaudeMdPath, StringComparison.OrdinalIgnoreCase))
+            {
+                this.ContextTreeContextMenu.Items.Add(CreateMenuItem("Explore to backups folder", () =>
+                {
+                    Directory.CreateDirectory(ClaudeMdBackupRoot);
+                    WindowsExplorer.OpenFolder(ClaudeMdBackupRoot);
+                }));
+            }
         }
         else
         {
