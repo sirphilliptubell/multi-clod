@@ -13,8 +13,8 @@
 ## 3. Integration
 
 - [x] 3.1 Build the app and run the full test suite; verified: 0 build errors, 333 tests pass
-- [ ] 3.2 Manually confirm in the running app that quoted searches return fewer false positives and the chips render as specified (not yet viewed on screen)
-- [ ] 3.3 Commit the implementation together with this change
+- [x] 3.2 Manually confirm in the running app that quoted searches return fewer false positives and the chips render as specified
+- [x] 3.3 Commit the implementation together with this change
 
 ## Workflow follow-up
 
