@@ -7,7 +7,7 @@ namespace MultiClod.App.Import;
 
 /// <summary>
 /// Scans a ~/.claude/projects-shaped directory tree for session transcripts whose content
-/// contains every word of a free-text query. Streams files line-by-line rather than loading them
+/// contains every term of a free-text query (words, plus "quoted phrases" matched whole - see SearchTermParser). Streams files line-by-line rather than loading them
 /// whole (transcripts can be multi-MB) and runs across candidate files with bounded parallelism.
 /// The projects root is always a constructor parameter, never hardcoded, so tests can point this
 /// at a synthetic fixture tree instead of the real ~/.claude/projects.
@@ -26,10 +26,7 @@ internal sealed class ClaudeSessionSearchService
         CancellationToken cancellationToken,
         IProgress<(int FilesScanned, int TotalFiles)>? progress = null)
     {
-        var words = searchText
-            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
+        var words = SearchTermParser.Parse(searchText).Select(t => t.Text).ToArray();
 
         if (words.Length == 0 || !Directory.Exists(this.projectsRootDirectory))
         {

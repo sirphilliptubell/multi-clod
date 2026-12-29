@@ -303,6 +303,55 @@ public sealed class ClaudeSessionSearchServiceTests
         }
     }
 
+    [Test]
+    public async Task SearchAsync_QuotedPhrase_MatchesWholePhraseUntrimmed()
+    {
+        var root = CreateScratchDirectory();
+        try
+        {
+            var withCat = Guid.NewGuid();
+            var withCatalog = Guid.NewGuid();
+            WriteMainSession(root, "a", withCat, @"C:\a", "the cat in the hat");
+            WriteMainSession(root, "b", withCatalog, @"C:\b", "the catalog in the hat");
+
+            var results = await Search(root, "\"the cat \" \"in the\" hat");
+
+            await Assert.That(results).Count().IsEqualTo(1);
+            await Assert.That(results[0].ParentSessionId).IsEqualTo(withCat);
+        }
+        finally
+        {
+            DeleteScratchDirectory(root);
+        }
+    }
+
+    [Test]
+    public async Task SearchAsync_QuotedPhraseWordsNotAdjacent_ReturnsNoHit()
+    {
+        var root = CreateScratchDirectory();
+        try
+        {
+            WriteMainSession(root, "a", Guid.NewGuid(), @"C:\a", "the cat sat in the hat");
+
+            var results = await Search(root, "\"cat in\"");
+
+            await Assert.That(results).IsEmpty();
+        }
+        finally
+        {
+            DeleteScratchDirectory(root);
+        }
+    }
+
+    [Test]
+    public async Task SearchTermParser_MixedQuotesAndWords_KeepsQuotedTextVerbatim()
+    {
+        var terms = SearchTermParser.Parse("\"The cat \" \"in the\" hat \"\" \"unclosed word");
+
+        await Assert.That(terms.Select(t => (t.Text, t.IsQuoted)).ToArray())
+            .IsEquivalentTo(new[] { ("The cat ", true), ("in the", true), ("hat", false), ("unclosed", false), ("word", false) });
+    }
+
     private static async Task<IReadOnlyList<ClaudeSessionSearchResult>> Search(string root, string searchText)
     {
         var service = new ClaudeSessionSearchService(root);

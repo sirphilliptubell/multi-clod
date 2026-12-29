@@ -42,6 +42,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
@@ -51,13 +52,16 @@
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBox x:Name="SearchBox" Grid.Column="0" VerticalAlignment="Center" KeyDown="OnSearchBoxKeyDown" />
+            <TextBox x:Name="SearchBox" Grid.Column="0" VerticalAlignment="Center" KeyDown="OnSearchBoxKeyDown" TextChanged="OnSearchBoxTextChanged" />
             <Button x:Name="SearchButton" Grid.Column="1" Content="Search" Width="90" Margin="10,0,0,0" Click="OnSearchClick" />
         </Grid>
 
-        <TextBlock x:Name="StatusText" Grid.Row="1" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" Margin="0,0,0,10" />
+        <!-- One chip per parsed term, shown only once the query contains a "quoted phrase" - see RenderTermChips. -->
+        <WrapPanel x:Name="TermsPanel" Grid.Row="1" Margin="0,0,0,10" Visibility="Collapsed" />
 
-        <DataGrid x:Name="ResultsGrid" Grid.Row="2"
+        <TextBlock x:Name="StatusText" Grid.Row="2" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" Margin="0,0,0,10" />
+
+        <DataGrid x:Name="ResultsGrid" Grid.Row="3"
                   Background="{DynamicResource Theme.Brush.WindowBackground}" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" BorderThickness="1" BorderBrush="{DynamicResource Theme.Brush.Border}"
                   RowBackground="{DynamicResource Theme.Brush.WindowBackground}" AlternatingRowBackground="{DynamicResource Theme.Brush.SurfaceAlt}" RowHeight="28"
                   AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
@@ -86,7 +90,7 @@
             </DataGrid.Columns>
         </DataGrid>
 
-        <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+        <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
             <Button x:Name="ImportButton" Content="Import" Width="90" IsEnabled="False" Margin="0,0,10,0" Click="OnImportClick" />
             <Button Content="Cancel" Width="90" IsCancel="True" />
         </StackPanel>

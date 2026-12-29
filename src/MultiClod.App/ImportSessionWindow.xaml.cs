@@ -4,6 +4,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using MultiClod.App.Import;
 using MultiClod.App.Native;
 
@@ -35,10 +36,10 @@ public partial class ImportSessionWindow : Window
 
     private async void OnSearchClick(object sender, RoutedEventArgs e)
     {
-        var text = this.SearchBox.Text.Trim();
-        if (text.Length == 0)
+        var text = this.SearchBox.Text;
+        if (SearchTermParser.Parse(text).Count == 0)
         {
-            this.StatusText.Text = "Type one or more words to search for.";
+            this.StatusText.Text = "Type one or more words to search for (wrap a phrase in \"double quotes\" to match it exactly).";
             return;
         }
 
@@ -79,6 +80,47 @@ public partial class ImportSessionWindow : Window
         {
             this.SearchButton.IsEnabled = true;
         }
+    }
+
+    private void OnSearchBoxTextChanged(object sender, TextChangedEventArgs e)
+    {
+        this.RenderTermChips(SearchTermParser.Parse(this.SearchBox.Text));
+    }
+
+    // Quoted phrases get their own accent-outlined chip in a monospaced font with the quotes shown,
+    // so leading/trailing spaces inside them are visible (e.g. "cat " vs "cat"); plain words get a
+    // quieter chip. The strip stays hidden until a quote is used, so ordinary searches look as before.
+    private void RenderTermChips(IReadOnlyList<SearchTerm> terms)
+    {
+        this.TermsPanel.Children.Clear();
+        if (!terms.Any(t => t.IsQuoted))
+        {
+            this.TermsPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        foreach (var term in terms)
+        {
+            var label = new TextBlock
+            {
+                Text = term.IsQuoted ? $"\"{term.Text}\"" : term.Text,
+                FontFamily = term.IsQuoted ? new FontFamily("Consolas") : SystemFonts.MessageFontFamily,
+                Foreground = (Brush)this.FindResource("Theme.Brush.PrimaryForeground"),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            this.TermsPanel.Children.Add(new Border
+            {
+                Child = label,
+                Padding = new Thickness(8, 3, 8, 3),
+                Margin = new Thickness(0, 0, 6, 4),
+                CornerRadius = new CornerRadius(4),
+                BorderThickness = new Thickness(1),
+                BorderBrush = (Brush)this.FindResource(term.IsQuoted ? "Theme.Brush.Accent" : "Theme.Brush.Border"),
+                Background = (Brush)this.FindResource(term.IsQuoted ? "Theme.Brush.ControlBackground" : "Theme.Brush.SurfaceAlt"),
+            });
+        }
+
+        this.TermsPanel.Visibility = Visibility.Visible;
     }
 
     private void OnSearchBoxKeyDown(object sender, KeyEventArgs e)
