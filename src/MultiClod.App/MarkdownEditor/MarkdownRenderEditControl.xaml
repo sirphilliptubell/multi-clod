@@ -3,12 +3,46 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:markdig="clr-namespace:Markdig.Wpf;assembly=Markdig.Wpf"
              mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="ToggleSwitchStyle.xaml" />
             </ResourceDictionary.MergedDictionaries>
+
+            <!-- Markdig.Wpf's stock heading styles (42/32/24px with large margins) are far too big
+                 for a CLAUDE.md viewer; same keys, so these win over the app-level generic.xaml. -->
+            <Style x:Key="{x:Static markdig:Styles.Heading1StyleKey}" TargetType="Paragraph">
+                <Setter Property="FontSize" Value="26" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,18,0,6" />
+            </Style>
+            <Style x:Key="{x:Static markdig:Styles.Heading2StyleKey}" TargetType="Paragraph">
+                <Setter Property="FontSize" Value="22" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,16,0,6" />
+            </Style>
+            <Style x:Key="{x:Static markdig:Styles.Heading3StyleKey}" TargetType="Paragraph">
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,14,0,6" />
+            </Style>
+            <Style x:Key="{x:Static markdig:Styles.Heading4StyleKey}" TargetType="Paragraph">
+                <Setter Property="FontSize" Value="16" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,12,0,6" />
+            </Style>
+            <Style x:Key="{x:Static markdig:Styles.Heading5StyleKey}" TargetType="Paragraph">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,10,0,6" />
+            </Style>
+            <Style x:Key="{x:Static markdig:Styles.Heading6StyleKey}" TargetType="Paragraph">
+                <Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,10,0,6" />
+            </Style>
         </ResourceDictionary>
     </UserControl.Resources>
     <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
