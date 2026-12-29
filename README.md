@@ -18,6 +18,14 @@ immediately with no confirmation prompt, so only click links from sources you tr
 The `multi-clod://` protocol registers itself (`HKCU\Software\Classes\multi-clod`) automatically the
 first time the app runs.
 
+# Opening a folder in multi-clod from Explorer
+
+Right-click a folder (or the empty background inside one) in Windows Explorer and choose
+**Multi-Clod from here** to start a session in that folder. The menu entry registers itself
+(`HKCU`) the first time the app runs.
+
+![Using the Multi-Clod from here Explorer context menu](docs/videos/ExplorerContextMenu.gif)
+
 # Publishing a release
 
 Releases are built and published automatically by `.github/workflows/release.yml`. Pushing a
