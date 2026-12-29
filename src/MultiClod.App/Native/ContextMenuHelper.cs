@@ -10,9 +10,12 @@ namespace MultiClod.App.Native;
 // ContextMenuOpening handler stays a short list of Items.Add calls.
 internal static class ContextMenuHelper
 {
-    public static MenuItem CreateMenuItem(string header, Action action, bool enabled = true, string? inputGestureText = null)
+    public static MenuItem CreateMenuItem(string header, Action action, bool enabled = true, string? inputGestureText = null, string? toolTip = null)
     {
-        var item = new MenuItem { Header = header, IsEnabled = enabled, InputGestureText = inputGestureText };
+        var item = new MenuItem { Header = header, IsEnabled = enabled, InputGestureText = inputGestureText, ToolTip = toolTip };
+
+        // Disabled items are where a tip helps most ("why can't I click this?").
+        ToolTipService.SetShowOnDisabled(item, true);
         item.Click += (_, _) => action();
         return item;
     }

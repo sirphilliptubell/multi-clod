@@ -279,8 +279,8 @@ public partial class SessionLogWindow : Window
     private void OnMainSessionContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         this.MainSessionContextMenu.Items.Clear();
-        this.MainSessionContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreToSource(this.mainSessionSource)));
-        this.MainSessionContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(this.mainSessionSource.FilePath)));
+        this.MainSessionContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreToSource(this.mainSessionSource), toolTip: "Show this transcript file in Explorer."));
+        this.MainSessionContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(this.mainSessionSource.FilePath), toolTip: "Copy this transcript's full path to the clipboard."));
     }
 
     private void OnSubagentsListMouseRightButtonDown(object sender, MouseButtonEventArgs e)
@@ -302,8 +302,8 @@ public partial class SessionLogWindow : Window
             return;
         }
 
-        this.SubagentsContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreToSource(source)));
-        this.SubagentsContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(source.FilePath)));
+        this.SubagentsContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreToSource(source), toolTip: "Show this subagent transcript file in Explorer."));
+        this.SubagentsContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(source.FilePath), toolTip: "Copy this subagent transcript's full path to the clipboard."));
     }
 
     // Main Session's file may not exist yet (window opens in a "waiting for session to start..."

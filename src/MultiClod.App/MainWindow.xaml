@@ -737,8 +737,8 @@
                              plumbing is needed. -->
                         <Border.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Add new" Click="OnAddNewPersonalSkillClick" />
-                                <MenuItem Header="Refresh" Click="OnRefreshPersonalSkillsClick" />
+                                <MenuItem Header="Add new" Click="OnAddNewPersonalSkillClick" ToolTip="Create a new personal skill in ~/.claude/skills." />
+                                <MenuItem Header="Refresh" Click="OnRefreshPersonalSkillsClick" ToolTip="Rescan ~/.claude/skills for changes made outside the app." />
                             </ContextMenu>
                         </Border.ContextMenu>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">
@@ -805,8 +805,8 @@
                             MouseLeftButtonDown="OnOutputStylesGroupHeaderClick">
                         <Border.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Add new" Click="OnAddNewPersonalOutputStyleClick" />
-                                <MenuItem Header="Refresh" Click="OnRefreshPersonalOutputStylesClick" />
+                                <MenuItem Header="Add new" Click="OnAddNewPersonalOutputStyleClick" ToolTip="Create a new personal output style in ~/.claude/output-styles." />
+                                <MenuItem Header="Refresh" Click="OnRefreshPersonalOutputStylesClick" ToolTip="Rescan ~/.claude/output-styles for changes made outside the app." />
                             </ContextMenu>
                         </Border.ContextMenu>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="6,0,0,0">

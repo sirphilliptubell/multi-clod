@@ -102,8 +102,8 @@ public partial class DeeplinkImportWindow : Window
             return;
         }
 
-        this.SessionsTreeContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreTo(item.FilePath)));
-        this.SessionsTreeContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(item.FilePath)));
+        this.SessionsTreeContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreTo(item.FilePath), toolTip: "Show this file in Explorer."));
+        this.SessionsTreeContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(item.FilePath), toolTip: "Copy this file's full path to the clipboard."));
     }
 
     private void OnOtherFilesListMouseRightButtonDown(object sender, MouseButtonEventArgs e)
@@ -124,8 +124,8 @@ public partial class DeeplinkImportWindow : Window
             return;
         }
 
-        this.OtherFilesContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreTo(item.FilePath)));
-        this.OtherFilesContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(item.FilePath)));
+        this.OtherFilesContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Explore to", () => ExploreTo(item.FilePath), toolTip: "Show this file in Explorer."));
+        this.OtherFilesContextMenu.Items.Add(ContextMenuHelper.CreateMenuItem("Copy Full Path", () => Clipboard.SetText(item.FilePath), toolTip: "Copy this file's full path to the clipboard."));
     }
 
     private static void ExploreTo(string filePath) => WindowsExplorer.OpenAndSelect(filePath);

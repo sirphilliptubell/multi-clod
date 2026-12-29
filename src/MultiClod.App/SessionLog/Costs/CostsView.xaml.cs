@@ -574,7 +574,8 @@ public partial class CostsView : UserControl, IDisposable
             var lineOrdinal = point.LineOrdinal;
             menu.Items.Add(ContextMenuHelper.CreateMenuItem(
                 $"Go to entry in List view ({node.DisplayName})",
-                () => this.NavigateToListRequested?.Invoke(filePath, lineOrdinal)));
+                () => this.NavigateToListRequested?.Invoke(filePath, lineOrdinal),
+                toolTip: "Switch to the List view and scroll to this entry."));
         }
 
         if (menu.Items.Count > 0)

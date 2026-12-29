@@ -1940,7 +1940,7 @@ public partial class MainWindow : Window
         // didn't reproduce under static inspection.
         if (this.SkillsList.SelectedItem is SkillNodeViewModel skill)
         {
-            this.SkillsContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenAndSelect(skill.Info.FilePath)));
+            this.SkillsContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenAndSelect(skill.Info.FilePath), toolTip: "Show this skill's file in Explorer."));
         }
     }
 
@@ -1981,11 +1981,11 @@ public partial class MainWindow : Window
 
         if (this.TabStrip.SelectedItem is SessionNodeViewModel session && SessionScopedPaths.TryGetRepoRoot(session.WorkingDirectory, out var repoRoot))
         {
-            this.SessionSkillsGroupHeaderContextMenu.Items.Add(CreateMenuItem("Add new", () => this.OnAddNewProjectSkill(repoRoot)));
+            this.SessionSkillsGroupHeaderContextMenu.Items.Add(CreateMenuItem("Add new", () => this.OnAddNewProjectSkill(repoRoot), toolTip: "Create a new skill in this repository's .claude/skills folder."));
         }
         else
         {
-            this.SessionSkillsGroupHeaderContextMenu.Items.Add(CreateMenuItem("No repository found", () => { }, enabled: false));
+            this.SessionSkillsGroupHeaderContextMenu.Items.Add(CreateMenuItem("No repository found", () => { }, enabled: false, toolTip: "This session's folder isn't inside a git repository, so there's nowhere repo-local to add one."));
         }
     }
 
@@ -2022,7 +2022,7 @@ public partial class MainWindow : Window
         // OnOutputStylesListMouseRightButtonDown before this fires.
         if (this.OutputStylesList.SelectedItem is OutputStyleNodeViewModel outputStyle)
         {
-            this.OutputStylesContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenAndSelect(outputStyle.Info.FilePath)));
+            this.OutputStylesContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenAndSelect(outputStyle.Info.FilePath), toolTip: "Show this output style's file in Explorer."));
         }
     }
 
@@ -2065,11 +2065,11 @@ public partial class MainWindow : Window
 
         if (this.TabStrip.SelectedItem is SessionNodeViewModel session && SessionScopedPaths.TryGetRepoRoot(session.WorkingDirectory, out var repoRoot))
         {
-            this.SessionOutputStylesGroupHeaderContextMenu.Items.Add(CreateMenuItem("Add new", () => this.OnAddNewProjectOutputStyle(repoRoot)));
+            this.SessionOutputStylesGroupHeaderContextMenu.Items.Add(CreateMenuItem("Add new", () => this.OnAddNewProjectOutputStyle(repoRoot), toolTip: "Create a new output style in this repository's .claude/output-styles folder."));
         }
         else
         {
-            this.SessionOutputStylesGroupHeaderContextMenu.Items.Add(CreateMenuItem("No repository found", () => { }, enabled: false));
+            this.SessionOutputStylesGroupHeaderContextMenu.Items.Add(CreateMenuItem("No repository found", () => { }, enabled: false, toolTip: "This session's folder isn't inside a git repository, so there's nowhere repo-local to add one."));
         }
     }
 
@@ -2101,7 +2101,7 @@ public partial class MainWindow : Window
 
         if (this.rightClickedContextNode is { } node)
         {
-            this.ContextTreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => ExploreToContextNode(node)));
+            this.ContextTreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => ExploreToContextNode(node), toolTip: "Show this file in Explorer (or its nearest existing folder if it hasn't been created yet)."));
 
             // Only the top-level user CLAUDE.md, and only while backups are on.
             if (this.appSettings.BackUpClaudeMd
@@ -2111,7 +2111,7 @@ public partial class MainWindow : Window
                 {
                     Directory.CreateDirectory(ClaudeMdBackupRoot);
                     WindowsExplorer.OpenFolder(ClaudeMdBackupRoot);
-                }));
+                }, toolTip: "Open the folder holding timestamped backups of this CLAUDE.md and its imports."));
             }
         }
     }
@@ -2436,34 +2436,34 @@ public partial class MainWindow : Window
         switch (this.rightClickedNode)
         {
             case null:
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Project", this.OnAddProject));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Project", this.OnAddProject, toolTip: "Create a new, empty top-level project."));
                 break;
 
             case ProjectNodeViewModel project:
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session", () => this.OnAddSession(project)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session", () => this.OnImportSession(project)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session", () => this.OnAddSession(project), toolTip: "Start a new Claude Code session in this project."));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session", () => this.OnImportSession(project), toolTip: "Search past Claude Code transcripts and import one into this project."));
                 if (!project.IsUncategorized)
                 {
                     this.TreeContextMenu.Items.Add(new Separator());
-                    this.TreeContextMenu.Items.Add(CreateMenuItem("Rename", () => this.OnRename(project), inputGestureText: "F2"));
-                    this.TreeContextMenu.Items.Add(CreateMenuItem("Delete", () => this.OnDelete(project), inputGestureText: "Shift+Del"));
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("Rename", () => this.OnRename(project), inputGestureText: "F2", toolTip: "Rename this project."));
+                    this.TreeContextMenu.Items.Add(CreateMenuItem("Delete", () => this.OnDelete(project), inputGestureText: "Shift+Del", toolTip: "Delete this project from the tree. Ctrl+Z undoes it."));
                 }
 
                 break;
 
             case SessionNodeViewModel session:
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session", () => this.OnAddSession(session)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session", () => this.OnImportSession(session)));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Add Session", () => this.OnAddSession(session), toolTip: "Start a new session under this one, in the same folder by default."));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Import Session", () => this.OnImportSession(session), toolTip: "Search past Claude Code transcripts and import one under this session."));
                 this.TreeContextMenu.Items.Add(new Separator());
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenFolder(session.WorkingDirectory)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Rename", () => this.OnRename(session), inputGestureText: "F2"));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => WindowsExplorer.OpenFolder(session.WorkingDirectory), toolTip: "Open this session's working folder in Explorer."));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Rename", () => this.OnRename(session), inputGestureText: "F2", toolTip: "Rename this session."));
 
                 // No enabled: guard on either View Session* item - both must work even before the
                 // session has ever been launched (the window opens in a "waiting for session to
                 // start..." state and switches to live view once the transcript file appears).
-                this.TreeContextMenu.Items.Add(CreateMenuItem("View Session Log", () => this.sessionLogWindows.ShowOrFocus(session, this, this.costMonitor)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("View Session Costs", () => this.sessionLogWindows.ShowOrFocus(session, this, this.costMonitor, showCosts: true)));
-                this.TreeContextMenu.Items.Add(CreateMenuItem($"Copy Session Id {session.ClaudeSessionId}", () => Clipboard.SetText($"{session.ClaudeSessionId}")));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("View Session Log", () => this.sessionLogWindows.ShowOrFocus(session, this, this.costMonitor), toolTip: "Open the transcript viewer: messages, tool calls and subagents."));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("View Session Costs", () => this.sessionLogWindows.ShowOrFocus(session, this, this.costMonitor, showCosts: true), toolTip: "Open the estimated cost breakdown for this session."));
+                this.TreeContextMenu.Items.Add(CreateMenuItem($"Copy Session Id {session.ClaudeSessionId}", () => Clipboard.SetText($"{session.ClaudeSessionId}"), toolTip: "Copy this session's Claude session ID to the clipboard."));
                 this.TreeContextMenu.Items.Add(CreateEnvironmentVariablesMenuItem(session));
 
                 // Plain enable/disable (unlike Delete's error-dialog approach) - "Stop while
@@ -2474,8 +2474,8 @@ public partial class MainWindow : Window
                 {
                     this.CloseTab(session);
                     this.StopSession(session);
-                }, enabled: session.IsRunning));
-                this.TreeContextMenu.Items.Add(CreateMenuItem("Remove", () => this.OnDelete(session), inputGestureText: "Shift+Del"));
+                }, enabled: session.IsRunning, toolTip: "Stop this session's Claude process and close its tab. Only available while it's running."));
+                this.TreeContextMenu.Items.Add(CreateMenuItem("Remove", () => this.OnDelete(session), inputGestureText: "Shift+Del", toolTip: "Stop and remove this session from the tree (Ctrl+Z undoes it). May offer to delete its git worktree."));
                 break;
         }
     }
@@ -2975,9 +2975,12 @@ public partial class MainWindow : Window
         }
     }
 
-    private static MenuItem CreateMenuItem(string header, Action action, bool enabled = true, string? inputGestureText = null)
+    private static MenuItem CreateMenuItem(string header, Action action, bool enabled = true, string? inputGestureText = null, string? toolTip = null)
     {
-        var item = new MenuItem { Header = header, IsEnabled = enabled, InputGestureText = inputGestureText };
+        var item = new MenuItem { Header = header, IsEnabled = enabled, InputGestureText = inputGestureText, ToolTip = toolTip };
+
+        // Disabled items are where a tip helps most ("why can't I click this?").
+        ToolTipService.SetShowOnDisabled(item, true);
         item.Click += (_, _) => action();
         return item;
     }
@@ -2992,7 +2995,11 @@ public partial class MainWindow : Window
         {
             Header = variables.Count > 0 ? "Environment Variables" : "Environment Variables (none)",
             IsEnabled = variables.Count > 0,
+            ToolTip = variables.Count > 0
+                ? "The variables this session was launched with. Click one to copy it; hover for where it came from."
+                : "No environment variables were captured for this session yet - it hasn't been started.",
         };
+        ToolTipService.SetShowOnDisabled(envMenuItem, true);
 
         foreach (var variable in variables)
         {
