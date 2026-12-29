@@ -82,20 +82,30 @@ shortcut - but always state the computed version bump before doing anything irre
 pushing commits, no force-push, etc.) - but the tag is the one exception: creating and pushing
 `vX.Y.Z` is part of the shortcut, not left for the user to do manually.
 
-1. Ignore git/commit state entirely - do not check whether the working tree is clean, staged,
+1. **Run the tests first, before anything else** - the same two steps the release workflow runs
+   (the workflow aborts, publishing nothing, if any test fails, so catching it locally avoids a
+   burned tag):
+   ```powershell
+   dotnet build tests\MultiClod.App.Tests\MultiClod.App.Tests.csproj -c Debug
+   tests\MultiClod.App.Tests\bin\x64\Debug\net8.0-windows\MultiClod.App.Tests.exe
+   ```
+   (`dotnet test` doesn't work here - Microsoft.Testing.Platform on the .NET 10 SDK rejects it.)
+   If any test fails, stop: report the failure and do not tag or push. Fix it (or ask the user)
+   first.
+2. Ignore git/commit state entirely - do not check whether the working tree is clean, staged,
    committed, or pushed, and do not stop to ask about it. Deploy packages and publishes whatever is
    currently on disk, regardless of commit status.
-2. Find the latest release tag: `git describe --tags --abbrev=0 --match "v*"`.
-3. Compute the next version:
+3. Find the latest release tag: `git describe --tags --abbrev=0 --match "v*"`.
+4. Compute the next version:
    - `deploy feat` -> bump minor, reset patch to 0 (e.g. `v1.0.0` -> `v1.1.0`)
    - `deploy fix`  -> bump patch (e.g. `v1.0.0` -> `v1.0.1`)
-4. Tell the user the old -> new version before doing anything irreversible.
-5. Tag and push: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. Pushing the tag is what triggers
+5. Tell the user the old -> new version before doing anything irreversible.
+6. Tag and push: `git tag vX.Y.Z` then `git push origin vX.Y.Z`. Pushing the tag is what triggers
    `.github/workflows/release.yml` - there's no local publish step anymore, so this is the
    irreversible action, not something that follows a successful build.
-6. Watch the triggered workflow run to completion, e.g.:
+7. Watch the triggered workflow run to completion, e.g.:
    ```powershell
    gh run watch $(gh run list --workflow=release.yml --limit 1 --json databaseId --jq '.[0].databaseId')
    ```
-7. Report success or failure back to the user, including a link to the run and, on success, the
+8. Report success or failure back to the user, including a link to the run and, on success, the
    new GitHub Release.
