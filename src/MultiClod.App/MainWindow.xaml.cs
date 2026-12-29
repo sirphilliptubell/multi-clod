@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -27,6 +28,7 @@ using MultiClod.App.SessionLog;
 using MultiClod.App.SessionScope;
 using MultiClod.App.Settings;
 using MultiClod.App.Skills;
+using MultiClod.App.Splash;
 using MultiClod.App.Skills.SkillEditor;
 using MultiClod.App.Theming;
 using MultiClod.App.Undo;
@@ -69,10 +71,10 @@ public partial class MainWindow : Window
     // sessions in the tree.
     private ProjectCostScanner? projectCostScanner;
 
-    // Watches the user-level CLAUDE.md (and its @imports) and saves a timestamped copy whenever it
-    // changes - see ClaudeMdBackupService. Only running while AppSettings.BackUpClaudeMd is on.
     private static string ClaudeMdBackupRoot => Path.Combine(MultiClodDataDirectory.Root, "backups", "claude.md");
 
+    // Watches the user-level CLAUDE.md (and its @imports) and saves a timestamped copy whenever it
+    // changes - see ClaudeMdBackupService. Only running while AppSettings.BackUpClaudeMd is on.
     private readonly ClaudeMdBackupService claudeMdBackup = new(
         ClaudeConfigDirectory.ClaudeMdPath,
         ClaudeMdBackupRoot,
@@ -287,19 +289,23 @@ public partial class MainWindow : Window
         this.baseTitle = this.Title;
         SubscriptionPeriodDisplaySettings.Instance.PropertyChanged += (_, _) => this.UpdateWindowTitle();
 
+        StartupTimings.Log("MainWindow ctor: InitializeComponent done");
         this.store = new SessionStore();
         this.controller = new SessionTreeController(this.store);
-        this.controller.Load();
+        StartupTimings.Measure("SessionTreeController.Load", this.controller.Load);
         this.Tree.ItemsSource = this.controller.RootNodes;
 
         // Eager, not lazy-on-scroll: every already-started session gets its cost computed as soon
         // as the tree loads, not just whichever ones happen to be scrolled into view. Cheap in the
         // common case - a session whose .mc.json sidecar mtime still matches its jsonl only costs a
         // stat call, not a reparse.
-        foreach (var startedSession in this.controller.AllSessionNodes().Where(session => session.HasBeenStarted))
+        StartupTimings.Measure("Register started sessions with cost monitor", () =>
         {
-            this.costMonitor.RegisterSession(startedSession);
-        }
+            foreach (var startedSession in this.controller.AllSessionNodes().Where(session => session.HasBeenStarted))
+            {
+                this.costMonitor.RegisterSession(startedSession);
+            }
+        });
 
         this.TabStrip.ItemsSource = this.openTabs;
 
@@ -352,7 +358,8 @@ public partial class MainWindow : Window
         // Best-effort - see ClaudeSessionHooksInstaller.SettingsFilePath, which LaunchSession
         // checks before appending --settings, so a failed write here just forgoes activity icons.
         this.hooksInstaller = new ClaudeSessionHooksInstaller();
-        this.hooksInstaller.EnsureInstalled();
+        StartupTimings.Measure("ClaudeSessionHooksInstaller.EnsureInstalled", this.hooksInstaller.EnsureInstalled);
+        StartupTimings.Log("MainWindow ctor: done");
 
         // Catches Shift+Delete even when the embedded terminal owns native Win32 keyboard focus,
         // which the Tree's own KeyDown handler (OnTreeKeyDown) cannot - see ShiftDeleteHook.
@@ -387,9 +394,10 @@ public partial class MainWindow : Window
         // brief foreground-grant a freshly launched process gets can expire before this window
         // actually appears (worse on an unoptimized Debug build), leaving it open behind everything
         // else with just a taskbar flash. See ForceForeground's remarks.
+        StartupTimings.Log("MainWindow Loaded");
         ForceForeground.Apply(this);
 
-        this.RestoreOpenTabs(this.savedLayout);
+        StartupTimings.Measure("RestoreOpenTabs", () => this.RestoreOpenTabs(this.savedLayout));
 
         if (Application.Current is App app)
         {
@@ -2668,9 +2676,21 @@ public partial class MainWindow : Window
 
         // Concurrent dispose so total shutdown time is bounded by the slowest single session, not
         // the sum across all of them.
+        // Progress popup lives on its own thread - this handler blocks the UI thread right here.
+        ProgressSplash? shutdownProgress = runningSessions.Count > 0 ? new ProgressSplash("Closing Multi-Clod") : null;
+        var closedCount = 0;
+        shutdownProgress?.Report(0, runningSessions.Count, $"Closing {runningSessions.Count} session(s)...");
+
         Task.WaitAll(runningSessions
-            .Select(n => Task.Run(() => n.LiveSession!.Host.Dispose()))
+            .Select(n => Task.Run(() =>
+            {
+                n.LiveSession!.Host.Dispose();
+                var done = Interlocked.Increment(ref closedCount);
+                shutdownProgress?.Report(done, runningSessions.Count, $"Closed {done} of {runningSessions.Count}: {n.DisplayTitle}");
+            }))
             .ToArray());
+
+        shutdownProgress?.Report(runningSessions.Count, runningSessions.Count, "Saving session state...");
 
         // Deliberately not pruning "unused" sessions here. Host.Dispose() force-kills the claude
         // process tree (ConPtyConnection.Dispose -> liveProcess.Kill(entireProcessTree: true))
@@ -2716,6 +2736,8 @@ public partial class MainWindow : Window
             RunningSessionTabIds = runningTabIds,
             ActiveSessionTabId = activeTabId,
         });
+
+        shutdownProgress?.Close();
     }
 
     /// <summary>
@@ -2768,6 +2790,14 @@ public partial class MainWindow : Window
         var sessionsById = this.controller.AllSessionNodes().ToDictionary(n => n.Id);
         var runningTabIds = layout.RunningSessionTabIds.ToHashSet();
 
+        var toLaunch = layout.OpenSessionTabIds.Count(runningTabIds.Contains);
+        var launched = 0;
+        // Own-thread popup: LaunchSession blocks this (UI) thread, so an in-window bar wouldn't move.
+        ProgressSplash? progress = toLaunch > 0 ? new ProgressSplash("Restoring sessions") : null;
+        progress?.Report(0, toLaunch, $"Restoring {toLaunch} session(s)...");
+
+        try
+        {
         foreach (var id in layout.OpenSessionTabIds)
         {
             if (!sessionsById.TryGetValue(id, out var session) || this.openTabs.Contains(session))
@@ -2788,10 +2818,17 @@ public partial class MainWindow : Window
             // when the window last closed - a stopped tab reopens inert, matching how it was left.
             if (runningTabIds.Contains(id))
             {
+                progress?.Report(launched, toLaunch, $"Starting {launched + 1} of {toLaunch}: {session.DisplayTitle}");
                 this.LaunchSession(session);
+                launched++;
             }
 
             this.openTabs.Add(session);
+        }
+        }
+        finally
+        {
+            progress?.Close();
         }
 
         if (this.openTabs.Count == 0)

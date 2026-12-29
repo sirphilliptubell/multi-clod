@@ -1,4 +1,5 @@
 using MultiClod.App.Activation;
+using MultiClod.App.Diagnostics;
 using MultiClod.App.Deeplink;
 using MultiClod.App.FromHere;
 using MultiClod.App.Splash;
@@ -90,7 +91,7 @@ public partial class App : Application {
 		// Best-effort wipe of every previous run's extracted deeplink imports - only the winning
 		// (non-handoff) instance ever reaches here, and it's synchronous so it always precedes any
 		// extraction this run's own activation could trigger later.
-		DeeplinkImportStorage.SweepOnLaunch();
+		StartupTimings.Measure("DeeplinkImportStorage.SweepOnLaunch", DeeplinkImportStorage.SweepOnLaunch);
 
 		this.updateCoordinator = AppUpdateCoordinator.CreateForRuntime();
 
@@ -105,6 +106,8 @@ public partial class App : Application {
 		// creates MainWindow - no reason to spin those up if we're about to exit and relaunch
 		// into a newer version anyway.
 		startupUpdateGate.BeginCheck();
+		StartupTimings.Log("OnStartup: begin update check");
+		var updateCheckTimer = System.Diagnostics.Stopwatch.StartNew();
 		try {
 			// Task.Run + GetAwaiter().GetResult() (not .Result/.Wait() directly) so no WPF
 			// SynchronizationContext continuation gets scheduled back onto this not-yet-pumping
@@ -122,6 +125,7 @@ public partial class App : Application {
 			// Any failure here (offline, feed unreachable, etc.) just means "proceed as a normal launch."
 		}
 		finally {
+			StartupTimings.Log($"OnStartup: update check finished in {updateCheckTimer.ElapsedMilliseconds} ms");
 			startupUpdateGate.EndCheck();
 			this.updateCoordinator.StatusChanged -= OnStartupStatusChanged;
 			splash.Close();
@@ -142,8 +146,8 @@ public partial class App : Application {
 		// Fire-and-forget: never blocks showing the window. A partial/failed install just means
 		// the context menu (or, for DeeplinkInstaller, the multi-clod:// link) doesn't work until
 		// the next successful launch retries it - see FromHereInstaller's own doc comment.
-		_ = Task.Run(FromHereInstaller.Install);
-		_ = Task.Run(DeeplinkInstaller.Install);
+		_ = Task.Run(() => StartupTimings.Measure("FromHereInstaller.Install", FromHereInstaller.Install));
+		_ = Task.Run(() => StartupTimings.Measure("DeeplinkInstaller.Install", DeeplinkInstaller.Install));
 
 		this.updateCoordinator.StartPeriodicChecks(this.Dispatcher);
 

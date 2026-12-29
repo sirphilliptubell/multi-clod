@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO;
+using System.Runtime.InteropServices;
 using MultiClod.App.SessionLog.Parsing;
 
 namespace MultiClod.App.Costs;
@@ -18,13 +19,46 @@ internal static class SessionCostFileProcessor
 
     // Per-path locks: both the live session monitor and the project-wide scanner can reach the same
     // file, and two concurrent read-modify-write cycles on one sidecar would clobber each other.
+    private const int ChunkSize = 256 * 1024;
+
     private static readonly ConcurrentDictionary<string, object> PathLocks = new(StringComparer.OrdinalIgnoreCase);
+
+    // In-memory memo of the last result per file, keyed by the (length, mtime) it was computed for. The
+    // project-wide scanner revisits every log on a timer; without this each visit would open and
+    // JSON-parse that log's sidecar just to learn nothing changed. The same instance is handed back
+    // while the file is unchanged, so callers can detect "no change" by reference.
+    private static readonly ConcurrentDictionary<string, MemoEntry> Memo = new(StringComparer.OrdinalIgnoreCase);
+
+    private sealed record MemoEntry(long Length, DateTime MtimeUtc, SessionFileCosts Costs);
 
     public static SessionFileCosts ProcessFileWithDays(string jsonlPath)
     {
         lock (PathLocks.GetOrAdd(jsonlPath, _ => new object()))
         {
-            return ProcessFileWithDaysLocked(jsonlPath);
+            var info = new FileInfo(jsonlPath);
+            if (info.Exists
+                && Memo.TryGetValue(jsonlPath, out var memo)
+                && memo.Length == info.Length
+                && memo.MtimeUtc == info.LastWriteTimeUtc)
+            {
+                return memo.Costs;
+            }
+
+            var result = ProcessFileWithDaysLocked(jsonlPath);
+
+            // Re-stat after processing: only memoize when the file didn't move underneath us, so a
+            // write landing mid-parse is picked up by the next pass instead of being masked.
+            var after = new FileInfo(jsonlPath);
+            if (after.Exists && after.Length == info.Length && after.LastWriteTimeUtc == info.LastWriteTimeUtc)
+            {
+                Memo[jsonlPath] = new MemoEntry(info.Length, info.LastWriteTimeUtc, result);
+            }
+            else
+            {
+                Memo.TryRemove(jsonlPath, out _);
+            }
+
+            return result;
         }
     }
 
@@ -105,20 +139,33 @@ internal static class SessionCostFileProcessor
     // the line.
     private static long ReadAndAccumulate(string jsonlPath, long startOffset, Dictionary<string, decimal?> costs, Dictionary<DateOnly, Dictionary<string, decimal?>> days)
     {
-        using var stream = new FileStream(jsonlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var stream = new FileStream(jsonlPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, ChunkSize, FileOptions.SequentialScan);
         stream.Seek(startOffset, SeekOrigin.Begin);
 
-        using var buffer = new MemoryStream();
-        stream.CopyTo(buffer);
-        var bytes = buffer.ToArray();
+        // Streamed in fixed chunks rather than reading the remainder into one big array, so a
+        // multi-hundred-MB log never lands on the large object heap (twice, as it used to).
+        var chunk = new byte[ChunkSize];
+        var pending = new List<byte>();
+        long consumedTotal = 0;
 
-        var (lines, consumedBytes) = JsonlLineSplitter.ExtractCompleteLines(bytes);
-        foreach (var line in lines)
+        int read;
+        while ((read = stream.Read(chunk, 0, chunk.Length)) > 0)
         {
-            ProcessLine(line, costs, days);
+            pending.AddRange(chunk.AsSpan(0, read));
+
+            var (lines, consumedBytes) = JsonlLineSplitter.ExtractCompleteLines(CollectionsMarshal.AsSpan(pending));
+            foreach (var line in lines)
+            {
+                ProcessLine(line, costs, days);
+            }
+
+            pending.RemoveRange(0, consumedBytes);
+            consumedTotal += consumedBytes;
         }
 
-        return startOffset + consumedBytes;
+        // Whatever is left in `pending` is a torn trailing line - left unconsumed so the next check
+        // re-reads it in full.
+        return startOffset + consumedTotal;
     }
 
     // A line that fails to parse as JSON, or isn't an "assistant" line, or has no usable
