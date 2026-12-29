@@ -1283,14 +1283,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnSkillsListSelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (this.suppressSkillsSelectionSideEffects || this.suppressContextPanelSelectionSync)
-        {
-            return;
-        }
-
-        if (e.RemovedItems.Count > 0 && !this.TryNavigateAwayFromActiveEditor())
     /// <summary>
     /// The Skills/Output Styles ListBoxes have their own scrolling disabled, but their inner
     /// ScrollViewer still marks wheel events handled, so the outer ContextPanel never scrolls
@@ -1303,6 +1295,14 @@ public partial class MainWindow : Window
         ContextPanel.ScrollToVerticalOffset(ContextPanel.VerticalOffset - e.Delta);
     }
 
+    private void OnSkillsListSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (this.suppressSkillsSelectionSideEffects || this.suppressContextPanelSelectionSync)
+        {
+            return;
+        }
+
+        if (e.RemovedItems.Count > 0 && !this.TryNavigateAwayFromActiveEditor())
         {
             this.suppressSkillsSelectionSideEffects = true;
             this.SkillsList.SelectedItem = e.RemovedItems[0];
@@ -2088,14 +2088,6 @@ public partial class MainWindow : Window
         if (this.rightClickedContextNode is { } node)
         {
             this.ContextTreeContextMenu.Items.Add(CreateMenuItem("Explore to", () => ExploreToContextNode(node)));
-        }
-    }
-
-    private static void ExploreToContextNode(ContextFileNodeViewModel node)
-    {
-        if (node.IsMissing)
-        {
-            WindowsExplorer.OpenNearestExistingAncestorFolder(node.ResolvedPath);
 
             // Only the top-level user CLAUDE.md, and only while backups are on.
             if (this.appSettings.BackUpClaudeMd
@@ -2107,6 +2099,14 @@ public partial class MainWindow : Window
                     WindowsExplorer.OpenFolder(ClaudeMdBackupRoot);
                 }));
             }
+        }
+    }
+
+    private static void ExploreToContextNode(ContextFileNodeViewModel node)
+    {
+        if (node.IsMissing)
+        {
+            WindowsExplorer.OpenNearestExistingAncestorFolder(node.ResolvedPath);
         }
         else
         {
