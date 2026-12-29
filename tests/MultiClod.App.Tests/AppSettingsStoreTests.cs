@@ -25,6 +25,42 @@ public sealed class AppSettingsStoreTests
     }
 
     [Test]
+    public async Task Load_NoFile_DefaultPermissionModeIsClaudeDefault()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());
+        try
+        {
+            var settings = new AppSettingsStore(dir).Load();
+
+            await Assert.That(settings.DefaultPermissionMode).IsEqualTo(ClaudePermissionMode.ClaudeDefault);
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
+    [Test]
+    public async Task Load_SavedManualPermissionMode_StaysManual()
+    {
+        // Files written before ClaudeDefault existed store "manual" by name - it must not shift to the new member.
+        var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());
+        try
+        {
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(Path.Combine(dir, "settings.json"), "{ \"defaultPermissionMode\": \"manual\" }");
+
+            var settings = new AppSettingsStore(dir).Load();
+
+            await Assert.That(settings.DefaultPermissionMode).IsEqualTo(ClaudePermissionMode.Manual);
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
+    [Test]
     public async Task SaveThenLoad_RoundTripsSubscriptionPeriod()
     {
         var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());

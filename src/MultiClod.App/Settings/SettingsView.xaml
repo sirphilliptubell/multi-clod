@@ -53,6 +53,7 @@
             <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
             <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="260"
                       SelectionChanged="OnPermissionModeSelectionChanged">
+                <ComboBoxItem Tag="ClaudeDefault" Content="Claude's default (whatever Claude Code starts in)" />
                 <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
                 <ComboBoxItem Tag="Auto" Content="Auto (classifier decides what needs approval)" />
                 <ComboBoxItem Tag="AcceptEdits" Content="Accept edits automatically" />

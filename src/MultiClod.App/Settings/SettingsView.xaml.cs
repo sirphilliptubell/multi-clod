@@ -140,10 +140,11 @@ public partial class SettingsView : UserControl
 
         this.PermissionModeCombo.SelectedIndex = settings.DefaultPermissionMode switch
         {
-            ClaudePermissionMode.Auto => 1,
-            ClaudePermissionMode.AcceptEdits => 2,
-            ClaudePermissionMode.Plan => 3,
-            ClaudePermissionMode.BypassPermissions => 4,
+            ClaudePermissionMode.Manual => 1,
+            ClaudePermissionMode.Auto => 2,
+            ClaudePermissionMode.AcceptEdits => 3,
+            ClaudePermissionMode.Plan => 4,
+            ClaudePermissionMode.BypassPermissions => 5,
             _ => 0,
         };
 

@@ -491,15 +491,21 @@ public partial class MainWindow : Window
         // whatever Settings' DefaultPermissionMode currently says instead of leaving it alone.
         if (!node.HasBeenStarted)
         {
+            // ClaudeDefault passes no flag at all, so Claude Code applies its own default (its
+            // settings' defaultMode, else its built-in one).
             var permissionModeFlag = this.appSettings.DefaultPermissionMode switch
             {
+                ClaudePermissionMode.Manual => "manual",
                 ClaudePermissionMode.Auto => "auto",
                 ClaudePermissionMode.AcceptEdits => "acceptEdits",
                 ClaudePermissionMode.Plan => "plan",
                 ClaudePermissionMode.BypassPermissions => "bypassPermissions",
-                _ => "manual",
+                _ => null,
             };
-            commandLine += $" --permission-mode {permissionModeFlag}";
+            if (permissionModeFlag is not null)
+            {
+                commandLine += $" --permission-mode {permissionModeFlag}";
+            }
         }
 
         host.Start(new TerminalLaunchOptions { WorkingDirectory = node.WorkingDirectory, CommandLine = commandLine });
