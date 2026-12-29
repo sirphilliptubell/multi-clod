@@ -17,7 +17,9 @@
     <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="24" MaxWidth="480" HorizontalAlignment="Left">
-            <TextBlock Text="Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,16" />
+            <TextBlock Text="Multi-Clod Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
+            <TextBlock Text="These apply only to Multi-Clod. Claude sessions you start anywhere else are unaffected."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16" />
 
             <TextBlock Text="Appearance" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
 
@@ -51,16 +53,17 @@
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
 
             <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="260"
+            <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="440"
                       SelectionChanged="OnPermissionModeSelectionChanged">
-                <ComboBoxItem Tag="ClaudeDefault" Content="Claude's default (whatever Claude Code starts in)" />
+                <!-- Content also names the current global value - see SetClaudeGlobalPermissionMode. -->
+                <ComboBoxItem x:Name="ClaudeDefaultModeItem" Tag="ClaudeDefault" Content="Use Claude's global setting" />
                 <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
                 <ComboBoxItem Tag="Auto" Content="Auto (classifier decides what needs approval)" />
                 <ComboBoxItem Tag="AcceptEdits" Content="Accept edits automatically" />
                 <ComboBoxItem Tag="Plan" Content="Plan mode (research only, no changes)" />
                 <ComboBoxItem Tag="BypassPermissions" Content="Bypass permissions (no prompts at all)" />
             </ComboBox>
-            <TextBlock Text="Which mode a brand-new session's claude process starts in (same modes Shift+Tab cycles through inside a session). Only applies to sessions launched after this is changed."
+            <TextBlock Text="Which mode a brand-new session's claude process starts in (same modes Shift+Tab cycles through inside a session). Anything but the first option overrides the global setting on the Claude page. Only applies to sessions launched after this is changed."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,4">

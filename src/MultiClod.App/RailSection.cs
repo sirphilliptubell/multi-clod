@@ -11,3 +11,13 @@ internal enum RailSection
     Context,
     Settings,
 }
+
+/// <summary>
+/// Which page the Settings section shows - see MainWindow.ShowSelectedSettingsPage. Values match the
+/// order of SettingsPageList's items.
+/// </summary>
+internal enum SettingsPage
+{
+    MultiClod,
+    Claude,
+}

@@ -3,13 +3,15 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
+using MultiClod.App.ClaudeSettings;
 using MultiClod.App.Persistence;
 using MultiClod.App.Theming;
 
 namespace MultiClod.App.Settings;
 
 /// <summary>
-/// Canvas content for the Settings rail section: a plain list of toggles/fields, applied
+/// Canvas content for the Settings section's Multi-Clod page (Claude's own settings are on
+/// ClaudeSettingsView): a plain list of toggles/fields, applied
 /// immediately (no separate Save step, unlike MarkdownEditorView) - each one is just a persisted
 /// value, not an edit a user could accidentally lose. New settings are added here as more controls
 /// bound to AppSettings properties, same pattern as the ones below.
@@ -151,6 +153,21 @@ public partial class SettingsView : UserControl
         this.GetThemeRadio(settings.Theme).IsChecked = true;
         this.UpdateWorktreeSettingsCascade();
         this.suppressChangeEvents = false;
+    }
+
+    /// <summary>
+    /// Names the mode Claude's own user-level settings currently ask for in the permission mode
+    /// option that defers to them.
+    /// </summary>
+    internal void SetClaudeGlobalPermissionMode(ClaudeUserSettingsSnapshot claudeSettings)
+    {
+        var current = claudeSettings switch
+        {
+            { Error: not null } => "couldn't be read",
+            { DefaultPermissionMode: { } mode } => $"currently {ClaudeGlobalPermissionMode.GetName(mode)}",
+            _ => "not set, so Claude's built-in default",
+        };
+        this.ClaudeDefaultModeItem.Content = $"Use Claude's global setting ({current})";
     }
 
     /// <summary>

@@ -691,6 +691,52 @@
                 </TreeView.ContextMenu>
             </TreeView>
 
+            <!-- Settings panel: one entry per settings page - see MainWindow.ShowSelectedSettingsPage. -->
+            <ListBox x:Name="SettingsPageList" Grid.RowSpan="3" Visibility="Collapsed" SelectedIndex="0"
+                     Background="{DynamicResource Theme.Brush.WindowBackground}" BorderThickness="0" Padding="0,8,0,0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                     KeyboardNavigation.DirectionalNavigation="Contained"
+                     SelectionChanged="OnSettingsPageSelectionChanged">
+                <ListBox.Resources>
+                    <ResourceDictionary Source="/MultiClod.App;component/Styles/SettingsPageIcons.xaml" />
+                </ListBox.Resources>
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.PrimaryForeground}" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Bd" Background="Transparent" Padding="8,6">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Brush.ControlBackground}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Theme.Brush.SelectionUnfocusedBackground}" />
+                                            <Setter Property="Foreground" Value="{DynamicResource Theme.Brush.SelectionUnfocusedForeground}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBoxItem AutomationProperties.Name="Multi-Clod" ToolTip="Settings that apply only to Multi-Clod">
+                    <DockPanel>
+                        <Control Focusable="False" Template="{DynamicResource MultiClodSettingsIconTemplate}" Margin="0,0,10,0" />
+                        <TextBlock Text="Multi-Clod" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </ListBoxItem>
+                <ListBoxItem AutomationProperties.Name="Claude" ToolTip="Settings that apply everywhere you run Claude Code">
+                    <DockPanel>
+                        <Control Focusable="False" Template="{DynamicResource ClaudeSettingsIconTemplate}" Margin="0,0,10,0" />
+                        <TextBlock Text="Claude" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                    </DockPanel>
+                </ListBoxItem>
+            </ListBox>
+
             <!--
                 Context/Skills panel: CLAUDE.md + its @import tree (ContextTree, unaffected by the
                 accordion below) stacked above two collapsible groups - Skills and Output Styles -
@@ -1188,8 +1234,10 @@
                 <!-- Structured editor for the currently selected (or newly-created) output style - see OutputStyles\OutputStyleEditor\OutputStyleEditorView. -->
                 <ose:OutputStyleEditorView x:Name="OutputStyleEditor" Visibility="Collapsed" />
 
-                <!-- App preferences - see Settings\SettingsView. -->
+                <!-- The Settings section's two pages, chosen via SettingsPageList: the app's own
+                     preferences, and Claude Code's user-level settings. -->
                 <settings:SettingsView x:Name="SettingsView" Visibility="Collapsed" />
+                <settings:ClaudeSettingsView x:Name="ClaudeSettingsView" Visibility="Collapsed" />
             </Grid>
         </Grid>
     </Grid>

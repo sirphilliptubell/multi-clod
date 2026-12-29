@@ -1,4 +1,4 @@
-# multi-clod Lexicon
+# Multi-Clod Lexicon
 
 Domain vocabulary for how a Claude Code session is laid out on disk and watched for changes.
 

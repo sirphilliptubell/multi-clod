@@ -1,0 +1,47 @@
+<UserControl x:Class="MultiClod.App.Settings.ClaudeSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="/MultiClod.App;component/Styles/FormControlStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="24" MaxWidth="480" HorizontalAlignment="Left">
+                <TextBlock Text="Claude Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
+                <TextBlock Text="These apply everywhere you run Claude Code, not just in Multi-Clod. They are saved in Claude's own settings file:"
+                           Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock x:Name="FilePathText" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,16" />
+
+                <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" Margin="0,0,0,16">
+                    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" />
+                    <Button x:Name="OpenFileButton" Content="Open file" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnOpenFileClick" />
+                </StackPanel>
+
+                <StackPanel x:Name="SettingsFields">
+                    <TextBlock Text="Session history" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
+
+                    <TextBlock Text="Keep session history for" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="RetentionCombo" HorizontalAlignment="Left" MinWidth="340" SelectionChanged="OnRetentionSelectionChanged" />
+                    <StackPanel x:Name="CustomRetentionRow" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
+                        <TextBox x:Name="CustomRetentionBox" Width="80" KeyDown="OnCustomRetentionKeyDown" LostFocus="OnCustomRetentionLostFocus" />
+                        <TextBlock Text="days (press Enter to save)" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                    <TextBlock x:Name="CustomRetentionError" Foreground="{DynamicResource Theme.Brush.Error}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+                    <TextBlock Text="Claude permanently deletes session transcripts, and related data such as file history and plans, once they are older than this. A deleted session can no longer be resumed, including in Multi-Clod."
+                               Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+
+                    <TextBlock Text="Permissions" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+
+                    <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+                    <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="340" SelectionChanged="OnPermissionModeSelectionChanged" />
+                    <TextBlock Text="Which mode new Claude sessions start in. A project's own settings or settings managed by your organization can take precedence, and so can the default permission mode on the Multi-Clod page for sessions started in Multi-Clod."
+                               Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

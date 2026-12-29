@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using MultiClod.App.Activation;
+using MultiClod.App.ClaudeSettings;
 using MultiClod.App.Context;
 using MultiClod.App.Costs;
 using MultiClod.App.Deeplink;
@@ -135,6 +136,9 @@ public partial class MainWindow : Window
     // Which of Tree/ContextPanel (Panel) and the corresponding canvas content is currently visible -
     // see SetRailSection.
     private RailSection currentRailSection = RailSection.Sessions;
+
+    // Claude Code's own user-level settings.json, as opposed to settingsStore's app settings.
+    private readonly ClaudeUserSettingsStore claudeUserSettingsStore = new();
 
     // Populated on first click of the Context rail icon; null means "not scanned yet this run" -
     // see EnsureSkillsLoaded. Skills are only rescanned on the next app launch, not live.
@@ -321,6 +325,11 @@ public partial class MainWindow : Window
         this.appSettings = this.settingsStore.Load();
         ThemeManager.Apply(this.appSettings.Theme);
         this.SettingsView.LoadSettings(this.appSettings);
+        this.ClaudeSettingsView.Initialize(this.claudeUserSettingsStore);
+
+        // Claude's settings file is also edited elsewhere, often by the user switching to an
+        // editor and back.
+        this.Activated += (_, _) => this.RefreshClaudeSettings();
         this.SettingsView.UseShiftEnterForNewlineChanged += this.OnUseShiftEnterForNewlineChanged;
         this.SettingsView.DefaultRootFolderChanged += this.OnDefaultRootFolderChanged;
         this.SettingsView.UseWorktreeByDefaultChanged += this.OnUseWorktreeByDefaultChanged;
@@ -943,6 +952,11 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (this.currentRailSection == RailSection.Settings)
+        {
+            this.ClaudeSettingsView.CommitPendingEdit();
+        }
+
         this.currentRailSection = section;
 
         this.SessionsAccentBar.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
@@ -951,14 +965,16 @@ public partial class MainWindow : Window
         this.Tree.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.SessionSubPanelHost.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.ContextPanel.Visibility = section == RailSection.Context ? Visibility.Visible : Visibility.Collapsed;
+        this.SettingsPageList.Visibility = section == RailSection.Settings ? Visibility.Visible : Visibility.Collapsed;
         this.TabStripHost.Visibility = section == RailSection.Sessions ? Visibility.Visible : Visibility.Collapsed;
         this.UpdateSessionSubPanelSplitterVisibility();
 
-        // All three cleared unconditionally here - the branches below re-show whichever one
+        // All cleared unconditionally here - the branches below re-show whichever one
         // actually applies (RefreshContextPanelCanvas may re-show MarkdownEditor or SkillEditor;
-        // the Settings branch always shows SettingsView). None is otherwise toggled anywhere else.
+        // the Settings branch shows the selected settings page). None is otherwise toggled anywhere else.
         this.HideActiveDocumentEditors();
         this.SettingsView.Visibility = Visibility.Collapsed;
+        this.ClaudeSettingsView.Visibility = Visibility.Collapsed;
 
         if (section == RailSection.Context)
         {
@@ -976,11 +992,51 @@ public partial class MainWindow : Window
             this.HideActiveSessionPane();
             this.PlaceholderText.Visibility = Visibility.Collapsed;
             this.ErrorText.Visibility = Visibility.Collapsed;
-            this.SettingsView.Visibility = Visibility.Visible;
+            this.ShowSelectedSettingsPage();
         }
         else
         {
             this.RefreshSessionsCanvas();
+        }
+    }
+
+    private void OnSettingsPageSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        // Also raised by the list's initial selection, while the window is still being built.
+        if (this.currentRailSection != RailSection.Settings)
+        {
+            return;
+        }
+
+        this.ClaudeSettingsView.CommitPendingEdit();
+        this.ShowSelectedSettingsPage();
+    }
+
+    // SettingsPageList itself remembers the selected page while other sections are shown.
+    private void ShowSelectedSettingsPage()
+    {
+        var page = (SettingsPage)this.SettingsPageList.SelectedIndex;
+        this.SettingsView.Visibility = page == SettingsPage.MultiClod ? Visibility.Visible : Visibility.Collapsed;
+        this.ClaudeSettingsView.Visibility = page == SettingsPage.Claude ? Visibility.Visible : Visibility.Collapsed;
+        this.RefreshClaudeSettings();
+    }
+
+    // Both pages show something from Claude's settings file: the Multi-Clod page names the global
+    // permission mode its own setting can defer to.
+    private void RefreshClaudeSettings()
+    {
+        if (this.currentRailSection != RailSection.Settings)
+        {
+            return;
+        }
+
+        if ((SettingsPage)this.SettingsPageList.SelectedIndex == SettingsPage.Claude)
+        {
+            this.ClaudeSettingsView.Reload();
+        }
+        else
+        {
+            this.SettingsView.SetClaudeGlobalPermissionMode(this.claudeUserSettingsStore.Load());
         }
     }
 

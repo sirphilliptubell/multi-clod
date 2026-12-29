@@ -1,4 +1,7 @@
-# multi-clod
+# Multi-Clod
+
+Always write the app's name as "Multi-Clod" in docs, UI text and messages. Identifiers such as
+`MultiClod.App`, `~/.multi-clod`, `multi-clod://` and the repo URL keep their own spelling.
 
 See `LEXICON.md` for the domain vocabulary of how a Claude Code session is laid out on disk and
 watched for changes (Main Log, Subagents Directory, Subagent Transcript).
@@ -20,9 +23,12 @@ right-clicking a Skills/Output Styles heading to add a new one) opens
 instead - structured controls for the file's frontmatter on the left, the full frontmatter YAML
 and body markdown on the right; see https://code.claude.com/docs/en/skills.md and
 https://code.claude.com/docs/en/output-styles.md for the frontmatter fields/behavior those editors
-are modeling), and Settings (no
-tree/list panel - just a canvas of persisted toggles/fields, e.g. default root folder, git worktree
-usage, Claude permission mode, a default-on backup of the user-level `CLAUDE.md` and its `@import`
+are modeling), and Settings (a panel listing two pages, each shown in the canvas. The Claude page
+(`Settings\ClaudeSettingsView`) edits Claude Code's own user-level `settings.json`, which applies
+outside this app too, one key at a time via `ClaudeSettings\ClaudeUserSettingsStore`:
+`cleanupPeriodDays` and `permissions.defaultMode`. The Multi-Clod page (`Settings\SettingsView`)
+holds the app's own persisted toggles/fields, e.g. default root folder, git worktree usage, Claude
+permission mode, a default-on backup of the user-level `CLAUDE.md` and its `@import`
 tree (timestamped, deduplicated copies under `~/.multi-clod/backups/claude.md/`, taken at startup
 and on every content change, never pruned), an optional subscription start day that shows period-to-date
 cost by model family in a status strip across the top of the window, and app theme). Releases are packaged
@@ -51,6 +57,10 @@ different scratch directory instead (`MultiClodDataDirectory.Root`) when you wan
 one (its own `sessions.json`, hooks file and `debug-*.log`s) rather than the accumulated Debug
 data. Unset, behavior is unchanged.
 
+Neither of those isolates Claude's own files: a Debug build's Claude settings page edits the real
+`~/.claude/settings.json`. Set **`CLAUDE_CONFIG_DIR`** to a scratch directory too before changing
+anything on that page.
+
 Two gotchas when scripting this:
 
 - **Launch it detached** (PowerShell `Start-Process`), *not* as a backgrounded shell job. Under a
@@ -61,7 +71,7 @@ Two gotchas when scripting this:
   (filtering by path, per below) before launching another, or its logs will land in the old
   directory.
 
-**When checking for or stopping MultiClod processes, always filter by full path (or the window
+**When checking for or stopping Multi-Clod processes, always filter by full path (or the window
 title), never by bare process name** - e.g. `Get-Process | Where-Object { $_.Path -like
 '*bin\x64\Debug*' }`, not `Get-Process -Name MultiClod.App` or `Stop-Process -Name MultiClod.App`.
 Since both configurations share the same process name, a name-only match can hit a running Release

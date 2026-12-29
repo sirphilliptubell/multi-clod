@@ -1,0 +1,65 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+        Icons for the Settings section's page list (MainWindow.xaml's SettingsPageList): the rail's
+        gear with Claude burst(s) overlaid at the lower right - three for Multi-Clod, echoing
+        Assets/app.png, one for Claude. ControlTemplates rather than images so both follow the
+        theme. Each includes its own tile because the cutouts that separate the bursts from the
+        gear are simply painted in the tile's color.
+    -->
+
+    <!-- The rail's Sessions burst (six petals), drawn on a 24x24 canvas and scaled by its Control's size. -->
+    <ControlTemplate x:Key="ClaudeBurstTemplate" TargetType="Control">
+        <Viewbox>
+            <Canvas Width="24" Height="24">
+                <Canvas.Resources>
+                    <Style TargetType="Ellipse">
+                        <Setter Property="Width" Value="4" />
+                        <Setter Property="Height" Value="12" />
+                        <Setter Property="Fill" Value="{DynamicResource Theme.Brush.AccentCoral}" />
+                        <Setter Property="Canvas.Left" Value="10" />
+                        <Setter Property="Canvas.Top" Value="0" />
+                    </Style>
+                </Canvas.Resources>
+                <Ellipse />
+                <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="60" CenterX="2" CenterY="12" /></Ellipse.RenderTransform></Ellipse>
+                <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="120" CenterX="2" CenterY="12" /></Ellipse.RenderTransform></Ellipse>
+                <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="180" CenterX="2" CenterY="12" /></Ellipse.RenderTransform></Ellipse>
+                <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="240" CenterX="2" CenterY="12" /></Ellipse.RenderTransform></Ellipse>
+                <Ellipse><Ellipse.RenderTransform><RotateTransform Angle="300" CenterX="2" CenterY="12" /></Ellipse.RenderTransform></Ellipse>
+            </Canvas>
+        </Viewbox>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="SettingsGearTemplate" TargetType="Control">
+        <Rectangle Fill="{DynamicResource Theme.Brush.PrimaryForeground}">
+            <Rectangle.OpacityMask>
+                <ImageBrush ImageSource="/MultiClod.App;component/Assets/settings.png" />
+            </Rectangle.OpacityMask>
+        </Rectangle>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="MultiClodSettingsIconTemplate" TargetType="Control">
+        <Border Width="40" Height="40" CornerRadius="4" Background="{DynamicResource Theme.Brush.RailTileBackground}">
+            <Canvas Width="34" Height="34">
+                <Control Canvas.Left="0" Canvas.Top="0" Width="23" Height="23" Focusable="False" Template="{StaticResource SettingsGearTemplate}" />
+                <Ellipse Canvas.Left="21.5" Canvas.Top="10" Width="13" Height="13" Fill="{DynamicResource Theme.Brush.RailTileBackground}" />
+                <Ellipse Canvas.Left="11.5" Canvas.Top="16" Width="13" Height="13" Fill="{DynamicResource Theme.Brush.RailTileBackground}" />
+                <Ellipse Canvas.Left="21" Canvas.Top="21.5" Width="13" Height="13" Fill="{DynamicResource Theme.Brush.RailTileBackground}" />
+                <Control Canvas.Left="22.5" Canvas.Top="11" Width="11" Height="11" Focusable="False" Template="{StaticResource ClaudeBurstTemplate}" />
+                <Control Canvas.Left="12.5" Canvas.Top="17" Width="11" Height="11" Focusable="False" Template="{StaticResource ClaudeBurstTemplate}" />
+                <Control Canvas.Left="22" Canvas.Top="22.5" Width="11" Height="11" Focusable="False" Template="{StaticResource ClaudeBurstTemplate}" />
+            </Canvas>
+        </Border>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="ClaudeSettingsIconTemplate" TargetType="Control">
+        <Border Width="40" Height="40" CornerRadius="4" Background="{DynamicResource Theme.Brush.RailTileBackground}">
+            <Canvas Width="34" Height="34">
+                <Control Canvas.Left="0" Canvas.Top="0" Width="25" Height="25" Focusable="False" Template="{StaticResource SettingsGearTemplate}" />
+                <Ellipse Canvas.Left="13" Canvas.Top="13" Width="21" Height="21" Fill="{DynamicResource Theme.Brush.RailTileBackground}" />
+                <Control Canvas.Left="15" Canvas.Top="15" Width="18" Height="18" Focusable="False" Template="{StaticResource ClaudeBurstTemplate}" />
+            </Canvas>
+        </Border>
+    </ControlTemplate>
+</ResourceDictionary>

@@ -23,7 +23,7 @@ Right-click a folder (or the empty background inside one) in Windows Explorer an
 ## Install
 
 1. Install the [Claude Code CLI](https://code.claude.com/docs) and make sure `claude` runs from a
-   normal command prompt. multi-clod launches `claude` from your `PATH`; it does not bundle it.
+   normal command prompt. Multi-Clod launches `claude` from your `PATH`; it does not bundle it.
 2. Download `MultiClod.App-win-Setup.exe` from the
    [latest release](https://github.com/sirphilliptubell/multi-clod/releases/latest) and run it.
 
@@ -113,16 +113,20 @@ While the app is running it keeps a history of your user-level `CLAUDE.md` and e
 
 ## Settings
 
-The Settings page (gear icon in the rail) persists to `~/.multi-clod/settings.json`.
+The gear icon in the rail opens two pages of settings, listed in the panel beside it.
+
+### Multi-Clod page
+
+These apply only to Multi-Clod, and persist to `~/.multi-clod/settings.json`.
 
 - **Theme**: Dark, Dark (Low Contrast) or Light.
 - **Use Shift+Enter for newlines**: Shift+Enter inserts a newline in a session, instead of
   Ctrl+Enter.
 - **Default root folder**: the folder the Add Session form starts in.
-- **Default permission mode**: the `--permission-mode` a brand-new session starts in (Claude's
-  default, Manual, Auto, Accept edits, Plan, or Bypass permissions). Defaults to Claude's default,
-  which passes no flag, so Claude Code starts in whatever mode it would normally use. It does not
-  change sessions that have already been started.
+- **Default permission mode**: the `--permission-mode` a brand-new session starts in (Manual, Auto,
+  Accept edits, Plan, or Bypass permissions). The default is "Use Claude's global setting", which
+  passes no flag, so Claude Code starts in the mode set on the Claude page or its own built-in
+  default. It does not change sessions that have already been started.
 - **Show estimated costs**: the cost badges described above. On by default.
 - **Show costs since subscription start**: the period strip, plus the day of the month (1-31) your
   period starts on. Off by default, and needs "Show estimated costs" on.
@@ -141,6 +145,20 @@ The Settings page (gear icon in the rail) persists to `~/.multi-clod/settings.js
 - **Ctrl+Z triggers undo**: sends Claude Code's own undo shortcut (Ctrl+_) when you press Ctrl+Z in
   a session. On by default.
 - **Back up user CLAUDE.md**: the backups described above. On by default.
+
+### Claude page
+
+These apply everywhere you run Claude Code, not just in Multi-Clod. They are saved in Claude's own
+user-level settings file, `~/.claude/settings.json` (or under `CLAUDE_CONFIG_DIR` if you set it).
+
+- **Keep session history for** (`cleanupPeriodDays`): how many days Claude keeps session transcripts
+  before permanently deleting them. Pick 30, 60, 90, 180 or 365 days, enter a custom number, or
+  leave it at Claude's default (30 days). Shortening it asks for confirmation first.
+- **Default permission mode** (`permissions.defaultMode`): the mode new Claude sessions start in. A
+  project's own settings or managed settings can take precedence.
+
+Saving changes only the setting you edited. If the file isn't valid JSON, the page says so and
+leaves it alone.
 
 ## Sharing a session via multi-clod:// deeplinks
 
@@ -173,24 +191,26 @@ Where things live:
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `~/.multi-clod`                | The app's own data: the session tree (`sessions.json`), `settings.json`, window layout, `CLAUDE.md` backups, deeplink imports, the Explorer menu helper, and diagnostic logs. |
 | `~/.multi-clod-debug`          | The same, for Debug builds, so a Debug build never shares data with an installed copy.                                                                                        |
-| `~/.claude`                    | Claude Code's own data. multi-clod reads transcripts under `projects/`, and reads and edits your `CLAUDE.md`, skills and output styles when you use those editors.            |
+| `~/.claude`                    | Claude Code's own data. Multi-Clod reads transcripts under `projects/`, and reads and edits your `CLAUDE.md`, skills, output styles and `settings.json` when you use those editors or the Claude settings page. |
 | `%LOCALAPPDATA%\MultiClod.App` | The installed program.                                                                                                                                                        |
 | `HKCU` registry                | The Explorer context-menu entry and the `multi-clod://` protocol handler.                                                                                                     |
 
 What the app does with it:
 
 - Transcripts, costs and search results are all computed locally, by reading Claude Code's own log
-  files on your machine. multi-clod has no telemetry and no accounts, and does not upload your
+  files on your machine. Multi-Clod has no telemetry and no accounts, and does not upload your
   sessions or settings anywhere.
 - It writes a small cost cache file (`<name>.mc.json`) next to each transcript it has priced under
   `~/.claude/projects`. It does not modify the transcripts themselves.
 - Sessions it launches are passed an extra Claude Code settings file with hooks that report
-  activity back to the app (this drives the activity indicators). Your own
-  `~/.claude/settings.json` is not touched, and sessions started outside multi-clod are unaffected.
+  activity back to the app (this drives the activity indicators). Those hooks are not added to your
+  own `~/.claude/settings.json`, and sessions started outside Multi-Clod never see them.
+- It changes `~/.claude/settings.json` only when you change a setting on the
+  [Claude page](#claude-page) of Settings.
 - Each embedded session is the ordinary `claude` CLI and talks to Anthropic exactly as it would in
   any other terminal.
 
-Network requests made by multi-clod itself:
+Network requests made by Multi-Clod itself:
 
 - **Update checks** against this repo's GitHub Releases (installed builds only).
 - **Deeplink downloads**: opening a `multi-clod://` link with an `http(s)` source downloads that
@@ -225,10 +245,13 @@ Debug builds are kept apart from an installed copy: their window title ends in "
 ### Throwaway instances
 
 Set `MULTICLOD_DATA_DIR` to point one launch at a scratch data directory. That instance gets its own
-`sessions.json`, settings, hooks file and logs, and touches none of your real app data:
+`sessions.json`, settings, hooks file and logs, and touches none of your real app data. Set
+`CLAUDE_CONFIG_DIR` as well if you will change anything on the Claude settings page, which otherwise
+edits your real `~/.claude/settings.json`:
 
 ```powershell
 $env:MULTICLOD_DATA_DIR = "$env:TEMP\multi-clod-scratch"
+$env:CLAUDE_CONFIG_DIR = "$env:TEMP\multi-clod-scratch\claude"  # optional; also needs a fresh Claude login
 Start-Process src\MultiClod.App\bin\x64\Debug\net8.0-windows\MultiClod.App.exe
 ```
 
@@ -247,7 +270,7 @@ before opening a pull request. Behaviour contracts for some features live under
 [`openspec/specs`](openspec/specs), and [`LEXICON.md`](LEXICON.md) defines the vocabulary used for
 Claude Code's on-disk session layout.
 
-multi-clod is released under the [MIT License](LICENSE).
+Multi-Clod is released under the [MIT License](LICENSE).
 
 ## Publishing a release
 

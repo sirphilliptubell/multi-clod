@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 
@@ -12,6 +13,19 @@ internal static class WindowsExplorer
     public static void OpenAndSelect(string filePath)
     {
         Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"") { UseShellExecute = true });
+    }
+
+    // Opens a file in whatever program is associated with it, or shows it in Explorer if none is.
+    public static void OpenFile(string filePath)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true });
+        }
+        catch (Win32Exception)
+        {
+            OpenAndSelect(filePath);
+        }
     }
 
     public static void OpenFolder(string folder)
