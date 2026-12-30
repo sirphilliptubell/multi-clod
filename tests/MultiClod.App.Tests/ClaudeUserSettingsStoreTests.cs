@@ -70,6 +70,7 @@ public sealed class ClaudeUserSettingsStoreTests
     [Arguments("{ \"permissions\": \"plan\" }")]
     [Arguments("{ \"model\": \"a\", \"model\": \"b\" }")]
     [Arguments("{ \"permissions\": { \"defaultMode\": \"plan\", \"defaultMode\": \"auto\" } }")]
+    [Arguments("{ \"attribution\": { \"pr\": \"a\", \"pr\": \"b\" } }")]
     public async Task UnusableFile_ReportsErrorAndIsNeverWritten(string content)
     {
         using var scratch = new Scratch(content);
@@ -78,6 +79,8 @@ public sealed class ClaudeUserSettingsStoreTests
         await Assert.That(scratch.Store.SaveRetention(SessionRetention.FromDays(90))).IsNotNull();
         await Assert.That(scratch.Store.SaveDefaultPermissionMode("plan")).IsNotNull();
         await Assert.That(scratch.Store.SaveDefaultPermissionMode(null)).IsNotNull();
+        await Assert.That(scratch.Store.SaveValue("model", "\"opus\"")).IsNotNull();
+        await Assert.That(scratch.Store.SaveAttribution(ClaudeChoiceSetting.CommitCredit, "\"\"")).IsNotNull();
 
         await Assert.That(File.ReadAllText(scratch.FilePath)).IsEqualTo(content);
         await Assert.That(scratch.FileCount).IsEqualTo(1);
@@ -174,6 +177,51 @@ public sealed class ClaudeUserSettingsStoreTests
     }
 
     [Test]
+    public async Task Load_Values_KeepsTypesAndLeavesOutAbsentOnes()
+    {
+        using var scratch = new Scratch("""{ "model": "opus", "autoCompactEnabled": "yes", "language": null, "theme": "dark" }""");
+
+        var snapshot = scratch.Store.Load();
+
+        await Assert.That(snapshot.Error).IsNull();
+        await Assert.That(snapshot.GetValue("model")).IsEqualTo("\"opus\"");
+        await Assert.That(snapshot.GetValue("autoCompactEnabled")).IsEqualTo("\"yes\"");
+        await Assert.That(snapshot.GetValue("language")).IsEqualTo("null");
+        await Assert.That(snapshot.GetValue("outputStyle")).IsNull();
+        await Assert.That(snapshot.GetValue("theme")).IsNull();
+    }
+
+    [Test]
+    public async Task SaveValue_KeepsEverythingElseInOrder()
+    {
+        using var scratch = new Scratch("""{ "zeta": 1.0, "language": "x", "attribution": false, "alpha": null }""");
+
+        await Assert.That(scratch.Store.SaveValue("language", ClaudeSettingJson.FromText("日本語 & \"more\""))).IsNull();
+        await Assert.That(scratch.Store.SaveValue("autoMemoryEnabled", "false")).IsNull();
+
+        var root = JsonNode.Parse(File.ReadAllText(scratch.FilePath))!.AsObject();
+        await Assert.That(root.ToJsonString(new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+            .IsEqualTo("""{"zeta":1.0,"language":"日本語 & \"more\"","attribution":false,"alpha":null,"autoMemoryEnabled":false}""");
+        await Assert.That(ClaudeSettingJson.ToText(scratch.Store.Load().GetValue("language"))).IsEqualTo("日本語 & \"more\"");
+
+        await Assert.That(scratch.Store.SaveValue("language", null)).IsNull();
+        await Assert.That(scratch.Store.Load().GetValue("language")).IsNull();
+    }
+
+    [Test]
+    public async Task SaveValue_RemovingFromAMissingFile_CreatesNothing()
+    {
+        using var scratch = new Scratch();
+
+        await Assert.That(scratch.Store.SaveValue("model", null)).IsNull();
+        await Assert.That(scratch.Store.SaveAttribution(ClaudeChoiceSetting.CommitCredit, null)).IsNull();
+        await Assert.That(File.Exists(scratch.FilePath)).IsFalse();
+
+        await Assert.That(scratch.Store.SaveAttribution(ClaudeChoiceSetting.CommitCredit, "\"\"")).IsNull();
+        await Assert.That(scratch.Store.Load().Attribution.Resolve(ClaudeChoiceSetting.CommitCredit).Label).IsEqualTo("Off");
+    }
+
+    [Test]
     public async Task Save_ReadOnlyFile_ReportsErrorAndLeavesFileIntact()
     {
         const string Content = """{ "cleanupPeriodDays": 90 }""";
@@ -211,6 +259,49 @@ public sealed class ClaudeUserSettingsStoreTests
         await Assert.That(new FileInfo(scratch.FilePath).LinkTarget).IsNotNull();
         await Assert.That(File.ReadAllText(target)).Contains("90");
     }
+
+    [Test]
+    [Arguments("""{}""", null)]
+    [Arguments("""{ "permissions": {} }""", null)]
+    [Arguments("""{ "permissions": { "blockWritesOutsideWorkingDirectories": true } }""", "true")]
+    [Arguments("""{ "permissions": { "blockWritesOutsideWorkingDirectories": false } }""", "false")]
+    [Arguments("""{ "permissions": { "blockWritesOutsideWorkingDirectories": null } }""", "null")]
+    [Arguments("""{ "permissions": { "blockWritesOutsideWorkingDirectories": "yes" } }""", "\"yes\"")]
+    public async Task Load_BlockOutsideEdits(string content, string? expected)
+    {
+        using var scratch = new Scratch(content);
+
+        await Assert.That(scratch.Store.Load().BlockOutsideEdits).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task SaveBlockOutsideEdits_KeepsOtherPermissions()
+    {
+        const string Content = """{"permissions":{"allow":["Bash(ls)"],"defaultMode":"plan"},"model":"opus"}""";
+        using var scratch = new Scratch(Content);
+
+        await Assert.That(scratch.Store.SaveBlockOutsideEdits("true")).IsNull();
+        await Assert.That(Compact(scratch)).IsEqualTo(
+            """{"permissions":{"allow":["Bash(ls)"],"defaultMode":"plan","blockWritesOutsideWorkingDirectories":true},"model":"opus"}""");
+
+        await Assert.That(scratch.Store.SaveBlockOutsideEdits(null)).IsNull();
+        await Assert.That(Compact(scratch)).IsEqualTo(Content);
+    }
+
+    [Test]
+    public async Task SaveBlockOutsideEdits_CreatesAndRemovesPermissions()
+    {
+        using var scratch = new Scratch();
+
+        await Assert.That(scratch.Store.SaveBlockOutsideEdits("true")).IsNull();
+        await Assert.That(Compact(scratch)).IsEqualTo("""{"permissions":{"blockWritesOutsideWorkingDirectories":true}}""");
+
+        await Assert.That(scratch.Store.SaveBlockOutsideEdits(null)).IsNull();
+        await Assert.That(Compact(scratch)).IsEqualTo("{}");
+    }
+
+    private static string Compact(Scratch scratch) =>
+        System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(scratch.FilePath))!.ToJsonString();
 
     private sealed class Scratch : IDisposable
     {

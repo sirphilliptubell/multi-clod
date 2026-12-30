@@ -18,6 +18,7 @@ internal sealed class ClaudeUserSettingsStore
     private const string RetentionKey = "cleanupPeriodDays";
     private const string PermissionsKey = "permissions";
     private const string DefaultModeKey = "defaultMode";
+    private const string BlockOutsideEditsKey = "blockWritesOutsideWorkingDirectories";
 
     // Relaxed escaping so saving doesn't rewrite non-ASCII text, or the likes of & and > in hook
     // commands, as \u escapes. It's only unsafe for JSON embedded in HTML.
@@ -44,13 +45,20 @@ internal sealed class ClaudeUserSettingsStore
             return new ClaudeUserSettingsSnapshot { Error = error };
         }
 
+        var permissions = root[PermissionsKey] as JsonObject;
         return new ClaudeUserSettingsSnapshot
         {
             Retention = root.TryGetPropertyValue(RetentionKey, out var days) ? ParseRetention(days) : SessionRetention.Default,
-            DefaultPermissionMode = root[PermissionsKey] is JsonObject permissions
-                && permissions.TryGetPropertyValue(DefaultModeKey, out var mode)
-                    ? ToRawText(mode)
-                    : null,
+            DefaultPermissionMode = permissions?.TryGetPropertyValue(DefaultModeKey, out var mode) == true
+                ? ToRawText(mode)
+                : null,
+            BlockOutsideEdits = permissions?.TryGetPropertyValue(BlockOutsideEditsKey, out var block) == true
+                ? ClaudeSettingJson.FromNode(block)
+                : null,
+            Values = ClaudeChoiceSetting.TopLevelKeys
+                .Where(root.ContainsKey)
+                .ToDictionary(key => key, key => ClaudeSettingJson.FromNode(root[key])),
+            Attribution = ClaudeAttribution.Read(root),
         };
     }
 
@@ -78,14 +86,43 @@ internal sealed class ClaudeUserSettingsStore
     /// Null removes the setting, so Claude's built-in default applies. Returns null on success,
     /// otherwise why nothing was saved.
     /// </summary>
-    public string? SaveDefaultPermissionMode(string? mode)
+    public string? SaveDefaultPermissionMode(string? mode) =>
+        this.SavePermission(DefaultModeKey, mode is null ? null : ClaudeSettingJson.FromText(mode));
+
+    /// <summary>Like <see cref="SaveValue"/>, for permissions.blockWritesOutsideWorkingDirectories.</summary>
+    public string? SaveBlockOutsideEdits(string? json) => this.SavePermission(BlockOutsideEditsKey, json);
+
+    /// <summary>
+    /// Sets a top-level key to a JSON value (see <see cref="ClaudeSettingJson"/>), or removes it if
+    /// that's null. Returns null on success, otherwise why nothing was saved.
+    /// </summary>
+    public string? SaveValue(string key, string? json)
+    {
+        return this.Edit(root =>
+        {
+            if (json is null)
+            {
+                return root.Remove(key);
+            }
+
+            root[key] = JsonNode.Parse(json);
+            return true;
+        });
+    }
+
+    /// <summary>Like <see cref="SaveValue"/>, for one of the attribution settings.</summary>
+    public string? SaveAttribution(ClaudeChoiceSetting part, string? json) =>
+        this.Edit(root => ClaudeAttribution.Edit(root, part, json));
+
+    // Removes "permissions" too once nothing is left in it.
+    private string? SavePermission(string key, string? json)
     {
         return this.Edit(root =>
         {
             var permissions = root[PermissionsKey] as JsonObject;
-            if (mode is null)
+            if (json is null)
             {
-                if (permissions is null || !permissions.Remove(DefaultModeKey))
+                if (permissions is null || !permissions.Remove(key))
                 {
                     return false;
                 }
@@ -104,7 +141,7 @@ internal sealed class ClaudeUserSettingsStore
                 root[PermissionsKey] = permissions;
             }
 
-            permissions[DefaultModeKey] = mode;
+            permissions[key] = JsonNode.Parse(json);
             return true;
         });
     }
@@ -152,7 +189,7 @@ internal sealed class ClaudeUserSettingsStore
             }
 
             // Duplicate keys are only detected (as an ArgumentException) once an object is first
-            // looked into, so both objects this class edits are forced here.
+            // looked into, so every object this class edits is forced here.
             _ = root.Count;
             if (root.TryGetPropertyValue(PermissionsKey, out var permissions))
             {
@@ -163,6 +200,8 @@ internal sealed class ClaudeUserSettingsStore
 
                 _ = permissionsObject.Count;
             }
+
+            _ = (root[ClaudeAttribution.Key] as JsonObject)?.Count;
 
             return (root, text, null);
         }

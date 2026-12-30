@@ -114,22 +114,27 @@ While the app is running it keeps a history of your user-level `CLAUDE.md` and e
 ## Settings
 
 The gear icon in the rail opens two pages of settings, listed in the panel beside it.
+Each page has its own categories: select one to see its settings, or type in the search box above
+them (Ctrl+F) to find settings on that page by name, explanation or option. On the Claude page you
+can also search for a setting's name in the file, such as `cleanupPeriodDays`. Escape clears the
+search.
 
 ### Multi-Clod page
 
 These apply only to Multi-Clod, and persist to `~/.multi-clod/settings.json`.
 
-- **Theme**: Dark, Dark (Low Contrast) or Light.
-- **Use Shift+Enter for newlines**: Shift+Enter inserts a newline in a session, instead of
-  Ctrl+Enter.
-- **Default root folder**: the folder the Add Session form starts in.
-- **Default permission mode**: the `--permission-mode` a brand-new session starts in (Manual, Auto,
-  Accept edits, Plan, or Bypass permissions). The default is "Use Claude's global setting", which
-  passes no flag, so Claude Code starts in the mode set on the Claude page or its own built-in
-  default. It does not change sessions that have already been started.
-- **Show estimated costs**: the cost badges described above. On by default.
-- **Show costs since subscription start**: the period strip, plus the day of the month (1-31) your
-  period starts on. Off by default, and needs "Show estimated costs" on.
+- **Appearance**:
+  - **Theme**: Dark, Dark (Low Contrast) or Light.
+- **Sessions**:
+  - **Default root folder**: the folder the Add Session form starts in.
+  - **Default permission mode**: the `--permission-mode` a brand-new session starts in (Manual, Auto,
+    Accept edits, Plan, or Bypass permissions). The default is "Use Claude's global setting", which
+    passes no flag, so Claude Code starts in the mode set on the Claude page or its own built-in
+    default. It does not change sessions that have already been started.
+- **Costs**:
+  - **Show estimated costs**: the cost badges described above. On by default.
+  - **Show costs since subscription start**: the period strip, plus the day of the month (1-31) your
+    period starts on. Off by default, and needs "Show estimated costs" on.
 - **Worktrees**:
   - **Start new sessions with a git worktree** pre-checks that option in the Add Session form.
   - **Worktrees parent folder** puts new worktrees at `<folder>\<repo-name>.<worktree-name>`. Left
@@ -139,27 +144,63 @@ These apply only to Multi-Clod, and persist to `~/.multi-clod/settings.json`.
     worktree when the session is deleted. All three are on by default: a clean worktree is removed
     with its session, and one with uncommitted changes is not removed unless you override that for
     the session.
-- **Disable Mouse Copy**: stops Claude Code auto-copying a mouse selection to the clipboard. It
-  also disables scrolling and other mouse interaction inside the CLI. Off by default; applies to
-  sessions launched afterwards.
-- **Ctrl+Z triggers undo**: sends Claude Code's own undo shortcut (Ctrl+_) when you press Ctrl+Z in
-  a session. On by default.
-- **Back up user CLAUDE.md**: the backups described above. On by default.
-- **Trusted servers**: servers whose [deeplinks](#sharing-a-session-via-multi-clod-deeplinks) open
-  without asking first, such as `https://logs.example.com`, `http://intranet:8080` or
-  `\\fileserver`. Empty by default. The type, host and port must all match, so subdomains and other
-  ports need their own entry.
+- **Terminal**:
+  - **Use Shift+Enter for newlines**: Shift+Enter inserts a newline in a session, instead of
+    Ctrl+Enter.
+  - **Disable Mouse Copy**: stops Claude Code auto-copying a mouse selection to the clipboard. It
+    also disables scrolling and other mouse interaction inside the CLI. Off by default; applies to
+    sessions launched afterwards.
+  - **Ctrl+Z triggers undo**: sends Claude Code's own undo shortcut (Ctrl+_) when you press Ctrl+Z in
+    a session. On by default.
+- **Backups**:
+  - **Back up user CLAUDE.md**: the backups described above. On by default.
+- **Deeplinks**:
+  - **Trusted servers**: servers whose [deeplinks](#sharing-a-session-via-multi-clod-deeplinks) open
+    without asking first, such as `https://logs.example.com`, `http://intranet:8080` or
+    `\\fileserver`. Empty by default. The type, host and port must all match, so subdomains and other
+    ports need their own entry.
 
 ### Claude page
 
 These apply everywhere you run Claude Code, not just in Multi-Clod. They are saved in Claude's own
-user-level settings file, `~/.claude/settings.json` (or under `CLAUDE_CONFIG_DIR` if you set it).
+user-level settings file, `~/.claude/settings.json` (or under `CLAUDE_CONFIG_DIR` if you set it). A
+project's own settings, managed settings or environment variables can take precedence.
 
-- **Keep session history for** (`cleanupPeriodDays`): how many days Claude keeps session transcripts
-  before permanently deleting them. Pick 30, 60, 90, 180 or 365 days, enter a custom number, or
-  leave it at Claude's default (30 days). Shortening it asks for confirmation first.
-- **Default permission mode** (`permissions.defaultMode`): the mode new Claude sessions start in. A
-  project's own settings or managed settings can take precedence.
+- **Model and responses**:
+  - **Default model** (`model`): Opus, Sonnet, Haiku, Fable, Opus for planning with Sonnet for
+    execution, or a custom model name.
+  - **Response language** (`language`): any language name.
+  - **Output style** (`outputStyle`): one of Claude's built-in styles or your personal ones.
+  - **Show thinking summaries** (`showThinkingSummaries`).
+  - **Workflow size** (`workflowSizeGuideline`): how many agents Claude aims for in a workflow. A
+    guideline, not a limit.
+- **Display**:
+  - **Transcript view** (`viewMode`): the view sessions start in: default, verbose or focus.
+  - **Time format** (`timeFormat`): 12-hour, 24-hour or 24-hour UTC.
+  - **Prompt suggestions** (`promptSuggestionEnabled`) and **Tips while Claude works**
+    (`spinnerTipsEnabled`).
+- **Permissions**:
+  - **Default permission mode** (`permissions.defaultMode`): the mode new Claude sessions start in.
+  - **Block edits outside the project** (`permissions.blockWritesOutsideWorkingDirectories`): applies
+    to Claude's file editing tools in every permission mode, but not to shell commands. It also stops
+    Claude from creating or leaving worktrees itself; worktrees made by Multi-Clod still work.
+- **Memory and context**: **Auto memory** (`autoMemoryEnabled`), **Auto-compact**
+  (`autoCompactEnabled`), **File checkpoints** (`fileCheckpointingEnabled`), which `/rewind`
+  needs, and **Offer to clear context after planning** (`showClearContextOnPlanAccept`).
+- **Git** (`attribution`): whether Claude is credited in commits and in pull requests, and whether
+  cloud and Remote Control sessions add a link to the session.
+- **While you're away**: **Continue after a usage limit resets** (`autoContinueAtUsageLimit`), how
+  long Claude waits on **Unanswered questions** (`askUserQuestionTimeout`), **Session recap**
+  (`awaySummaryEnabled`), and **Remote Control at startup** (`remoteControlAtStartup`).
+- **Session history**:
+  - **Keep session history for** (`cleanupPeriodDays`): how many days Claude keeps session transcripts
+    before permanently deleting them. Pick 30, 60, 90, 180 or 365 days, enter a custom number, or
+    leave it at Claude's default (30 days). Shortening it asks for confirmation first.
+- **Updates**:
+  - **Update channel** (`autoUpdatesChannel`): latest or stable.
+
+Every setting has a default choice, which removes it from the file. Values the page doesn't
+recognize are shown and left alone until you pick something else.
 
 Saving changes only the setting you edited. If the file isn't valid JSON, the page says so and
 leaves it alone.

@@ -14,10 +14,11 @@ namespace MultiClod.App.Settings;
 
 /// <summary>
 /// Canvas content for the Settings section's Multi-Clod page (Claude's own settings are on
-/// ClaudeSettingsView): a plain list of toggles/fields, applied
+/// ClaudeSettingsView): toggles/fields in categories, applied
 /// immediately (no separate Save step, unlike MarkdownEditorView) - each one is just a persisted
 /// value, not an edit a user could accidentally lose. New settings are added here as more controls
-/// bound to AppSettings properties, same pattern as the ones below.
+/// bound to AppSettings properties, same pattern as the ones below, each in a SettingItem so that
+/// SettingsPageLayout can show it with its category and find it in a search.
 /// </summary>
 public partial class SettingsView : UserControl
 {
@@ -127,6 +128,11 @@ public partial class SettingsView : UserControl
     /// persists it, and reads it for each incoming deeplink.
     /// </summary>
     internal event EventHandler<IReadOnlyList<string>>? TrustedDeeplinkServersChanged;
+
+    internal void FocusSearch() => this.PageLayout.FocusSearch();
+
+    /// <summary>Called when the page is hidden, so it opens unfiltered the next time.</summary>
+    internal void ClearSearch() => this.PageLayout.ClearSearch();
 
     internal void LoadSettings(AppSettings settings)
     {
@@ -252,15 +258,14 @@ public partial class SettingsView : UserControl
         var requireCleanEnabled = this.DeleteWorktreesOnSessionDeleteToggle.IsChecked == true;
         var autoDeleteEnabled = requireCleanEnabled && this.RequireCleanWorktreesBeforeDeletionToggle.IsChecked == true;
 
-        SetRowEnabled(this.RequireCleanWorktreesRow, this.RequireCleanWorktreesDescription, requireCleanEnabled);
-        SetRowEnabled(this.AutoDeleteCleanWorktreesRow, this.AutoDeleteCleanWorktreesDescription, autoDeleteEnabled);
+        SetRowEnabled(this.RequireCleanWorktreesRow, requireCleanEnabled);
+        SetRowEnabled(this.AutoDeleteCleanWorktreesRow, autoDeleteEnabled);
     }
 
-    private static void SetRowEnabled(Panel row, TextBlock description, bool enabled)
+    private static void SetRowEnabled(SettingItem row, bool enabled)
     {
         row.IsEnabled = enabled;
         row.Opacity = enabled ? 1.0 : 0.5;
-        description.Opacity = enabled ? 1.0 : 0.5;
     }
 
     private void OnShiftEnterToggleClick(object sender, RoutedEventArgs e)
@@ -329,9 +334,7 @@ public partial class SettingsView : UserControl
 
     private void UpdateSubscriptionDayRow()
     {
-        var enabled = this.SubscriptionPeriodToggle.IsChecked == true;
-        this.SubscriptionDayRow.IsEnabled = enabled;
-        this.SubscriptionDayRow.Opacity = enabled ? 1.0 : 0.5;
+        SetRowEnabled(this.SubscriptionDayRow, this.SubscriptionPeriodToggle.IsChecked == true);
     }
 
     private void RaiseSubscriptionPeriodChanged()

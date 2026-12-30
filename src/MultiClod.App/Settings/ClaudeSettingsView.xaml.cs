@@ -1,10 +1,12 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
 using MultiClod.App.ClaudeSettings;
 using MultiClod.App.Native;
+using MultiClod.App.OutputStyles;
 
 namespace MultiClod.App.Settings;
 
@@ -16,7 +18,17 @@ namespace MultiClod.App.Settings;
 /// </summary>
 public partial class ClaudeSettingsView : UserControl
 {
+    // Reveals ModelField instead of being saved.
+    private static readonly ClaudeChoice CustomModel = new(null, "Custom...");
+
+    // Settings that need nothing beyond their row, which are all top-level keys.
+    private readonly IReadOnlyList<(ClaudeChoiceRow Row, ClaudeChoiceSetting Setting)> simpleRows;
+
+    private readonly IReadOnlyList<(ClaudeChoiceRow Row, ClaudeChoiceSetting Part)> attributionRows;
+
     private ClaudeUserSettingsStore? store;
+
+    private OutputStyleDiscoveryService? outputStyles;
 
     // Set while the controls are being filled in from the file, so that doesn't count as the user
     // choosing something.
@@ -36,21 +48,70 @@ public partial class ClaudeSettingsView : UserControl
     {
         this.InitializeComponent();
         this.CustomRetentionBox.TextChanged += this.OnCustomRetentionTextChanged;
+        this.PageLayout.HidingSettings += this.CommitPendingEdit;
+
+        this.simpleRows =
+        [
+            (this.ThinkingSummariesRow, ClaudeChoiceSetting.ThinkingSummaries),
+            (this.AutoMemoryRow, ClaudeChoiceSetting.AutoMemory),
+            (this.AutoCompactRow, ClaudeChoiceSetting.AutoCompact),
+            (this.FileCheckpointsRow, ClaudeChoiceSetting.FileCheckpoints),
+            (this.ContinueAtUsageLimitRow, ClaudeChoiceSetting.ContinueAtUsageLimit),
+            (this.QuestionTimeoutRow, ClaudeChoiceSetting.QuestionTimeout),
+            (this.UpdateChannelRow, ClaudeChoiceSetting.UpdateChannel),
+            (this.TranscriptViewRow, ClaudeChoiceSetting.TranscriptView),
+            (this.TimeFormatRow, ClaudeChoiceSetting.TimeFormat),
+            (this.PromptSuggestionsRow, ClaudeChoiceSetting.PromptSuggestions),
+            (this.TipsRow, ClaudeChoiceSetting.Tips),
+            (this.WorkflowSizeRow, ClaudeChoiceSetting.WorkflowSize),
+            (this.ClearContextAfterPlanRow, ClaudeChoiceSetting.ClearContextAfterPlan),
+            (this.SessionRecapRow, ClaudeChoiceSetting.SessionRecap),
+            (this.RemoteControlRow, ClaudeChoiceSetting.RemoteControl),
+        ];
+        foreach (var (row, setting) in this.simpleRows)
+        {
+            row.ChoicePicked += choice => this.SaveValue(setting.Key, choice.Json);
+        }
+
+        this.attributionRows =
+        [
+            (this.CommitCreditRow, ClaudeChoiceSetting.CommitCredit),
+            (this.PullRequestCreditRow, ClaudeChoiceSetting.PullRequestCredit),
+            (this.SessionLinkRow, ClaudeChoiceSetting.SessionLink),
+        ];
+        foreach (var (row, part) in this.attributionRows)
+        {
+            row.ChoicePicked += choice => this.Save(_ => this.store!.SaveAttribution(part, choice.Json));
+        }
+
+        this.BlockOutsideEditsRow.ChoicePicked += choice => this.Save(_ => this.store!.SaveBlockOutsideEdits(choice.Json));
+        this.OutputStyleRow.ChoicePicked += choice => this.SaveValue(ClaudeChoiceSetting.OutputStyleKey, choice.Json);
+        this.ModelRow.ChoicePicked += this.OnModelPicked;
+        this.ModelField.Committed += text => this.SaveValue(ClaudeChoiceSetting.Model.Key, ClaudeSettingJson.FromText(text));
+        this.ModelField.Abandoned += this.Reload;
+        this.LanguageField.Committed += text => this.SaveValue(
+            ClaudeChoiceSetting.Language.Key,
+            text.Length == 0 ? null : ClaudeSettingJson.FromText(text));
+        this.LanguageField.Abandoned += this.Reload;
     }
 
     internal void Initialize(ClaudeUserSettingsStore settingsStore)
     {
         this.store = settingsStore;
         this.FilePathText.Text = settingsStore.FilePath;
+
+        // The styles Claude finds are the ones next to the settings file it uses.
+        this.outputStyles = new OutputStyleDiscoveryService(
+            Path.Combine(Path.GetDirectoryName(settingsStore.FilePath)!, "output-styles"));
     }
 
     /// <summary>
-    /// Re-reads the file and shows what it says now. Does nothing while the user is part-way
-    /// through a change, so returning to the window doesn't discard what they typed.
+    /// Re-reads the file and shows what it says now. Fields the user is part-way through changing
+    /// are left alone, so returning to the window doesn't discard what they typed.
     /// </summary>
     internal void Reload()
     {
-        if (this.store is null || this.isSaving || this.hasPendingCustomRetention)
+        if (this.store is null || this.isSaving)
         {
             return;
         }
@@ -58,23 +119,36 @@ public partial class ClaudeSettingsView : UserControl
         this.Show(this.store.Load());
     }
 
+    internal void FocusSearch() => this.PageLayout.FocusSearch();
+
+    /// <summary>Called when the page is hidden, so it opens unfiltered the next time.</summary>
+    internal void ClearSearch() => this.PageLayout.ClearSearch();
+
     /// <summary>
-    /// Called before the page is hidden: leaving it also leaves the custom field, so a valid
-    /// number there is saved and anything else is dropped.
+    /// Called before the page or any of its settings are hidden: that also leaves any text field,
+    /// so valid input there is saved and anything else is dropped.
     /// </summary>
     internal void CommitPendingEdit()
     {
         this.CommitCustomRetention();
+        this.ModelField.Commit();
+        this.LanguageField.Commit();
+        if (!this.hasPendingCustomRetention && !this.ModelField.HasPendingEdit && !this.LanguageField.HasPendingEdit)
+        {
+            return;
+        }
+
         this.hasPendingCustomRetention = false;
+        this.ModelField.DiscardPendingEdit();
+        this.LanguageField.DiscardPendingEdit();
+        this.Reload();
     }
 
     private void Show(ClaudeUserSettingsSnapshot snapshot, string? saveError = null)
     {
         this.suppressChangeEvents = true;
-        this.hasPendingCustomRetention = false;
 
-        this.SettingsFields.IsEnabled = snapshot.Error is null;
-        this.SettingsFields.Opacity = snapshot.Error is null ? 1.0 : 0.5;
+        this.PageLayout.AreSettingsEnabled = snapshot.Error is null;
 
         var messages = new List<string>();
         if (saveError is not null)
@@ -95,10 +169,95 @@ public partial class ClaudeSettingsView : UserControl
         this.ErrorText.Text = string.Join(Environment.NewLine, messages);
         this.ErrorPanel.Visibility = messages.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        this.ShowRetention(snapshot);
+        if (!this.hasPendingCustomRetention)
+        {
+            this.ShowRetention(snapshot);
+        }
+
         this.ShowPermissionMode(snapshot);
         this.suppressChangeEvents = false;
+
+        this.ShowModel(snapshot);
+        this.ShowLanguage(snapshot);
+        var isUsable = snapshot.Error is null;
+        var outputStyle = ClaudeChoiceSetting.OutputStyle(this.ScanPersonalOutputStyles());
+        this.OutputStyleRow.Show(outputStyle.Choices, isUsable ? outputStyle.Resolve(snapshot.GetValue(outputStyle.Key)) : null);
+        var block = ClaudeChoiceSetting.BlockOutsideEdits;
+        this.BlockOutsideEditsRow.Show(block.Choices, isUsable ? block.Resolve(snapshot.BlockOutsideEdits) : null);
+        foreach (var (row, setting) in this.simpleRows)
+        {
+            row.Show(setting.Choices, isUsable ? setting.Resolve(snapshot.GetValue(setting.Key)) : null);
+        }
+
+        foreach (var (row, part) in this.attributionRows)
+        {
+            row.Show(part.Choices, isUsable ? snapshot.Attribution.Resolve(part) : null);
+        }
     }
+
+    private void ShowModel(ClaudeUserSettingsSnapshot snapshot)
+    {
+        if (this.ModelField.HasPendingEdit)
+        {
+            return;
+        }
+
+        var setting = ClaudeChoiceSetting.Model;
+        var json = snapshot.GetValue(setting.Key);
+        var selected = setting.Resolve(json);
+        var customText = string.Empty;
+        if (!setting.Choices.Contains(selected) && ClaudeSettingJson.ToText(json) is { Length: > 0 } text)
+        {
+            selected = CustomModel;
+            customText = text;
+        }
+
+        this.ModelRow.Show(setting.Choices.Append(CustomModel), snapshot.Error is null ? selected : null);
+        this.ModelField.Show(customText);
+        this.ModelField.Visibility = selected == CustomModel ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowLanguage(ClaudeUserSettingsSnapshot snapshot)
+    {
+        if (this.LanguageField.HasPendingEdit)
+        {
+            return;
+        }
+
+        var json = snapshot.GetValue(ClaudeChoiceSetting.Language.Key);
+        var text = ClaudeSettingJson.ToText(json);
+        this.LanguageField.Show(
+            text ?? string.Empty,
+            json is not null && text is null ? $"The file says {json}, which isn't recognized as a language." : null);
+    }
+
+    private IReadOnlyList<string> ScanPersonalOutputStyles()
+    {
+        try
+        {
+            return this.outputStyles?.ScanPersonalOutputStyles().Select(style => style.Name).ToList() ?? [];
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
+
+    private void OnModelPicked(ClaudeChoice choice)
+    {
+        if (choice == CustomModel)
+        {
+            this.ModelField.Visibility = Visibility.Visible;
+            this.ModelField.BeginEdit();
+            return;
+        }
+
+        this.ModelField.DiscardPendingEdit();
+        this.SaveValue(ClaudeChoiceSetting.Model.Key, choice.Json);
+    }
+
+    private void SaveValue(string key, string? json) =>
+        this.Save(current => current.GetValue(key) == json ? null : this.store!.SaveValue(key, json));
 
     private void ShowRetention(ClaudeUserSettingsSnapshot snapshot)
     {
@@ -233,6 +392,7 @@ public partial class ClaudeSettingsView : UserControl
         // back to showing what's in effect.
         if (!isExplicit && this.CustomRetentionBox.Text == this.initialCustomText)
         {
+            this.hasPendingCustomRetention = false;
             this.Show(this.store.Load());
             return;
         }
@@ -244,6 +404,7 @@ public partial class ClaudeSettingsView : UserControl
             return;
         }
 
+        this.hasPendingCustomRetention = false;
         this.SaveRetention(retention);
     }
 

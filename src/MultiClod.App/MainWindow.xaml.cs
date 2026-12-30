@@ -959,7 +959,7 @@ public partial class MainWindow : Window
 
         if (this.currentRailSection == RailSection.Settings)
         {
-            this.ClaudeSettingsView.CommitPendingEdit();
+            this.LeaveSettingsPages();
         }
 
         this.currentRailSection = section;
@@ -1013,8 +1013,15 @@ public partial class MainWindow : Window
             return;
         }
 
-        this.ClaudeSettingsView.CommitPendingEdit();
+        this.LeaveSettingsPages();
         this.ShowSelectedSettingsPage();
+    }
+
+    private void LeaveSettingsPages()
+    {
+        this.ClaudeSettingsView.CommitPendingEdit();
+        this.ClaudeSettingsView.ClearSearch();
+        this.SettingsView.ClearSearch();
     }
 
     // SettingsPageList itself remembers the selected page while other sections are shown.
@@ -2241,6 +2248,19 @@ public partial class MainWindow : Window
         else if (e.Key == Key.Y)
         {
             this.OnRedoShortcut();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.F && this.currentRailSection == RailSection.Settings)
+        {
+            if ((SettingsPage)this.SettingsPageList.SelectedIndex == SettingsPage.Claude)
+            {
+                this.ClaudeSettingsView.FocusSearch();
+            }
+            else
+            {
+                this.SettingsView.FocusSearch();
+            }
+
             e.Handled = true;
         }
     }

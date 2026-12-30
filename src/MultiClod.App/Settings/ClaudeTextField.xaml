@@ -1,0 +1,12 @@
+<UserControl x:Class="MultiClod.App.Settings.ClaudeTextField"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Focusable="False">
+    <StackPanel>
+        <WrapPanel>
+            <TextBox x:Name="Box" Width="220" TextChanged="OnTextChanged" KeyDown="OnKeyDown" LostFocus="OnLostFocus" />
+            <TextBlock Text="(press Enter to save)" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
+        </WrapPanel>
+        <TextBlock x:Name="MessageText" Foreground="{DynamicResource Theme.Brush.Error}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+    </StackPanel>
+</UserControl>

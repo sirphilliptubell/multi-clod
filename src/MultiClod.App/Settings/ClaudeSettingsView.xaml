@@ -1,6 +1,7 @@
 <UserControl x:Class="MultiClod.App.Settings.ClaudeSettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:MultiClod.App.Settings">
     <UserControl.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -8,40 +9,108 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-            <StackPanel Margin="24" MaxWidth="480" HorizontalAlignment="Left">
+    <local:SettingsPageLayout x:Name="PageLayout">
+        <local:SettingsPageLayout.Header>
+            <StackPanel>
                 <TextBlock Text="Claude Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
-                <TextBlock Text="These apply everywhere you run Claude Code, not just in Multi-Clod. They are saved in Claude's own settings file:"
-                           Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" />
-                <TextBlock x:Name="FilePathText" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,16" />
+                <TextBlock Text="These apply everywhere you run Claude Code, not just in Multi-Clod. A project's own settings, settings managed by your organization, or environment variables can take precedence. They are saved in Claude's own settings file:"
+                Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" />
+                <TextBlock x:Name="FilePathText" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0" />
 
-                <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" Margin="0,0,0,16">
+                <StackPanel x:Name="ErrorPanel" Visibility="Collapsed" Margin="0,12,0,0">
                     <TextBlock x:Name="ErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap" />
                     <Button x:Name="OpenFileButton" Content="Open file" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OnOpenFileClick" />
                 </StackPanel>
-
-                <StackPanel x:Name="SettingsFields">
-                    <TextBlock Text="Session history" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
-
-                    <TextBlock Text="Keep session history for" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-                    <ComboBox x:Name="RetentionCombo" HorizontalAlignment="Left" MinWidth="340" SelectionChanged="OnRetentionSelectionChanged" />
-                    <StackPanel x:Name="CustomRetentionRow" Orientation="Horizontal" Margin="0,8,0,0" Visibility="Collapsed">
-                        <TextBox x:Name="CustomRetentionBox" Width="80" KeyDown="OnCustomRetentionKeyDown" LostFocus="OnCustomRetentionLostFocus" />
-                        <TextBlock Text="days (press Enter to save)" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
-                    </StackPanel>
-                    <TextBlock x:Name="CustomRetentionError" Foreground="{DynamicResource Theme.Brush.Error}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
-                    <TextBlock Text="Claude permanently deletes session transcripts, and related data such as file history and plans, once they are older than this. A deleted session can no longer be resumed, including in Multi-Clod."
-                               Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
-
-                    <TextBlock Text="Permissions" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
-
-                    <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-                    <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="340" SelectionChanged="OnPermissionModeSelectionChanged" />
-                    <TextBlock Text="Which mode new Claude sessions start in. A project's own settings or settings managed by your organization can take precedence, and so can the default permission mode on the Multi-Clod page for sessions started in Multi-Clod."
-                               Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
             </StackPanel>
-        </ScrollViewer>
-    </Grid>
+        </local:SettingsPageLayout.Header>
+
+        <local:SettingsCategory Title="Model and responses">
+            <local:ClaudeChoiceRow x:Name="ModelRow" Keywords="model" Title="Default model"
+                                   Description="The model new sessions start with. You can still switch within a session.">
+                <local:ClaudeChoiceRow.Extra>
+                    <local:ClaudeTextField x:Name="ModelField" Label="Custom model name" BlankMessage="Enter a model name. Not saved." Margin="0,8,0,0" Visibility="Collapsed" />
+                </local:ClaudeChoiceRow.Extra>
+            </local:ClaudeChoiceRow>
+            <local:SettingItem Title="Response language" Keywords="language"
+                               Description="The language Claude responds in, such as Spanish or Japanese. Leave it blank for Claude's default. Claude doesn't check the name, so watch for typos.">
+                <local:ClaudeTextField x:Name="LanguageField" Label="Response language" />
+            </local:SettingItem>
+            <local:ClaudeChoiceRow x:Name="OutputStyleRow" Keywords="outputStyle" Title="Output style"
+                                   Description="Changes how Claude writes and works with you. A style you choose within Claude is saved for that project only, and takes precedence there." />
+            <local:ClaudeChoiceRow x:Name="ThinkingSummariesRow" Keywords="showThinkingSummaries" Title="Show thinking summaries"
+                                   Description="Lets you read a summary of Claude's thinking when you expand it with Ctrl+O. This doesn't change how much Claude thinks." />
+            <local:ClaudeChoiceRow x:Name="WorkflowSizeRow" Keywords="workflowSizeGuideline" Title="Workflow size"
+                                   Description="How many agents Claude aims for when it writes a workflow. This is a guideline for Claude, not a limit. It takes precedence over the size chosen in /config." />
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="Display">
+            <local:ClaudeChoiceRow x:Name="TranscriptViewRow" Keywords="viewMode" Title="Transcript view"
+                                   Description="The view sessions start in. Choosing one here overrides the view you last chose with /focus. In the terminal, the focus view needs the fullscreen renderer (/tui fullscreen)." />
+            <local:ClaudeChoiceRow x:Name="TimeFormatRow" Keywords="timeFormat" Title="Time format"
+                                   Description="How Claude writes times, such as when it finished a response." />
+            <local:ClaudeChoiceRow x:Name="PromptSuggestionsRow" Keywords="promptSuggestionEnabled" Title="Prompt suggestions"
+                                   Description="Shows a suggestion for your next prompt in gray in the input box." />
+            <local:ClaudeChoiceRow x:Name="TipsRow" Keywords="spinnerTipsEnabled" Title="Tips while Claude works"
+                                   Description="Shows short tips about Claude Code features while you wait." />
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="Permissions">
+            <local:SettingItem Title="Default permission mode" Keywords="permissions.defaultMode"
+                               Description="Which mode new Claude sessions start in. A project's own settings or settings managed by your organization can take precedence, and so can the default permission mode on the Multi-Clod page for sessions started in Multi-Clod.">
+                <ComboBox x:Name="PermissionModeCombo" SelectionChanged="OnPermissionModeSelectionChanged" />
+            </local:SettingItem>
+            <local:ClaudeChoiceRow x:Name="BlockOutsideEditsRow" Keywords="permissions.blockWritesOutsideWorkingDirectories" Title="Block edits outside the project"
+                                   Description="Stops Claude's file editing tools from changing files outside the project, in every permission mode. Shell commands are not covered. Claude can also no longer create or leave worktrees itself. After you turn this off, restart Claude for it to take effect." />
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="Memory and context">
+            <local:ClaudeChoiceRow x:Name="AutoMemoryRow" Keywords="autoMemoryEnabled" Title="Auto memory"
+                                   Description="Claude keeps its own notes about your projects and reads them in later sessions." />
+            <local:ClaudeChoiceRow x:Name="AutoCompactRow" Keywords="autoCompactEnabled" Title="Auto-compact"
+                                   Description="Claude summarizes the conversation when it is about to run out of context. When this is off, you can still use /compact." />
+            <local:ClaudeChoiceRow x:Name="FileCheckpointsRow" Keywords="fileCheckpointingEnabled" Title="File checkpoints"
+                                   Description="Claude takes snapshots of the files it edits, so that /rewind can restore them." />
+            <local:ClaudeChoiceRow x:Name="ClearContextAfterPlanRow" Keywords="showClearContextOnPlanAccept" Title="Offer to clear context after planning"
+                                   Description="When you approve a plan, adds an option to clear the conversation and start from the plan alone." />
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="Git">
+            <local:ClaudeChoiceRow x:Name="CommitCreditRow" Keywords="attribution.commit" Title="Credit Claude in commits"
+                                   Description="Adds a line naming Claude as co-author." />
+            <local:ClaudeChoiceRow x:Name="PullRequestCreditRow" Keywords="attribution.pr" Title="Credit Claude in pull requests"
+                                   Description="Adds a line to the description saying it was generated with Claude Code." />
+            <local:ClaudeChoiceRow x:Name="SessionLinkRow" Keywords="attribution.sessionUrl" Title="Include session link"
+                                   Description="Adds a claude.ai link to commits and pull requests made in cloud and Remote Control sessions." />
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="While you're away">
+            <local:ClaudeChoiceRow x:Name="ContinueAtUsageLimitRow" Keywords="autoContinueAtUsageLimit" Title="Continue after a usage limit resets"
+                                   Description="When a claude.ai usage limit stops a session, Claude waits and then carries on. The session has to stay open." />
+            <local:ClaudeChoiceRow x:Name="QuestionTimeoutRow" Keywords="askUserQuestionTimeout" Title="Unanswered questions"
+                                   Description="What Claude does when you don't answer one of its questions. If it continues, it uses whatever you had selected so far." />
+            <local:ClaudeChoiceRow x:Name="SessionRecapRow" Keywords="awaySummaryEnabled" Title="Session recap"
+                                   Description="Shows a one-line recap when you return to a session after a few minutes away." />
+            <local:ClaudeChoiceRow x:Name="RemoteControlRow" Keywords="remoteControlAtStartup" Title="Remote Control at startup"
+                                   Description="Connects each session to Remote Control when it starts, so you can continue it from another device. Connected sessions appear only in your own Claude account. Claude's default can depend on your organization." />
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="Session history">
+            <local:SettingItem Title="Keep session history for" Keywords="cleanupPeriodDays"
+                               Description="Claude permanently deletes session transcripts, and related data such as file history and plans, once they are older than this. A deleted session can no longer be resumed, including in Multi-Clod.">
+                <StackPanel>
+                    <ComboBox x:Name="RetentionCombo" AutomationProperties.Name="Keep session history for" SelectionChanged="OnRetentionSelectionChanged" />
+                    <WrapPanel x:Name="CustomRetentionRow" Margin="0,8,0,0" Visibility="Collapsed">
+                        <TextBox x:Name="CustomRetentionBox" Width="80" AutomationProperties.Name="Days to keep session history" KeyDown="OnCustomRetentionKeyDown" LostFocus="OnCustomRetentionLostFocus" />
+                        <TextBlock Text="days (press Enter to save)" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </WrapPanel>
+                    <TextBlock x:Name="CustomRetentionError" Foreground="{DynamicResource Theme.Brush.Error}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </local:SettingItem>
+        </local:SettingsCategory>
+
+        <local:SettingsCategory Title="Updates">
+            <local:ClaudeChoiceRow x:Name="UpdateChannelRow" Keywords="autoUpdatesChannel" Title="Update channel"
+                                   Description="Which releases Claude Code updates to. Stable is typically about a week old and skips releases with major regressions." />
+        </local:SettingsCategory>
+    </local:SettingsPageLayout>
 </UserControl>

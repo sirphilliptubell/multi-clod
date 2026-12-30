@@ -12,4 +12,17 @@ internal sealed record ClaudeUserSettingsSnapshot
 
     /// <summary>Raw permissions.defaultMode value; null when absent.</summary>
     public string? DefaultPermissionMode { get; init; }
+
+    /// <summary>JSON value of permissions.blockWritesOutsideWorkingDirectories; null when absent.</summary>
+    public string? BlockOutsideEdits { get; init; }
+
+    /// <summary>
+    /// The JSON values (see <see cref="ClaudeSettingJson"/>) of ClaudeChoiceSetting.TopLevelKeys,
+    /// without the absent ones.
+    /// </summary>
+    public IReadOnlyDictionary<string, string> Values { get; init; } = new Dictionary<string, string>();
+
+    public ClaudeAttribution Attribution { get; init; } = new();
+
+    public string? GetValue(string key) => this.Values.GetValueOrDefault(key);
 }

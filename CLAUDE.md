@@ -23,10 +23,15 @@ right-clicking a Skills/Output Styles heading to add a new one) opens
 instead - structured controls for the file's frontmatter on the left, the full frontmatter YAML
 and body markdown on the right; see https://code.claude.com/docs/en/skills.md and
 https://code.claude.com/docs/en/output-styles.md for the frontmatter fields/behavior those editors
-are modeling), and Settings (a panel listing two pages, each shown in the canvas. The Claude page
+are modeling), and Settings (a panel listing two pages, each shown in the canvas in the
+same layout, `Settings\SettingsPageLayout`: categories beside the selected one's settings, under a
+search box. A new setting goes in a `SettingItem` inside a `SettingsCategory` in the page's XAML,
+which is all it takes to be searchable. The Claude page
 (`Settings\ClaudeSettingsView`) edits Claude Code's own user-level `settings.json`, which applies
 outside this app too, one key at a time via `ClaudeSettings\ClaudeUserSettingsStore`:
-`cleanupPeriodDays` and `permissions.defaultMode`. The Multi-Clod page (`Settings\SettingsView`)
+`cleanupPeriodDays`, `permissions.defaultMode`, `model`, `language`, `outputStyle`, `attribution`
+and a set of on/off and fixed-choice settings declared in `ClaudeSettings\ClaudeChoiceSetting`. The
+Multi-Clod page (`Settings\SettingsView`)
 holds the app's own persisted toggles/fields, e.g. default root folder, git worktree usage, Claude
 permission mode, a default-on backup of the user-level `CLAUDE.md` and its `@import`
 tree (timestamped, deduplicated copies under `~/.multi-clod/backups/claude.md/`, taken at startup

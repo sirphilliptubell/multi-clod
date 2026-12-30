@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:local="clr-namespace:MultiClod.App.Settings"
              mc:Ignorable="d">
     <UserControl.Resources>
         <ResourceDictionary>
@@ -14,200 +15,174 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
-    <Grid Background="{DynamicResource Theme.Brush.WindowBackground}">
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24" MaxWidth="480" HorizontalAlignment="Left">
-            <TextBlock Text="Multi-Clod Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
-            <TextBlock Text="These apply only to Multi-Clod. Claude sessions you start anywhere else are unaffected."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,16" />
-
-            <TextBlock Text="Appearance" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
-
-            <TextBlock Text="Theme" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,6" />
-            <RadioButton x:Name="DarkThemeRadio" GroupName="Theme" Content="Dark" Checked="OnThemeRadioChecked" />
-            <RadioButton x:Name="DarkLowContrastThemeRadio" GroupName="Theme" Content="Dark (Low Contrast)" Checked="OnThemeRadioChecked" />
-            <RadioButton x:Name="LightThemeRadio" GroupName="Theme" Content="Light" Checked="OnThemeRadioChecked" Margin="0,0,0,16" />
-
-            <TextBlock Text="General" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,0,0,8" />
-
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="ShiftEnterToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnShiftEnterToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Use Shift+Enter for newlines" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
+    <local:SettingsPageLayout x:Name="PageLayout">
+        <local:SettingsPageLayout.Header>
+            <StackPanel>
+                <TextBlock Text="Multi-Clod Settings" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" FontSize="18" FontWeight="Bold" Margin="0,0,0,4" />
+                <TextBlock Text="These apply only to Multi-Clod. Claude sessions you start anywhere else are unaffected."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" />
             </StackPanel>
-            <TextBlock Text="When on, Shift+Enter inserts a newline in a session instead of Ctrl+Enter."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+        </local:SettingsPageLayout.Header>
 
-            <TextBlock Text="Sessions" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+        <local:SettingsCategory Title="Appearance">
+            <local:SettingItem Title="Theme">
+                <StackPanel>
+                    <RadioButton x:Name="DarkThemeRadio" GroupName="Theme" Content="Dark" Checked="OnThemeRadioChecked" />
+                    <RadioButton x:Name="DarkLowContrastThemeRadio" GroupName="Theme" Content="Dark (Low Contrast)" Checked="OnThemeRadioChecked" />
+                    <RadioButton x:Name="LightThemeRadio" GroupName="Theme" Content="Light" Checked="OnThemeRadioChecked" />
+                </StackPanel>
+            </local:SettingItem>
+        </local:SettingsCategory>
 
-            <TextBlock Text="Default root folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="DefaultRootFolderBox" Grid.Column="0" IsReadOnly="True" />
-                <Button Grid.Column="1" Content="Browse..." Click="OnBrowseDefaultRootFolderClick" Margin="8,0,0,0" />
-            </Grid>
-            <TextBlock Text="New sessions default to this folder (see Add Session's form)."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+        <local:SettingsCategory Title="Sessions">
+            <local:SettingItem Title="Default root folder"
+                               Description="New sessions default to this folder (see Add Session's form).">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="DefaultRootFolderBox" Grid.Column="0" IsReadOnly="True" />
+                    <Button Grid.Column="1" Content="Browse..." Click="OnBrowseDefaultRootFolderClick" Margin="8,0,0,0" />
+                </Grid>
+            </local:SettingItem>
 
-            <TextBlock Text="Default permission mode" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <ComboBox x:Name="PermissionModeCombo" HorizontalAlignment="Left" MinWidth="440"
-                      SelectionChanged="OnPermissionModeSelectionChanged">
-                <!-- Content also names the current global value - see SetClaudeGlobalPermissionMode. -->
-                <ComboBoxItem x:Name="ClaudeDefaultModeItem" Tag="ClaudeDefault" Content="Use Claude's global setting" />
-                <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
-                <ComboBoxItem Tag="Auto" Content="Auto (classifier decides what needs approval)" />
-                <ComboBoxItem Tag="AcceptEdits" Content="Accept edits automatically" />
-                <ComboBoxItem Tag="Plan" Content="Plan mode (research only, no changes)" />
-                <ComboBoxItem Tag="BypassPermissions" Content="Bypass permissions (no prompts at all)" />
-            </ComboBox>
-            <TextBlock Text="Which mode a brand-new session's claude process starts in (same modes Shift+Tab cycles through inside a session). Anything but the first option overrides the global setting on the Claude page. Only applies to sessions launched after this is changed."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+            <local:SettingItem Title="Default permission mode"
+                               Description="Which mode a brand-new session's claude process starts in (same modes Shift+Tab cycles through inside a session). Anything but the first option overrides the global setting on the Claude page. Only applies to sessions launched after this is changed.">
+                <ComboBox x:Name="PermissionModeCombo" SelectionChanged="OnPermissionModeSelectionChanged">
+                    <!-- Content also names the current global value - see SetClaudeGlobalPermissionMode. -->
+                    <ComboBoxItem x:Name="ClaudeDefaultModeItem" Tag="ClaudeDefault" Content="Use Claude's global setting" />
+                    <ComboBoxItem Tag="Manual" Content="Manual (ask before every action)" />
+                    <ComboBoxItem Tag="Auto" Content="Auto (classifier decides what needs approval)" />
+                    <ComboBoxItem Tag="AcceptEdits" Content="Accept edits automatically" />
+                    <ComboBoxItem Tag="Plan" Content="Plan mode (research only, no changes)" />
+                    <ComboBoxItem Tag="BypassPermissions" Content="Bypass permissions (no prompts at all)" />
+                </ComboBox>
+            </local:SettingItem>
+        </local:SettingsCategory>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="ShowCostsToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnShowCostsToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Show estimated costs" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+        <local:SettingsCategory Title="Costs">
+            <local:SettingItem x:Name="ShowCostsSetting" IsInline="True" Title="Show estimated costs"
+                               Description="Shows estimated Claude API cost next to session names, in the Session Log window, and per transcript entry.">
+                <ToggleButton x:Name="ShowCostsToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnShowCostsToggleClick" />
+            </local:SettingItem>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="SubscriptionPeriodToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnSubscriptionPeriodToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Show costs since subscription start" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Shows a strip at the top of the window with estimated cost (total and per model family) since your subscription's monthly start day, to compare against your plan. Resets at local midnight on that day; only counts sessions in this app. Needs &quot;Show estimated costs&quot; on."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,6" />
-            <StackPanel x:Name="SubscriptionDayRow" Orientation="Horizontal" Margin="52,0,0,16">
-                <TextBlock Text="Starts on day" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <ComboBox x:Name="SubscriptionDayCombo" MinWidth="70" SelectionChanged="OnSubscriptionDaySelectionChanged" />
-                <TextBlock Text="of the month" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
-            </StackPanel>
+            <local:SettingItem x:Name="SubscriptionPeriodSetting" IsInline="True" DependsOn="ShowCostsSetting" Title="Show costs since subscription start"
+                               Description="Shows a strip at the top of the window with estimated cost (total and per model family) since your subscription's monthly start day, to compare against your plan. Resets at local midnight on that day; only counts sessions in this app. Needs &quot;Show estimated costs&quot; on.">
+                <ToggleButton x:Name="SubscriptionPeriodToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnSubscriptionPeriodToggleClick" />
+            </local:SettingItem>
 
-            <TextBlock Text="Worktrees" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,4,0,8" />
+            <local:SettingItem x:Name="SubscriptionDayRow" DependsOn="SubscriptionPeriodSetting" Margin="52,0,0,16" Title="Subscription start day">
+                <WrapPanel>
+                    <TextBlock Text="Starts on day" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                    <ComboBox x:Name="SubscriptionDayCombo" MinWidth="70" AutomationProperties.Name="Subscription start day" SelectionChanged="OnSubscriptionDaySelectionChanged" />
+                    <TextBlock Text="of the month" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </WrapPanel>
+            </local:SettingItem>
+        </local:SettingsCategory>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnWorktreeToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Start new sessions with a git worktree" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+        <local:SettingsCategory Title="Worktrees">
+            <local:SettingItem IsInline="True" Title="Start new sessions with a git worktree"
+                               Description="Pre-checks &quot;Create a git worktree&quot; in the Add Session form - still editable per session.">
+                <ToggleButton x:Name="WorktreeToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnWorktreeToggleClick" />
+            </local:SettingItem>
 
-            <TextBlock Text="Worktrees parent folder" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="WorktreesRootFolderBox" Grid.Column="0" IsReadOnly="True" />
-                <Button Grid.Column="1" Content="Browse..." Click="OnBrowseWorktreesRootFolderClick" Margin="8,0,0,0" />
-                <Button Grid.Column="2" Content="Clear" Click="OnClearWorktreesRootFolderClick" Margin="8,0,0,0" />
-            </Grid>
-            <TextBlock Text="New worktrees are created at &lt;folder&gt;\&lt;repo-name&gt;.&lt;worktree-name&gt;. Empty = a &lt;repo&gt;.worktrees folder next to each repo."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,16" />
+            <local:SettingItem Title="Worktrees parent folder"
+                               Description="New worktrees are created at &lt;folder&gt;\&lt;repo-name&gt;.&lt;worktree-name&gt;. Empty = a &lt;repo&gt;.worktrees folder next to each repo.">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="WorktreesRootFolderBox" Grid.Column="0" IsReadOnly="True" />
+                    <Button Grid.Column="1" Content="Browse..." Click="OnBrowseWorktreesRootFolderClick" Margin="8,0,0,0" />
+                    <Button Grid.Column="2" Content="Clear" Click="OnClearWorktreesRootFolderClick" Margin="8,0,0,0" />
+                </Grid>
+            </local:SettingItem>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnDeleteWorktreesOnSessionDeleteToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Delete worktrees when sessions are deleted" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="When deleting a session whose folder is a git worktree, also removes that worktree from disk (still confirmable/overridable per session)."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+            <local:SettingItem x:Name="DeleteWorktreesSetting" IsInline="True" Title="Delete worktrees when sessions are deleted"
+                               Description="When deleting a session whose folder is a git worktree, also removes that worktree from disk (still confirmable/overridable per session).">
+                <ToggleButton x:Name="DeleteWorktreesOnSessionDeleteToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnDeleteWorktreesOnSessionDeleteToggleClick" />
+            </local:SettingItem>
 
-            <!-- Indented under DeleteWorktreesOnSessionDeleteToggle - IsEnabled/Opacity kept in sync
-                 with it (and, transitively, AutoDeleteCleanWorktreesRow below) by
-                 UpdateWorktreeSettingsCascade rather than collapsing it, so a persisted "on" value
-                 survives toggling the parent off and back on instead of resetting. -->
-            <StackPanel x:Name="RequireCleanWorktreesRow" Orientation="Horizontal" Margin="24,0,0,4">
-                <ToggleButton x:Name="RequireCleanWorktreesBeforeDeletionToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnRequireCleanWorktreesBeforeDeletionToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Require clean worktrees before deletion" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock x:Name="RequireCleanWorktreesDescription"
-                       Text="Refuses to delete a worktree (or lets the dialog's checkbox be checked) while it or a submodule has uncommitted changes, unless overridden per session."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="76,0,0,16" />
+            <!-- Each of the next two is only available while the one before it is on. They're greyed
+                 out otherwise (see UpdateWorktreeSettingsCascade) rather than collapsed, so a
+                 persisted "on" value survives toggling the parent off and back on. -->
+            <local:SettingItem x:Name="RequireCleanWorktreesRow" IsInline="True" DependsOn="DeleteWorktreesSetting" Margin="24,0,0,16" Title="Require clean worktrees before deletion"
+                               Description="Refuses to delete a worktree (or lets the dialog's checkbox be checked) while it or a submodule has uncommitted changes, unless overridden per session.">
+                <ToggleButton x:Name="RequireCleanWorktreesBeforeDeletionToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnRequireCleanWorktreesBeforeDeletionToggleClick" />
+            </local:SettingItem>
 
-            <StackPanel x:Name="AutoDeleteCleanWorktreesRow" Orientation="Horizontal" Margin="48,0,0,4">
-                <ToggleButton x:Name="AutoDeleteCleanWorktreesToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnAutoDeleteCleanWorktreesToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Automatically delete clean worktrees without confirming" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" TextWrapping="Wrap" />
-            </StackPanel>
-            <TextBlock x:Name="AutoDeleteCleanWorktreesDescription"
-                       Text="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="100,0,0,0" />
+            <local:SettingItem x:Name="AutoDeleteCleanWorktreesRow" IsInline="True" DependsOn="RequireCleanWorktreesRow" Margin="48,0,0,16" Title="Automatically delete clean worktrees without confirming"
+                               Description="Skips the delete-worktree confirmation dialog entirely when it (and every submodule) is already clean at delete time.">
+                <ToggleButton x:Name="AutoDeleteCleanWorktreesToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnAutoDeleteCleanWorktreesToggleClick" />
+            </local:SettingItem>
+        </local:SettingsCategory>
 
-            <TextBlock Text="Terminal" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+        <local:SettingsCategory Title="Terminal">
+            <local:SettingItem IsInline="True" Title="Use Shift+Enter for newlines"
+                               Description="When on, Shift+Enter inserts a newline in a session instead of Ctrl+Enter.">
+                <ToggleButton x:Name="ShiftEnterToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnShiftEnterToggleClick" />
+            </local:SettingItem>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="DisableMouseCopyToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnDisableMouseCopyToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Disable Mouse Copy" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="When on, dragging/double-clicking only highlights text instead of auto-copying it, so Ctrl+C is the only thing that touches the clipboard - but it also disables scrolling and other mouse clicks inside the CLI, since Claude Code can't tell those apart from selection once mouse-reporting is off. Only applies to sessions launched after this is changed."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,16" />
+            <local:SettingItem IsInline="True" Title="Disable Mouse Copy"
+                               Description="When on, dragging/double-clicking only highlights text instead of auto-copying it, so Ctrl+C is the only thing that touches the clipboard - but it also disables scrolling and other mouse clicks inside the CLI, since Claude Code can't tell those apart from selection once mouse-reporting is off. Only applies to sessions launched after this is changed.">
+                <ToggleButton x:Name="DisableMouseCopyToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnDisableMouseCopyToggleClick" />
+            </local:SettingItem>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="RemapCtrlZForUndoToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnRemapCtrlZForUndoToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Ctrl+Z triggers undo" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Claude Code's CLI reserves Ctrl+Z for Unix process-suspend and binds its own undo to Ctrl+_/Ctrl+Shift+- instead, so plain Ctrl+Z does nothing there. When on, Ctrl+Z sends Ctrl+_'s byte instead, so undo works without needing to learn a different shortcut. Applies to already-running sessions immediately."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+            <local:SettingItem IsInline="True" Title="Ctrl+Z triggers undo"
+                               Description="Claude Code's CLI reserves Ctrl+Z for Unix process-suspend and binds its own undo to Ctrl+_/Ctrl+Shift+- instead, so plain Ctrl+Z does nothing there. When on, Ctrl+Z sends Ctrl+_'s byte instead, so undo works without needing to learn a different shortcut. Applies to already-running sessions immediately.">
+                <ToggleButton x:Name="RemapCtrlZForUndoToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnRemapCtrlZForUndoToggleClick" />
+            </local:SettingItem>
+        </local:SettingsCategory>
 
-            <TextBlock Text="Backups" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+        <local:SettingsCategory Title="Backups">
+            <local:SettingItem IsInline="True" Title="Back up user CLAUDE.md"
+                               Description="Saves a timestamped copy of your user-level CLAUDE.md (and the files it @imports) to ~/.multi-clod/backups/claude.md whenever its content changes, and once at startup. Identical content is never saved twice, and old copies are never deleted.">
+                <ToggleButton x:Name="BackUpClaudeMdToggle" Style="{StaticResource ToggleSwitchStyle}" Click="OnBackUpClaudeMdToggleClick" />
+            </local:SettingItem>
+        </local:SettingsCategory>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-                <ToggleButton x:Name="BackUpClaudeMdToggle" Style="{StaticResource ToggleSwitchStyle}"
-                              Click="OnBackUpClaudeMdToggleClick" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <TextBlock Text="Back up user CLAUDE.md" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" VerticalAlignment="Center" />
-            </StackPanel>
-            <TextBlock Text="Saves a timestamped copy of your user-level CLAUDE.md (and the files it @imports) to ~/.multi-clod/backups/claude.md whenever its content changes, and once at startup. Identical content is never saved twice, and old copies are never deleted."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+        <local:SettingsCategory Title="Deeplinks">
+            <local:SettingItem Title="Trusted servers"
+                               Description="For example https://logs.example.com, http://intranet:8080 or \\fileserver. Subdomains and other ports need their own entry.">
+                <StackPanel>
+                    <TextBlock Text="Links to session logs on these servers open without asking you first. Trust covers everything on a server, no matter who put it there. Anything sent over http:// can be altered on the way."
+                    Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
 
-            <TextBlock Text="Deeplinks" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+                    <TextBlock x:Name="NoTrustedServersText" Text="None, so every link asks first."
+                    Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" Margin="0,0,0,8" />
+                    <ItemsControl x:Name="TrustedServersList" Focusable="False" Margin="0,0,0,4">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Mode=OneTime}" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}"
+                                               TextWrapping="Wrap" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1" Content="Remove" Tag="{Binding Mode=OneTime}" Click="OnRemoveTrustedServerClick" Margin="8,0,0,0"
+                                            AutomationProperties.Name="{Binding Mode=OneTime, StringFormat='Remove {0}'}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
 
-            <TextBlock Text="Trusted servers" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
-            <TextBlock Text="Links to session logs on these servers open without asking you first. Trust covers everything on a server, no matter who put it there. Anything sent over http:// can be altered on the way."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
-
-            <TextBlock x:Name="NoTrustedServersText" Text="None, so every link asks first."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" Margin="0,0,0,8" />
-            <ItemsControl x:Name="TrustedServersList" Focusable="False" Margin="0,0,0,4">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Grid Margin="0,0,0,4">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="{Binding Mode=OneTime}" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}"
-                                       TextWrapping="Wrap" VerticalAlignment="Center" />
-                            <Button Grid.Column="1" Content="Remove" Tag="{Binding Mode=OneTime}" Click="OnRemoveTrustedServerClick" Margin="8,0,0,0"
-                                    AutomationProperties.Name="{Binding Mode=OneTime, StringFormat='Remove {0}'}" />
-                        </Grid>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="NewTrustedServerBox" Grid.Column="0" KeyDown="OnNewTrustedServerKeyDown"
-                         AutomationProperties.Name="Server to trust" />
-                <Button Grid.Column="1" Content="Add" Click="OnAddTrustedServerClick" Margin="8,0,0,0" />
-            </Grid>
-            <TextBlock x:Name="TrustedServerErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap"
-                       Margin="0,4,0,0" Visibility="Collapsed" />
-            <TextBlock Text="For example https://logs.example.com, http://intranet:8080 or \\fileserver. Subdomains and other ports need their own entry."
-                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
-        </StackPanel>
-        </ScrollViewer>
-    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="NewTrustedServerBox" Grid.Column="0" KeyDown="OnNewTrustedServerKeyDown"
+                                 AutomationProperties.Name="Server to trust" />
+                        <Button Grid.Column="1" Content="Add" Click="OnAddTrustedServerClick" Margin="8,0,0,0" />
+                    </Grid>
+                    <TextBlock x:Name="TrustedServerErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap"
+                    Margin="0,4,0,0" Visibility="Collapsed" />
+                </StackPanel>
+            </local:SettingItem>
+        </local:SettingsCategory>
+    </local:SettingsPageLayout>
 </UserControl>
