@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Net.Http;
 
 namespace MultiClod.App.Deeplink;
@@ -8,43 +9,55 @@ namespace MultiClod.App.Deeplink;
 /// read directly - no network) into a local file so SafeZipExtractor can open it as a zip. Enforces
 /// MaxSourceBytes against both any advertised size (Content-Length / FileInfo.Length) and the
 /// actual byte count read, so a response/file that lies about (or omits) its size can't bypass it.
+/// Redirects are followed by hand: each new server needs its own approval before it is contacted,
+/// or a trusted server that redirects anywhere would bypass the user's trusted list.
 /// </summary>
 internal static class DeeplinkSourceFetcher
 {
     private const long MaxSourceBytes = 200L * 1024 * 1024;
     private const int CopyBufferSize = 81920;
+    private const int MaxRedirects = 10;
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromMinutes(2);
 
     // A single static instance avoids per-request socket exhaustion (standard HttpClient guidance)
     // - this is the only HTTP call site in the app.
-    private static readonly HttpClient HttpClient = new() { Timeout = RequestTimeout };
+    private static readonly HttpClient SharedHttpClient = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = RequestTimeout };
 
+    /// <summary>
+    /// <paramref name="source"/> must already be approved. <paramref name="approveRedirect"/> is asked
+    /// about each further server; refusing throws <see cref="DeeplinkDeclinedException"/>.
+    /// <paramref name="httpClient"/> is for tests, and must not follow redirects itself.
+    /// </summary>
     public static async Task FetchToFileAsync(
-        string source,
+        DeeplinkSource source,
         string destinationFilePath,
+        Func<DeeplinkSource, Task<bool>> approveRedirect,
         IProgress<DeeplinkFetchProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        HttpClient? httpClient = null)
     {
-        if (Uri.TryCreate(source, UriKind.Absolute, out var uri)
-            && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps))
+        if (source.Kind == DeeplinkSourceKind.Web)
         {
-            await FetchHttpAsync(uri, destinationFilePath, progress, cancellationToken);
+            await FetchHttpAsync(httpClient ?? SharedHttpClient, source, destinationFilePath, approveRedirect, progress, cancellationToken);
         }
         else
         {
-            FetchLocal(source, destinationFilePath, progress);
+            FetchLocal(source.Address, destinationFilePath, progress);
         }
     }
 
     private static async Task FetchHttpAsync(
-        Uri uri,
+        HttpClient httpClient,
+        DeeplinkSource source,
         string destinationFilePath,
+        Func<DeeplinkSource, Task<bool>> approveRedirect,
         IProgress<DeeplinkFetchProgress>? progress,
         CancellationToken cancellationToken)
     {
+        var uri = source.WebUri!;
         try
         {
-            using var response = await HttpClient.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            using var response = await SendFollowingRedirectsAsync(httpClient, source, approveRedirect, cancellationToken);
             response.EnsureSuccessStatusCode();
 
             var totalBytes = response.Content.Headers.ContentLength;
@@ -81,6 +94,65 @@ internal static class DeeplinkSourceFetcher
         {
             throw new DeeplinkImportException($"Timed out downloading the session from {uri}.", ex);
         }
+    }
+
+    private static async Task<HttpResponseMessage> SendFollowingRedirectsAsync(
+        HttpClient httpClient,
+        DeeplinkSource source,
+        Func<DeeplinkSource, Task<bool>> approveRedirect,
+        CancellationToken cancellationToken)
+    {
+        var approvedServers = new HashSet<TrustedServer> { source.Server! };
+        var current = source;
+
+        for (var redirects = 0; redirects <= MaxRedirects; redirects++)
+        {
+            var response = await httpClient.GetAsync(current.WebUri, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            if (!IsRedirect(response.StatusCode) || response.Headers.Location is not { } location)
+            {
+                return response;
+            }
+
+            response.Dispose();
+
+            var next = ResolveRedirect(current, location);
+            if (!approvedServers.Contains(next.Server!))
+            {
+                if (!await approveRedirect(next))
+                {
+                    throw new DeeplinkDeclinedException();
+                }
+
+                approvedServers.Add(next.Server!);
+            }
+
+            current = next;
+        }
+
+        throw new DeeplinkImportException($"{source.Address} redirected too many times (max {MaxRedirects}).");
+    }
+
+    private static bool IsRedirect(HttpStatusCode statusCode) => statusCode
+        is HttpStatusCode.MovedPermanently
+        or HttpStatusCode.Found
+        or HttpStatusCode.SeeOther
+        or HttpStatusCode.TemporaryRedirect
+        or HttpStatusCode.PermanentRedirect;
+
+    private static DeeplinkSource ResolveRedirect(DeeplinkSource current, Uri location)
+    {
+        if (!Uri.TryCreate(current.WebUri, location, out var target) || DeeplinkSource.FromWebUri(target) is not { } next)
+        {
+            throw new DeeplinkImportException($"{current.Server} redirected to something that isn't a web address.");
+        }
+
+        if (current.Server!.Kind == TrustedServerKind.Https && next.Server!.Kind == TrustedServerKind.Http)
+        {
+            throw new DeeplinkImportException(
+                $"{current.Server} redirected to an insecure address ({next.Server}). Multi-Clod doesn't follow redirects from https:// to http://.");
+        }
+
+        return next;
     }
 
     private static void FetchLocal(string source, string destinationFilePath, IProgress<DeeplinkFetchProgress>? progress)

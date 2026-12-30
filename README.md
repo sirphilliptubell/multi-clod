@@ -145,6 +145,10 @@ These apply only to Multi-Clod, and persist to `~/.multi-clod/settings.json`.
 - **Ctrl+Z triggers undo**: sends Claude Code's own undo shortcut (Ctrl+_) when you press Ctrl+Z in
   a session. On by default.
 - **Back up user CLAUDE.md**: the backups described above. On by default.
+- **Trusted servers**: servers whose [deeplinks](#sharing-a-session-via-multi-clod-deeplinks) open
+  without asking first, such as `https://logs.example.com`, `http://intranet:8080` or
+  `\\fileserver`. Empty by default. The type, host and port must all match, so subdomains and other
+  ports need their own entry.
 
 ### Claude page
 
@@ -167,9 +171,15 @@ running copy of) the app and imports a shared Claude Code session transcript. `<
 percent-encoded) can be an `http://`/`https://` URL, a UNC path, or a local file path pointing at a
 zip.
 
+Before contacting a server or reading a file, the app shows where the link points and asks whether
+you trust it. Tick **Always trust this server** to skip the question for that server from then on, or
+manage the list under Trusted servers on the [Multi-Clod page](#multi-clod-page) of Settings. A
+download that redirects to a different server asks about that one too, and links to local files always
+ask.
+
 > [!WARNING]
-> The download starts immediately, with no confirmation prompt. Any web page can present a
-> `multi-clod://` link, so only click links from sources you trust.
+> Any web page can present a `multi-clod://` link, so only open links from sources you trust. Opening
+> a network path (`\\server\share`) can make Windows send your sign-in details to that server.
 
 The zip should contain one or more top-level `<sessionId>.jsonl` transcripts, each with an optional
 `<sessionId>/subagents/*.jsonl` folder alongside it. Anything else in the zip - other `.json`,
@@ -181,7 +191,8 @@ The import opens read-only in its own window, entirely separate from the app's o
 `~/.multi-clod/deeplink-imports/` and are cleared on the next app launch.
 
 The `multi-clod://` protocol registers itself (`HKCU\Software\Classes\multi-clod`) automatically the
-first time the app runs.
+first time the app runs. Debug builds register `multi-clod-debug://` instead, and each build only
+accepts its own.
 
 ## Data and privacy
 
@@ -214,7 +225,7 @@ Network requests made by Multi-Clod itself:
 
 - **Update checks** against this repo's GitHub Releases (installed builds only).
 - **Deeplink downloads**: opening a `multi-clod://` link with an `http(s)` source downloads that
-  URL. See the warning [above](#sharing-a-session-via-multi-clod-deeplinks).
+  URL, once you confirm it or if you already trust its server. See the warning [above](#sharing-a-session-via-multi-clod-deeplinks).
 - A markdown file that references a remote image may cause that image to be fetched when the file
   is rendered.
 

@@ -1,9 +1,12 @@
 using System;
+using System.Collections.ObjectModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Microsoft.Win32;
 using MultiClod.App.ClaudeSettings;
+using MultiClod.App.Deeplink;
 using MultiClod.App.Persistence;
 using MultiClod.App.Theming;
 
@@ -22,9 +25,14 @@ public partial class SettingsView : UserControl
     // the *Changed events below as if the user had just changed something.
     private bool suppressChangeEvents;
 
+    // Edited in place rather than replaced: given a new list, WPF stops reporting the unchanged
+    // rows to screen readers.
+    private readonly ObservableCollection<string> trustedServers = new();
+
     public SettingsView()
     {
         this.InitializeComponent();
+        this.TrustedServersList.ItemsSource = this.trustedServers;
     }
 
     /// <summary>
@@ -114,6 +122,12 @@ public partial class SettingsView : UserControl
     /// </summary>
     internal event EventHandler<bool>? AutoDeleteCleanWorktreesChanged;
 
+    /// <summary>
+    /// Raised with the whole new list when the user adds or removes a trusted server - MainWindow
+    /// persists it, and reads it for each incoming deeplink.
+    /// </summary>
+    internal event EventHandler<IReadOnlyList<string>>? TrustedDeeplinkServersChanged;
+
     internal void LoadSettings(AppSettings settings)
     {
         this.suppressChangeEvents = true;
@@ -152,7 +166,64 @@ public partial class SettingsView : UserControl
 
         this.GetThemeRadio(settings.Theme).IsChecked = true;
         this.UpdateWorktreeSettingsCascade();
+        this.ShowTrustedDeeplinkServers(settings.TrustedDeeplinkServers);
         this.suppressChangeEvents = false;
+    }
+
+    /// <summary>
+    /// Also called on its own when the deeplink trust prompt adds a server, so leaves whatever the
+    /// user is typing alone.
+    /// </summary>
+    internal void ShowTrustedDeeplinkServers(IReadOnlyList<string> servers)
+    {
+        foreach (var removed in this.trustedServers.Except(servers).ToList())
+        {
+            this.trustedServers.Remove(removed);
+        }
+
+        foreach (var added in servers.Except(this.trustedServers).ToList())
+        {
+            this.trustedServers.Add(added);
+        }
+
+        this.NoTrustedServersText.Visibility = servers.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnAddTrustedServerClick(object sender, RoutedEventArgs e) => this.AddTrustedServer();
+
+    private void OnNewTrustedServerKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            this.AddTrustedServer();
+        }
+    }
+
+    private void AddTrustedServer()
+    {
+        if (TrustedServer.TryParse(this.NewTrustedServerBox.Text) is not { } server)
+        {
+            this.TrustedServerErrorText.Text = @"Enter a server that starts with https://, http:// or \\. Wildcards and local folders can't be trusted.";
+            this.TrustedServerErrorText.Visibility = Visibility.Visible;
+            return;
+        }
+
+        this.TrustedServerErrorText.Visibility = Visibility.Collapsed;
+        this.NewTrustedServerBox.Clear();
+        this.ChangeTrustedServers(TrustedServerList.Add(this.trustedServers.ToList(), server));
+    }
+
+    private void OnRemoveTrustedServerClick(object sender, RoutedEventArgs e)
+    {
+        var removed = (string)((Button)sender).Tag;
+        this.ChangeTrustedServers(this.trustedServers.Where(entry => entry != removed).ToList());
+    }
+
+    private void ChangeTrustedServers(IReadOnlyList<string> servers)
+    {
+        this.ShowTrustedDeeplinkServers(servers);
+        this.TrustedDeeplinkServersChanged?.Invoke(this, servers);
     }
 
     /// <summary>

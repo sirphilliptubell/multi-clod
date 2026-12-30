@@ -131,4 +131,19 @@ public sealed record AppSettings
     /// anyway is just friction.
     /// </summary>
     public bool AutoDeleteCleanWorktrees { get; init; } = true;
+
+    private readonly IReadOnlyList<string> trustedDeeplinkServers = [];
+
+    /// <summary>
+    /// Servers whose deeplinks open without asking first, as "https://host", "http://host:8080" or
+    /// "\\host" - see Deeplink\TrustedServer for the exact matching rule. Empty by default. An entry
+    /// that isn't a valid server trusts nothing (Deeplink\TrustedServerList).
+    /// </summary>
+    public IReadOnlyList<string> TrustedDeeplinkServers
+    {
+        get => this.trustedDeeplinkServers;
+
+        // A hand-edited settings.json can hold an explicit null, for the list or for an entry.
+        init => this.trustedDeeplinkServers = value?.Where(entry => entry is not null).ToList() ?? [];
+    }
 }

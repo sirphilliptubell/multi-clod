@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net.Http;
 
 namespace MultiClod.App.Deeplink;
 
@@ -12,10 +13,12 @@ namespace MultiClod.App.Deeplink;
 internal static class DeeplinkImportCoordinator
 {
     public static async Task<ClassifiedImportContents> ImportAsync(
-        string source,
+        DeeplinkSource source,
         string importDirectory,
+        Func<DeeplinkSource, Task<bool>> approveRedirect,
         IProgress<DeeplinkFetchProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        HttpClient? httpClient = null)
     {
         var contentDirectory = DeeplinkImportStorage.GetContentDirectory(importDirectory);
         var markerPath = DeeplinkImportStorage.GetCompleteMarkerPath(importDirectory);
@@ -27,7 +30,7 @@ internal static class DeeplinkImportCoordinator
             var zipPath = DeeplinkImportStorage.GetTempZipPath(importDirectory);
             try
             {
-                await DeeplinkSourceFetcher.FetchToFileAsync(source, zipPath, progress, cancellationToken);
+                await DeeplinkSourceFetcher.FetchToFileAsync(source, zipPath, approveRedirect, progress, cancellationToken, httpClient);
                 SafeZipExtractor.Extract(zipPath, contentDirectory);
                 await File.WriteAllTextAsync(markerPath, DateTime.UtcNow.ToString("O"), cancellationToken);
             }

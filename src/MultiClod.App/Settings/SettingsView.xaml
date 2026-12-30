@@ -168,6 +168,45 @@
             </StackPanel>
             <TextBlock Text="Saves a timestamped copy of your user-level CLAUDE.md (and the files it @imports) to ~/.multi-clod/backups/claude.md whenever its content changes, and once at startup. Identical content is never saved twice, and old copies are never deleted."
                        Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="52,0,0,0" />
+
+            <TextBlock Text="Deeplinks" Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="12" FontWeight="Bold" Margin="0,20,0,8" />
+
+            <TextBlock Text="Trusted servers" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}" Margin="0,0,0,4" />
+            <TextBlock Text="Links to session logs on these servers open without asking you first. Trust covers everything on a server, no matter who put it there. Anything sent over http:// can be altered on the way."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+            <TextBlock x:Name="NoTrustedServersText" Text="None, so every link asks first."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" Margin="0,0,0,8" />
+            <ItemsControl x:Name="TrustedServersList" Focusable="False" Margin="0,0,0,4">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Grid Margin="0,0,0,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="{Binding Mode=OneTime}" Foreground="{DynamicResource Theme.Brush.PrimaryForeground}"
+                                       TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" Content="Remove" Tag="{Binding Mode=OneTime}" Click="OnRemoveTrustedServerClick" Margin="8,0,0,0"
+                                    AutomationProperties.Name="{Binding Mode=OneTime, StringFormat='Remove {0}'}" />
+                        </Grid>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="NewTrustedServerBox" Grid.Column="0" KeyDown="OnNewTrustedServerKeyDown"
+                         AutomationProperties.Name="Server to trust" />
+                <Button Grid.Column="1" Content="Add" Click="OnAddTrustedServerClick" Margin="8,0,0,0" />
+            </Grid>
+            <TextBlock x:Name="TrustedServerErrorText" Foreground="{DynamicResource Theme.Brush.Error}" TextWrapping="Wrap"
+                       Margin="0,4,0,0" Visibility="Collapsed" />
+            <TextBlock Text="For example https://logs.example.com, http://intranet:8080 or \\fileserver. Subdomains and other ports need their own entry."
+                       Foreground="{DynamicResource Theme.Brush.SecondaryForeground}" FontSize="11" TextWrapping="Wrap" Margin="0,4,0,0" />
         </StackPanel>
         </ScrollViewer>
     </Grid>

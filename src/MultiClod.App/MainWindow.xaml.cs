@@ -52,6 +52,7 @@ public partial class MainWindow : Window
     private readonly UndoRedoShortcutHook undoRedoHook;
     private readonly SessionLogWindowRegistry sessionLogWindows = new();
     private readonly DeeplinkImportWindowRegistry deeplinkWindows = new();
+    private readonly DeeplinkRequestQueue deeplinkRequests;
 
     // Covers Move/Delete/Rename on the tree - see the three call sites below. In-memory only, not
     // persisted, so history is lost on restart same as any other unsaved UI state.
@@ -324,6 +325,9 @@ public partial class MainWindow : Window
         this.settingsStore = new AppSettingsStore();
         this.appSettings = this.settingsStore.Load();
         ThemeManager.Apply(this.appSettings.Theme);
+        this.deeplinkRequests = new DeeplinkRequestQueue(
+            server => TrustedServerList.Contains(this.appSettings.TrustedDeeplinkServers, server),
+            this.PromptForDeeplinkTrustAsync);
         this.SettingsView.LoadSettings(this.appSettings);
         this.ClaudeSettingsView.Initialize(this.claudeUserSettingsStore);
 
@@ -344,6 +348,7 @@ public partial class MainWindow : Window
         this.SettingsView.DeleteWorktreesOnSessionDeleteChanged += this.OnDeleteWorktreesOnSessionDeleteChanged;
         this.SettingsView.RequireCleanWorktreesBeforeDeletionChanged += this.OnRequireCleanWorktreesBeforeDeletionChanged;
         this.SettingsView.AutoDeleteCleanWorktreesChanged += this.OnAutoDeleteCleanWorktreesChanged;
+        this.SettingsView.TrustedDeeplinkServersChanged += this.OnTrustedDeeplinkServersChanged;
 
         // Only trigger for a save that came from the Context tree (see
         // OnMarkdownEditorDocumentSaved) - saving a Skill doesn't need the Context tree rebuilt.
@@ -1122,6 +1127,9 @@ public partial class MainWindow : Window
             }
         }
     }
+
+    private void OnTrustedDeeplinkServersChanged(object? sender, IReadOnlyList<string> servers) =>
+        this.PersistSetting(s => s with { TrustedDeeplinkServers = servers });
 
     private void OnBackUpClaudeMdChanged(object? sender, bool backUpClaudeMd)
     {
@@ -2541,6 +2549,8 @@ public partial class MainWindow : Window
     // window goes through here.
     private bool? ShowModal(Window dialog)
     {
+        // Restored rather than cleared: a deeplink's trust prompt can open on top of another dialog.
+        var wasModalDialogOpen = this.isModalDialogOpen;
         this.isModalDialogOpen = true;
         try
         {
@@ -2548,7 +2558,7 @@ public partial class MainWindow : Window
         }
         finally
         {
-            this.isModalDialogOpen = false;
+            this.isModalDialogOpen = wasModalDialogOpen;
         }
     }
 
@@ -2984,39 +2994,93 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// Fetches/extracts/classifies a deeplinked session zip and opens it in a read-only
-    /// DeeplinkImportWindow - see Deeplink/DeeplinkImportCoordinator. Re-triggering a source that
-    /// already has a window open just focuses it instead of re-running the whole pipeline.
+    /// Opens a deeplinked session zip once the user trusts where it comes from - see
+    /// Deeplink/DeeplinkRequestQueue. Re-triggering a source that already has a window open just
+    /// focuses it instead of re-running the whole pipeline.
     /// </summary>
-    private async void HandleDeeplinkRequest(string source)
+    private async void HandleDeeplinkRequest(string rawSource)
     {
-        var key = DeeplinkSourceKey.Normalize(source);
-        if (this.deeplinkWindows.TryFocus(key))
+        if (DeeplinkSource.TryParse(rawSource) is not { } source)
+        {
+            var displayText = DeeplinkSource.ToDisplayText(rawSource);
+            var errorWindow = new DeeplinkProgressWindow(displayText) { Owner = this };
+            errorWindow.ShowError(displayText, @"Links can only open an http:// or https:// address, a \\server\share path or a full local path.");
+            errorWindow.Show();
+            return;
+        }
+
+        if (this.deeplinkWindows.TryFocus(DeeplinkSourceKey.Normalize(source)))
         {
             return;
         }
 
-        var progressWindow = new DeeplinkProgressWindow(source) { Owner = this };
+        await this.deeplinkRequests.RunAsync(source, approveRedirect => this.ImportDeeplinkAsync(source, approveRedirect));
+    }
+
+    /// <summary>
+    /// Posted rather than shown directly: a link that starts the app is delivered while this window
+    /// is still loading, and a modal dialog there would hold up the rest of its startup.
+    /// </summary>
+    private Task<bool> PromptForDeeplinkTrustAsync(DeeplinkSource source, DeeplinkSource? redirectedFrom) =>
+        this.Dispatcher.InvokeAsync(
+            () =>
+            {
+                // The window can close while a prompt waits its turn.
+                if (!this.IsLoaded)
+                {
+                    return false;
+                }
+
+                var dialog = new DeeplinkTrustDialog(source, redirectedFrom) { Owner = this };
+                if (this.ShowModal(dialog) != true)
+                {
+                    return false;
+                }
+
+                if (dialog.AlwaysTrust && source.Server is { } server)
+                {
+                    var servers = TrustedServerList.Add(this.appSettings.TrustedDeeplinkServers, server);
+                    this.PersistSetting(s => s with { TrustedDeeplinkServers = servers });
+                    this.SettingsView.ShowTrustedDeeplinkServers(servers);
+                }
+
+                return true;
+            },
+            DispatcherPriority.Background).Task;
+
+    /// <summary>
+    /// Fetches/extracts/classifies an approved session zip and opens it in a read-only
+    /// DeeplinkImportWindow - see Deeplink/DeeplinkImportCoordinator.
+    /// </summary>
+    private async Task ImportDeeplinkAsync(DeeplinkSource source, Func<DeeplinkSource, Task<bool>> approveRedirect)
+    {
+        var key = DeeplinkSourceKey.Normalize(source);
+        var displayText = DeeplinkSource.ToDisplayText(source.Address);
+        var progressWindow = new DeeplinkProgressWindow(displayText) { Owner = this };
         progressWindow.Show();
 
         try
         {
             var importDirectory = DeeplinkImportStorage.GetImportDirectory(key);
-            var contents = await DeeplinkImportCoordinator.ImportAsync(source, importDirectory, progressWindow, CancellationToken.None);
+            var contents = await DeeplinkImportCoordinator.ImportAsync(source, importDirectory, approveRedirect, progressWindow, CancellationToken.None);
 
             progressWindow.Close();
 
-            var window = new DeeplinkImportWindow(source, contents) { Owner = this };
+            var window = new DeeplinkImportWindow(displayText, contents) { Owner = this };
             this.deeplinkWindows.Register(key, window);
             window.Show();
         }
+        catch (DeeplinkDeclinedException)
+        {
+            progressWindow.Close();
+        }
         catch (DeeplinkImportException ex)
         {
-            progressWindow.ShowError(source, ex.Message);
+            progressWindow.ShowError(displayText, ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            progressWindow.ShowError(source, ex.Message);
+            progressWindow.ShowError(displayText, ex.Message);
         }
     }
 

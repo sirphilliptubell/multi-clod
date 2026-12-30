@@ -31,7 +31,8 @@ holds the app's own persisted toggles/fields, e.g. default root folder, git work
 permission mode, a default-on backup of the user-level `CLAUDE.md` and its `@import`
 tree (timestamped, deduplicated copies under `~/.multi-clod/backups/claude.md/`, taken at startup
 and on every content change, never pruned), an optional subscription start day that shows period-to-date
-cost by model family in a status strip across the top of the window, and app theme). Releases are packaged
+cost by model family in a status strip across the top of the window, the servers whose deeplinks
+open without a trust prompt, and app theme). Releases are packaged
 with Velopack (`vpk`) and published as GitHub Releases on this repo (via
 `.github/workflows/release.yml`, triggered by pushing a `vX.Y.Z` tag); running instances auto-update
 from there.
@@ -47,6 +48,10 @@ of `App.Main`'s own statements run). They're distinguished by **output folder** 
 installed Release copy at `%LOCALAPPDATA%\MultiClod.App\current\MultiClod.App.exe`. A running
 Debug build's window also gets a `" (Debug)"` title suffix and a visible border
 (`MainWindow.xaml.cs`, `#if DEBUG`).
+
+Each build also registers its own link scheme (`Deeplink\DeeplinkProtocol.cs`): Release owns
+`multi-clod://` and Debug owns `multi-clod-debug://`. Neither accepts the other's links, so test
+deeplinks in a Debug build with `multi-clod-debug://open-session-log?url=<source>`.
 
 ### Driving a throwaway instance for manual testing
 

@@ -8,6 +8,50 @@ namespace MultiClod.App.Tests;
 public sealed class AppSettingsStoreTests
 {
     [Test]
+    [Arguments(null, "")]
+    [Arguments("{ \"showCosts\": false }", "")]
+    [Arguments("{ \"trustedDeeplinkServers\": null }", "")]
+    [Arguments("{ \"trustedDeeplinkServers\": [\"nonsense\", null, \"https://a.test\"] }", "nonsense,https://a.test")]
+    public async Task Load_TrustedDeeplinkServers(string? json, string expected)
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());
+        try
+        {
+            Directory.CreateDirectory(dir);
+            if (json is not null)
+            {
+                File.WriteAllText(Path.Combine(dir, "settings.json"), json);
+            }
+
+            var servers = new AppSettingsStore(dir).Load().TrustedDeeplinkServers;
+
+            await Assert.That(string.Join(",", servers)).IsEqualTo(expected);
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
+    [Test]
+    public async Task SaveThenLoad_RoundTripsTrustedDeeplinkServers()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());
+        try
+        {
+            new AppSettingsStore(dir).Save(new AppSettings { TrustedDeeplinkServers = ["https://a.test", @"\\files"] });
+
+            var servers = new AppSettingsStore(dir).Load().TrustedDeeplinkServers;
+
+            await Assert.That(string.Join(",", servers)).IsEqualTo(@"https://a.test,\\files");
+        }
+        finally
+        {
+            TryDelete(dir);
+        }
+    }
+
+    [Test]
     public async Task Load_NoFile_SubscriptionPeriodIsOffWithDayOne()
     {
         var dir = Path.Combine(Path.GetTempPath(), "MultiClod.App.Tests", Guid.NewGuid().ToString());

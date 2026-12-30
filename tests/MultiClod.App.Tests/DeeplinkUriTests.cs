@@ -7,10 +7,22 @@ namespace MultiClod.App.Tests;
 
 public sealed class DeeplinkUriTests
 {
+    private const string Scheme = DeeplinkProtocol.UriScheme;
+
+    [Test]
+    public async Task TryParse_OtherBuildsScheme_ReturnsFalse()
+    {
+        var otherScheme = Scheme == "multi-clod" ? "multi-clod-debug" : "multi-clod";
+
+        var ok = DeeplinkUri.TryParse(otherScheme + "://open-session-log?url=x", out _);
+
+        await Assert.That(ok).IsFalse();
+    }
+
     [Test]
     public async Task TryParse_ValidHttpsSource_ExtractsDecodedUrl()
     {
-        var raw = "multi-clod://open-session-log?url=" + Uri.EscapeDataString("https://example.com/session.zip");
+        var raw = Scheme + "://open-session-log?url=" + Uri.EscapeDataString("https://example.com/session.zip");
 
         var ok = DeeplinkUri.TryParse(raw, out var source);
 
@@ -21,7 +33,7 @@ public sealed class DeeplinkUriTests
     [Test]
     public async Task TryParse_ValidLocalPathSource_ExtractsDecodedPath()
     {
-        var raw = "multi-clod://open-session-log?url=" + Uri.EscapeDataString(@"C:\temp\session.zip");
+        var raw = Scheme + "://open-session-log?url=" + Uri.EscapeDataString(@"C:\temp\session.zip");
 
         var ok = DeeplinkUri.TryParse(raw, out var source);
 
@@ -40,7 +52,7 @@ public sealed class DeeplinkUriTests
     [Test]
     public async Task TryParse_WrongHost_ReturnsFalse()
     {
-        var ok = DeeplinkUri.TryParse("multi-clod://do-something-else?url=x", out _);
+        var ok = DeeplinkUri.TryParse(Scheme + "://do-something-else?url=x", out _);
 
         await Assert.That(ok).IsFalse();
     }
@@ -48,7 +60,7 @@ public sealed class DeeplinkUriTests
     [Test]
     public async Task TryParse_MissingUrlParam_ReturnsFalse()
     {
-        var ok = DeeplinkUri.TryParse("multi-clod://open-session-log?foo=bar", out _);
+        var ok = DeeplinkUri.TryParse(Scheme + "://open-session-log?foo=bar", out _);
 
         await Assert.That(ok).IsFalse();
     }
@@ -56,7 +68,7 @@ public sealed class DeeplinkUriTests
     [Test]
     public async Task TryParse_EmptyUrlParam_ReturnsFalse()
     {
-        var ok = DeeplinkUri.TryParse("multi-clod://open-session-log?url=", out _);
+        var ok = DeeplinkUri.TryParse(Scheme + "://open-session-log?url=", out _);
 
         await Assert.That(ok).IsFalse();
     }

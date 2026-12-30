@@ -1,7 +1,8 @@
 namespace MultiClod.App.Deeplink;
 
 /// <summary>
-/// Parses a multi-clod://open-session-log?url=&lt;encoded-source&gt; launch argument. The action
+/// Parses a multi-clod://open-session-log?url=&lt;encoded-source&gt; launch argument (or this build's
+/// own scheme - see DeeplinkProtocol). The action
 /// ("open-session-log") lives in host position, not path - a URI with a "//" authority marker
 /// parses that segment as Uri.Host regardless of the scheme being unregistered/custom.
 /// </summary>
